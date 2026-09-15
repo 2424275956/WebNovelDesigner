@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QFrame, QListWid
     QComboBox, QListWidgetItem, QLineEdit, QMessageBox, QFileDialog
 
 from config.GlobalMap import APP_STATE, APP_STREAM_OUT
+from pojo.table.Chapter import ChapterBO
 from resources.style.StyleSheet import title_style_sheet, line_edit_style_sheet, button_style_sheet, label_style_sheet, \
     list_widget_style_sheet
 from sqlite.ChapterDB import count_all_chapter_num, count_success_chapter_num, count_fail_chapter_num, \
@@ -64,9 +65,9 @@ def text_json_formatted(content: str):
 
 def on_item_clicked(self, item: QListWidgetItem):
     """触发事件"""
-    chapter = item.data(Qt.ItemDataRole.UserRole)
+    chapter: ChapterBO = item.data(Qt.ItemDataRole.UserRole)
     self.chapter_info = chapter
-    self.chapter_list_choose_id = chapter['id']
+    self.chapter_list_choose_id = chapter.id
 
 def polish_btn_clicked(self):
     """润色内容按钮触发"""
