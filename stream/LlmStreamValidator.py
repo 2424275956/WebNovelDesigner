@@ -94,7 +94,7 @@ class StreamingValidator:
                 return None
 
             self.repeat_streak = 0
-            output_parts.append(line + "\n")
+            output_parts.append(line + "\n" + self.buffer)
             self.total_valid_text += line + "\n"
 
         return "".join(output_parts) if output_parts else ""
