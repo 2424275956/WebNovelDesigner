@@ -128,7 +128,7 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
                     elif ChapterPoint.RELATION_ANALYSIS.value == chapter['point']:
                         word_label.setText(f"更新角色档案中···")
                     elif ChapterPoint.REPETITION_ORGANIZE.value == chapter['point']:
-                        word_label.setText(f"润色结果检测处理中...")
+                        word_label.setText(f"改写内容检测处理中...")
                     else:
                         word_label.setText(f"{word_count}字 -> {new_word_count}字")
                 else:
@@ -182,7 +182,7 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
                         elif ChapterPoint.RELATION_ANALYSIS.value == chapter['point']:
                             word_label.setText(f"更新角色档案中···")
                         elif ChapterPoint.REPETITION_ORGANIZE.value == chapter['point']:
-                            word_label.setText(f"润色结果检测处理中...")
+                            word_label.setText(f"改写内容检测处理中...")
                         else:
                             word_label.setText(f"{word_count}字 -> {new_word_count}字")
 
