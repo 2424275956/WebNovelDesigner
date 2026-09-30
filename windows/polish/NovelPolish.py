@@ -11,13 +11,15 @@ from windows.polish.ChapterPolish import role_chapter_polish, relation_chapter_p
 
 def polish(transmit: Transmit):
     """润色小说"""
+    chapter_sort = 0
     # 循环润色章节，按序号获取
     while True:
-        chapter_list = query_next_wait_polish_chapter(transmit.project_id)
+        chapter_list = query_next_wait_polish_chapter(transmit.project_id, chapter_sort)
         if chapter_list is None or len(chapter_list) <= 0:
             break
 
         chapter = chapter_list[0]
+        chapter_sort = chapter['sort']
         # 初始化章节状态
         update_chapter_status(ChapterStatus.RUNNING.value, chapter['id'])
         ## 获取最新章节信息
