@@ -1,3 +1,5 @@
+import time
+
 from config.GlobalMap import APP_STATE
 from pojo.polish.PolishTransmit import Transmit
 from pojo.table.Chapter import sqliteToChapter, ChapterPoint, ChapterStatus, ChapterType
@@ -43,17 +45,19 @@ def polish(transmit: Transmit):
 
         ## 角色分析
         if ChapterPoint.ROLE_ANALYSIS.value == transmit.chapter_model.point and not transmit.isChapterPolishFail():
+            start_time = time.perf_counter()
             transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理角色分析节点")
             role_chapter_polish(transmit)
-            transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成角色分析节点")
+            transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成角色分析节点，耗时：{time.perf_counter() - start_time:.6f}秒")
             transmit.reflushPolishPage()
 
         ## 流程控制
         is_extra = False
         if ChapterPoint.PROCESS_CHOOSES.value == transmit.chapter_model.point and not transmit.isChapterPolishFail():
+            start_time = time.perf_counter()
             transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理流程控制节点")
             is_extra = process_chapter_polish(transmit)
-            transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成流程控制节点")
+            transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成流程控制节点，耗时：{time.perf_counter() - start_time:.6f}秒")
             transmit.reflushPolishPage()
 
             ### 进行番外内容扩充
@@ -134,51 +138,58 @@ def after_chapter_polish(transmit):
 
     # 原文改写-场景分析
     if ChapterPoint.ORIGINAL_SCENE.value == transmit.chapter_model.point and not transmit.isChapterPolishFail():
+        start_time = time.perf_counter()
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理原文改写-场景分析节点")
         original_scene_chapter_polish(transmit)
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成原文改写-场景分析节点")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成原文改写-场景分析节点，耗时：{time.perf_counter() - start_time:.6f}秒")
         transmit.reflushPolishPage()
 
     # 原文改写-脉络改写
     if ChapterPoint.ORIGINAL_FRAMEWORK.value == transmit.chapter_model.point and not transmit.isChapterPolishFail():
+        start_time = time.perf_counter()
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理原文改写-脉络改写节点")
         original_framework_chapter_polish(transmit)
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成原文改写-脉络改写节点")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成原文改写-脉络改写节点，耗时：{time.perf_counter() - start_time:.6f}秒")
         transmit.reflushPolishPage()
 
     # 番外章节-场景分析
     if ChapterPoint.EXTRA_SCENE.value == transmit.chapter_model.point and not transmit.isChapterPolishFail():
+        start_time = time.perf_counter()
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理番外撰写-场景分析节点")
         extra_scene_chapter_plish(transmit)
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成番外撰写-场景分析节点")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成番外撰写-场景分析节点，耗时：{time.perf_counter() - start_time:.6f}秒")
         transmit.reflushPolishPage()
 
     # 番外章节-脉络生成
     if ChapterPoint.EXTRA_FRAMEWORK.value == transmit.chapter_model.point and not transmit.isChapterPolishFail():
+        start_time = time.perf_counter()
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理番外撰写-脉络生成节点")
         extra_framework_chapter_polish(transmit)
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成番外撰写-脉络生成节点")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成番外撰写-脉络生成节点，耗时：{time.perf_counter() - start_time:.6f}秒")
         transmit.reflushPolishPage()
 
     # 润色章节
     if ChapterPoint.POLISH_CONTENT.value == transmit.chapter_model.point and not transmit.isChapterPolishFail():
+        start_time = time.perf_counter()
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理结果润色节点")
         polish_chapter_polish(transmit)
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成结果润色节点")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成结果润色节点，耗时：{time.perf_counter() - start_time:.6f}秒")
         transmit.reflushPolishPage()
 
     # 内容重复整理
     if ChapterPoint.REPETITION_ORGANIZE.value == transmit.chapter_model.point and not transmit.isChapterPolishFail():
+        start_time = time.perf_counter()
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理内容重复整理节点")
         polish_chapter_repetition(transmit)
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成内容重复整理节点")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成内容重复整理节点，耗时：{time.perf_counter() - start_time:.6f}秒")
         transmit.reflushPolishPage()
 
     ## 关系分析
     if ChapterPoint.RELATION_ANALYSIS.value == transmit.chapter_model.point and not transmit.isChapterPolishFail():
+        start_time = time.perf_counter()
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理关系分析整理节点")
         relation_chapter_polish(transmit)
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成关系分析整理节点")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成关系分析整理节点，耗时：{time.perf_counter() - start_time:.6f}秒")
         transmit.reflushPolishPage()
 
 
