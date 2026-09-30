@@ -11,5 +11,8 @@ APP_STOP_EVENT = {}
 """全局流式输出"""
 APP_STREAM_OUT = {}
 
+"""全局流式最新内容"""
+APP_STREAM_CHUNK = {}
+
 """全局项目章节ID"""
 APP_PROJECT_CHAPTER_ID = {}

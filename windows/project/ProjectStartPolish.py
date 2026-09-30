@@ -8,7 +8,8 @@ from langchain_openai import ChatOpenAI
 from openai import OpenAI
 
 from config import GlobalHttpClient
-from config.GlobalMap import APP_STATE, APP_FUTURE, APP_STOP_EVENT, APP_STREAM_OUT, APP_PROJECT_CHAPTER_ID
+from config.GlobalMap import APP_STATE, APP_FUTURE, APP_STOP_EVENT, APP_STREAM_OUT, APP_PROJECT_CHAPTER_ID, \
+    APP_STREAM_CHUNK
 from pojo.polish import PolishTransmit
 from sqlite.ModelDB import query_model_by_id
 from sqlite.ProjectDB import query_project_by_id
@@ -508,9 +509,15 @@ def update_running_log(project_id, log):
 def update_stream_out(self, project_id, chunk, one_chunk):
     """在主线程中执行"""
     if one_chunk:
+        APP_STREAM_CHUNK[project_id] = ""
         APP_STREAM_OUT[project_id] = "" + chunk
     else:
         APP_STREAM_OUT[project_id] += chunk
+        # 判断是否重复消费
+        if APP_STREAM_CHUNK[project_id] == chunk:
+            return
+        else:
+            APP_STREAM_CHUNK[project_id] = chunk
 
     if self.project_info['id'] == project_id:
         if one_chunk:
