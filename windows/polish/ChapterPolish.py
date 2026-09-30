@@ -323,6 +323,10 @@ async def generate_stream_polish(chain, inputs, old_len, transmit: Transmit, msg
     try:
         result = await stream_chain.ainvoke_with_retry(inputs, old_len=old_len)
         transmit.runningLog(f"章节：{transmit.chapter_model.title} {msg}流式输出长度为：{len(result)}")
+        # 替换{ 与 }
+        if len(result) > 0:
+            result = result.replace("{", "(")
+            result = result.replace("}", "")
         return result
 
     except RuntimeError as e:
