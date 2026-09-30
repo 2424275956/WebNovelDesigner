@@ -3,6 +3,7 @@ from typing import Callable, Optional
 from config.GlobalMap import APP_STATE
 from stream.LlmRejectTemplate import is_refusal
 from stream.LlmStreamValidator import StreamingValidator
+from utils.ChineseValid import is_valid_chinese_text
 
 
 class RetryableStreamChain:
@@ -100,6 +101,14 @@ class RetryableStreamChain:
                                         break
                                     else:
                                         refusal_num += 1
+
+                                # 英文校验
+                                is_valid, english_ratio = is_valid_chinese_text(validator.total_valid_text, max_english_ratio=0.7)
+                                if not is_valid:
+                                    attempt += 1
+                                    self.on_retry(f"第{attempt}/{self.max_retries}次输出，头部英文校验失败，英文占比：{english_ratio * 100}%")
+                                    break
+
                                 # 一次循环只校验一次
                                 before_refusal_check = False
 
