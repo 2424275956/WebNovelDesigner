@@ -1,3 +1,4 @@
+import unicodedata
 from typing import Callable, Optional
 
 from config.GlobalMap import APP_STATE
@@ -72,10 +73,10 @@ class RetryableStreamChain:
 
                     if result is None:
                         repetition_num += 1
-                        self.on_retry(f"第{attempt}/{self.max_retries}次输出，模型伦理拒绝次数：{refusal_num - 1}/{self.refusal_max}，重复次数：{repetition_num}/3")
+                        self.on_retry(f"第{attempt}/{self.max_retries}次输出，模型伦理拒绝次数：{refusal_num - 1}/{self.refusal_max}，重复次数：{repetition_num}/999")
 
                         # 若第三次重复跳过
-                        if repetition_num >= 3:
+                        if repetition_num >= 999:
                             # 循环次数+1
                             attempt += 1
                             # 跳出 for chunk，进入下一次重试
@@ -86,7 +87,7 @@ class RetryableStreamChain:
                         # 本次输出chunk内容大于0
                         if text is not None and len(text) > 0:
                             # 已输出内容大于30
-                            if len(validator.total_valid_text) > 30:
+                            if len(validator.total_valid_text) > 200:
                                 # 是否拒绝
                                 refusal, reason_str = is_refusal(validator.total_valid_text)
                                 # 拒绝执行
@@ -114,6 +115,30 @@ class RetryableStreamChain:
 
 
                     if result and self.on_chunk and len(result) > 0:
+                        # 若内容长度超过200后进行校验
+                        if len(result) > 200:
+                            # 取最后50字符进行校验
+                            temp_result = result[-50:]
+                            dict_temp = ''.join(dict.fromkeys(temp_result))
+                            if len(dict_temp) < 10:
+                                attempt += 1
+                                self.on_retry(f"第{attempt}/{self.max_retries}次输出，内容无限重复生成，重新生成。")
+                                break
+
+                        # 行内容超过500后进行校验是否存在标点符号
+                        if len(validator.buffer) > 500:
+                            # 取最后300字符
+                            temp_result = validator.buffer[-300:]
+                            if not any(unicodedata.category(ch).startswith('P') for ch in temp_result):
+                                attempt += 1
+                                self.on_retry(f"第{attempt}/{self.max_retries}次输出，尾部300字符不存在标点符号，疑似进入‘逻辑黑洞’，重新生成。")
+                                break
+
+                        # 若生成长度超过3w字节，默认定义为当前处理失败
+                        if (len(validator.total_valid_text) + len(validator.buffer)) > 30000:
+                            attempt += 1
+                            self.on_retry(f"第{attempt}/{self.max_retries}次输出，内容达到3万字节长度，疑似进入‘逻辑黑洞’，重新生成。")
+                            break
                         self.on_chunk(result, False)
 
                 else:
