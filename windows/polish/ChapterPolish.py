@@ -587,8 +587,8 @@ def polish_chapter_repetition(transmit, for_num=1):
             "polish_text": transmit.chapter_model.new_content
         }
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 内容重复整理开始，尝试次数：{for_num}")
-        raw_text = asyncio.run(generate_stream_polish(repetition_chain, inputs, len(transmit.chapter_model.new_content), transmit, "内容重复整理"))
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 内容重复整理结束，长度为：{raw_text}")
+        raw_text = asyncio.run(generate_stream_polish(repetition_chain, inputs, len(transmit.chapter_model.old_content), transmit, "内容重复整理"))
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 内容重复整理结束，长度为：{len(raw_text)}")
 
         is_valid, english_ratio = is_valid_chinese_text(raw_text)
         if not is_valid:
