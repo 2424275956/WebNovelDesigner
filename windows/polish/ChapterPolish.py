@@ -321,7 +321,7 @@ def original_framework_chapter_polish(transmit, for_num=1):
             StrOutputParser()
         )
         old_len = len(transmit.chapter_model.old_content) if transmit.chapter_model.old_content is not None else 3500
-        old_len = get_target_num(old_len)
+        target_num = get_target_num(old_len)
         inputs = {
             "relation_analysis": transmit.chapter_model.relation_content,
             "framework_analysis": str(original_analysis_text),
@@ -332,7 +332,7 @@ def original_framework_chapter_polish(transmit, for_num=1):
             "reference_after_text": transmit.chapter_model.after_content,
             "male_lead": transmit.male_lead,
             "heroine": transmit.heroine,
-            "target_num": old_len
+            "target_num": target_num
         }
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文改写-脉络改写开始，尝试次数：{for_num}")
         raw_text = asyncio.run(generate_stream_polish(original_framework_chain, inputs, old_len, transmit, "原文改写-脉络改写"))
@@ -457,7 +457,7 @@ def extra_framework_chapter_polish(transmit, for_num=1):
                 StrOutputParser()
         )
         old_len = len(transmit.chapter_model.old_content) if transmit.chapter_model.old_content is not None else 3500
-        old_len = get_target_num(old_len)
+        target_num = get_target_num(old_len)
         # 英文含量校验
         inputs = {
             "system_prompt": transmit.extra_framework_system,
@@ -469,7 +469,7 @@ def extra_framework_chapter_polish(transmit, for_num=1):
             "create_framework_text": transmit.chapter_model.process_content,
             "male_lead": transmit.male_lead,
             "heroine": transmit.heroine,
-            "target_num": old_len
+            "target_num": target_num
         }
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写-脉络生成开始，尝试次数：{for_num}")
         raw_text = asyncio.run(generate_stream_polish(extra_framework_chain, inputs, old_len, transmit, "番外章节-脉络生成"))
@@ -522,7 +522,7 @@ def polish_chapter_polish(transmit, for_num=1):
             StrOutputParser()
         )
         old_len = len(transmit.chapter_model.old_content) if transmit.chapter_model.old_content is not None else 3500
-        old_len = get_target_num(old_len)
+        target_num = get_target_num(old_len)
         # 英文含量校验
         inputs = {
             "system_prompt": transmit.polish_system,
@@ -530,7 +530,7 @@ def polish_chapter_polish(transmit, for_num=1):
             "original_framework_text": transmit.chapter_model.framework_content,
             "male_lead": transmit.male_lead,
             "heroine": transmit.heroine,
-            "target_num": old_len
+            "target_num": target_num
         }
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 结果润色开始，尝试次数：{for_num}")
         raw_text = asyncio.run(generate_stream_polish(polish_chain, inputs, old_len, transmit, "结果润色"))
