@@ -636,18 +636,17 @@ def chapter_novel_resume(novel_content, transmit: Transmit, for_num=1):
                 transmit.polish_llm |
                 StrOutputParser()
         )
-        transmit.runningLog(f"章节：{transmit.temp_model.title} 内容简述开始，尝试次数：{for_num}")
-        novel_resume = novel_resume_chain.invoke({
+        inputs = {
             "reference_text": novel_content
-        })
-        raw_text = novel_resume.content if hasattr(novel_resume, 'content') else str(novel_resume)
+        }
+        transmit.runningLog(f"章节：{transmit.temp_model.title} 内容简述开始，尝试次数：{for_num}")
+        raw_text = asyncio.run(generate_stream_polish(novel_resume_chain, inputs, 0, transmit, "内容简述"))
         transmit.runningLog(f"章节：{transmit.temp_model.title} 内容简述结束，长度为：{len(raw_text)}")
         # 英文含量校验
         is_valid, english_ratio = is_valid_chinese_text(raw_text)
         if not is_valid:
             transmit.runningLog(f"章节：{transmit.temp_model.title} 简述内容英文占比校验失败，英文占比：{english_ratio * 100}%")
             if 3 == for_num:
-                transmit.chapterParseFail()
                 return novel_content
             else:
                 return chapter_novel_resume(novel_content, transmit, for_num + 1)
@@ -659,7 +658,6 @@ def chapter_novel_resume(novel_content, transmit: Transmit, for_num=1):
             transmit.chapterParseFail()
             return None
         if 3 == for_num:
-            transmit.chapterParseFail()
             return novel_content
         else:
             return chapter_novel_resume(novel_content, transmit, for_num + 1)
