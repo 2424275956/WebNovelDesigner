@@ -321,6 +321,7 @@ def original_framework_chapter_polish(transmit, for_num=1):
             StrOutputParser()
         )
         old_len = len(transmit.chapter_model.old_content) if transmit.chapter_model.old_content is not None else 3500
+        old_len = get_target_num(old_len)
         inputs = {
             "relation_analysis": transmit.chapter_model.relation_content,
             "framework_analysis": str(original_analysis_text),
@@ -456,6 +457,7 @@ def extra_framework_chapter_polish(transmit, for_num=1):
                 StrOutputParser()
         )
         old_len = len(transmit.chapter_model.old_content) if transmit.chapter_model.old_content is not None else 3500
+        old_len = get_target_num(old_len)
         # 英文含量校验
         inputs = {
             "system_prompt": transmit.extra_framework_system,
@@ -520,6 +522,7 @@ def polish_chapter_polish(transmit, for_num=1):
             StrOutputParser()
         )
         old_len = len(transmit.chapter_model.old_content) if transmit.chapter_model.old_content is not None else 3500
+        old_len = get_target_num(old_len)
         # 英文含量校验
         inputs = {
             "system_prompt": transmit.polish_system,
@@ -660,3 +663,17 @@ def chapter_novel_resume(novel_content, transmit: Transmit, for_num=1):
             return novel_content
         else:
             return chapter_novel_resume(novel_content, transmit, for_num + 1)
+
+def get_target_num(num):
+    """获取近似长度"""
+    if num < 5_000:
+        return 5_000
+    elif num < 10_000:
+        return 10_000
+    elif num < 15_000:
+        return 15_000
+    elif num < 20_000:
+        return 20_000
+    elif num < 25_000:
+        return 25_000
+    return 30_000
