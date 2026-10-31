@@ -218,20 +218,12 @@ def get_current_role_relation(transmit: Transmit):
     relation_data = RelationPromptResult.RelationPromptResult(角色数组=[], 角色关系=[])
     ## 角色信息与关系补充
     role_data = RolePromptResult.RoleResult.model_validate_json(transmit.chapter_model.role_content)
-    if role_data and role_data.character_list:
-        role_names = []
-
-        ### 抽取全部角色
-        for character in role_data.character_list:
-            if character:
-                character_name = character.character_name
-                if character_name:
-                    role_names.append(character_name)
-
+    if role_data and role_data.user_name_list:
         role_ids = []
+
         ### 循环查询
-        if role_names:
-            role_list = query_role_model(transmit.project_id, role_names)
+        if role_data.user_name_list:
+            role_list = query_role_model(transmit.project_id, role_data.user_name_list)
             if role_list:
                 for role in role_list:
                     if role and role['role_json']:
