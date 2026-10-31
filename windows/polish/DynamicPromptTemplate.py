@@ -179,16 +179,10 @@ def get_process_prompt_template(inputs) -> ChatPromptTemplate:
     system_template = special_chars_parse(system_template)
     # 用户提示词
     user_template = str(inputs['process_prompt_user'])
-    user_template += f"""
-【前文结尾】（当前章节结尾部分）：
-{inputs['reference_before_text']}
-
-【新章开头】（下一个章节开头部分）：
-{inputs['original_text']}
-
-【角色档案】（相关人物信息）：
-{inputs['relation_analysis']}
-    """
+    user_template = (user_template
+                     .replace("{reference_before_text}", str(inputs['reference_before_text']))
+                     .replace("{original_text}", str(inputs['original_text']))
+                     .replace("{relation_analysis}", str(inputs['relation_analysis'])))
     user_template = special_chars_parse(user_template)
     template = ChatPromptTemplate.from_messages([
         ("system", system_template),

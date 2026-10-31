@@ -5,8 +5,12 @@ from pydantic import BaseModel, Field
 
 class RoleOptionalResult(BaseModel):
     role_name: str = Field(description="角色的标准名称")
-    role_action: str = Field(description="角色的事件，可以进行番外扩写的点,一句话总结。如出差、前往目的地过程中、在房间的一段时间")
+    reason: str = Field(description="适合的理由，包括角色状态、关系潜力、情感协调性")
 
 class ProcessPromptResult(BaseModel):
     extra: bool = Field(description="是否可以插入番外(True/False)")
-    optional_roles: List[RoleOptionalResult] | None = Field(description="可以选择的角色")
+    insert_type : str | None = Field(default=None, description="过渡衔接型|同期并行型|独立番外型")
+    insert_reason : str | None = Field(default=None, description="选择该插入类型的详细理由")
+    time_relation : str | None = Field(default=None, description="时间关系描述（如'同时'、'前2小时'、'无关'）")
+    reason : str | None = Field(default=None, description="无法插入番外的详细理由")
+    recommended_roles: List[RoleOptionalResult] | None = Field(description="可以选择的角色")
