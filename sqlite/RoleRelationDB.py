@@ -20,7 +20,7 @@ def query_role_relation(project_id, role_a, role_b):
 
 def remove_repetition_name(project_id, role_name):
     # 删除同名角色信息
-    SqliteDB.execute("DELETE FROM role_target WHERE project_id = ? and role_id IN (SELECT id FROM role_model WHERE role_name = ?)", (project_id, role_name))
+    SqliteDB.execute("DELETE FROM role_target WHERE role_id IN (SELECT id FROM role_model WHERE project_id = ? and role_name = ?)", (project_id, role_name))
     SqliteDB.execute(f"DELETE FROM role_model WHERE project_id = ? and role_name = ?", (project_id, role_name))
 
 def remove_old_role_model(project_id, role_id):
