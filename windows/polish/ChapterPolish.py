@@ -152,10 +152,10 @@ def relation_chapter_polish(transmit: Transmit, for_num=1):
                     role_name_id[role.名称] = role.主键ID
 
                 ## 新增标签
-                names = [role.名称]
+                names = set(role.名称)
                 if role.代称 and len(role.代称) > 0:
                     for temp in role.代称:
-                        names.append(temp)
+                        names.add(temp)
                 insert_role_target(role.主键ID, names)
         # 关联关系更新
         if relation_data.角色关系:
