@@ -144,6 +144,19 @@ class SqliteDB:
                     CREATE INDEX IF NOT EXISTS idx_role_name ON role_model(role_name);
                 """)
 
+        # 角色标签
+        if not db_exists or cls._is_database_empty("role_target", _conn):
+            with closing(_conn.cursor()) as cursor:
+                cursor.executescript("""
+                    CREATE TABLE IF NOT EXISTS role_target (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        role_id INTEGER NOT NULL,
+                        target TEXT NOT NULL
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_role_target_role_id ON role_target(role_id);
+                    CREATE INDEX IF NOT EXISTS idx_role_target_target ON role_target(target);
+                """)
+
         # 角色关联
         if not db_exists or cls._is_database_empty("role_relation", _conn):
             with closing(_conn.cursor()) as cursor:
@@ -151,12 +164,12 @@ class SqliteDB:
                     CREATE TABLE IF NOT EXISTS role_relation (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,           -- 角色关联ID
                         project_id INTEGER NOT NULL,                    -- 项目ID
-                        role_a_name TEXT NOT NULL,                      -- 角色A名称
-                        role_b_name TEXT NOT NULL,                      -- 角色B名称
+                        role_a_id INTEGER NOT NULL,                        -- 角色A ID
+                        role_b_id INTEGER NOT NULL,                        -- 角色B ID
                         relation TEXT DEFAULT NULL                      -- 角色关联关系
                     );
-                    CREATE INDEX IF NOT EXISTS idx_project_id ON role_relation(project_id);
-                    CREATE INDEX IF NOT EXISTS idx_role_name ON role_relation(role_a_name, role_b_name);
+                    CREATE INDEX idx_role_relation_project_id ON role_relation(project_id);
+                    CREATE INDEX idx_role_relation_role_id ON role_relation(role_a_id, role_b_id);
                 """)
 
 

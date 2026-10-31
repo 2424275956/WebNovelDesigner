@@ -22,12 +22,11 @@ def title_style_sheet(color='black', font_size = 16):
 def label_style_sheet(color="black", font_size=16):
     return f"""
         QLabel {{
+            background: transparent;
+            border: none;   
             padding: 2px;              /* 增加内边距让效果更明显 */
             font-size: {font_size}px;
             color: {color};
-        }}
-        QLabel:hover {{
-            border: none;               /* 悬停状态：去掉边框 */
         }}
     """
 

@@ -3,7 +3,8 @@ import time
 from config.GlobalMap import APP_STATE
 from pojo.polish.PolishTransmit import Transmit
 from pojo.table.Chapter import sqliteToChapter, ChapterPoint, ChapterStatus, ChapterType
-from sqlite.ChapterDB import query_next_wait_polish_chapter, query_chapter_by_id, query_before_chapter, query_after_chapter, \
+from sqlite.ChapterDB import query_next_wait_polish_chapter, query_chapter_by_id, query_before_chapter, \
+    query_after_chapter, \
     update_chapter_status, update_chapter_sort, insert_extra_chapter, update_original_resume, update_polish_resume
 from sqlite.ProjectDB import edit_project_status
 from windows.polish.ChapterPolish import role_chapter_polish, relation_chapter_polish, process_chapter_polish, \
@@ -13,6 +14,8 @@ from windows.polish.ChapterPolish import role_chapter_polish, relation_chapter_p
 
 def polish(transmit: Transmit):
     """润色小说"""
+
+    # 当前章节排序号
     chapter_sort = 0
     # 循环润色章节，按序号获取
     while True:
@@ -71,7 +74,6 @@ def polish(transmit: Transmit):
                 ### 新增番外章节
                 extra_chapter_id = insert_extra_chapter(transmit.chapter_model)
                 transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外章节新增完成")
-                transmit.reflushPolishPage()
                 transmit.chapter_model.sort += 1
 
                 ### 获取番外章节信息
@@ -82,6 +84,7 @@ def polish(transmit: Transmit):
                 if extra_chapter:
                     transmit.runningLog(f"暂停 {transmit.chapter_model.title} 章节，开始处理番外章节：{extra_model.title}")
                     transmit.chapter_model = extra_model
+                    transmit.reflushPolishPage()
 
                     # 更新新的当前章节
                     transmit.runningLog(f"章节：{extra_model.title} 开始处理滑动窗口前述剧情内容")
@@ -97,14 +100,14 @@ def polish(transmit: Transmit):
                     after_chapter_polish(transmit)
                     extra_status_str = "处理失败" if transmit.isChapterPolishFail() else "处理完成"
                     transmit.runningLog(f"章节：{extra_model.title} {extra_status_str}")
-                    # 更新会原来的章节
+                    # 更新回原来的章节
                     transmit.chapter_model = chapter_model
 
         #  滑动窗口内容更新
         if is_extra:
             transmit.runningLog(f"继续 {transmit.chapter_model.title} 章节，重新处理滑动窗口内容")
-            transmit.chapter_model.before_content = None
-            transmit.chapter_model.after_content = None
+            transmit.chapter_model.before_content = ""
+            transmit.chapter_model.after_content = ""
 
             # 前述剧情
             transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理滑动窗口前述剧情内容")
@@ -232,10 +235,14 @@ def get_before_novel(transmit):
                 else:
                     ### 不存在原文简述
                     if transmit.temp_model.original_resume is None or len(transmit.temp_model.original_resume) < 1:
+                        transmit.chapter_model.before_content += transmit.temp_model.old_content
+                        continue
+
                         #### 对原文进行简述
                         transmit.runningLog(f"前述章节：{transmit.temp_model.title} 原文内容简述开始，原始长度：{len(transmit.temp_model.old_content)}")
                         novel_resume = chapter_novel_resume(transmit.temp_model.old_content, transmit)
                         if transmit.isChapterPolishFail():
+                            transmit.reflushPolishPage()
                             return
                         else:
                             ##### 更新原文简述
@@ -251,10 +258,13 @@ def get_before_novel(transmit):
             else:
                 ## 不存在润色简述
                 if transmit.temp_model.polish_resume is None or len(transmit.temp_model.polish_resume) < 1:
+                    transmit.chapter_model.before_content += transmit.temp_model.new_content
+                    continue
                     ### 对结果进行简述
                     transmit.runningLog(f"前述章节：{transmit.temp_model.title} 改写内容简述开始，原始长度：{len(transmit.temp_model.new_content)}")
                     novel_resume = chapter_novel_resume(transmit.temp_model.new_content, transmit)
                     if transmit.isChapterPolishFail():
+                        transmit.reflushPolishPage()
                         return
                     else:
                         #### 更新结果简述
@@ -305,10 +315,13 @@ def get_after_novel(transmit):
                 else:
                     ### 不存在原文简述
                     if transmit.temp_model.original_resume is None or len(transmit.temp_model.original_resume) < 1:
+                        transmit.chapter_model.after_content += transmit.temp_model.old_content
+                        continue
                         #### 对原文进行简述
                         transmit.runningLog(f"后续章节：{transmit.temp_model.title} 原文内容简述开始，原始长度：{len(transmit.temp_model.old_content)}")
                         novel_resume = chapter_novel_resume(transmit.temp_model.old_content, transmit)
                         if transmit.isChapterPolishFail():
+                            transmit.reflushPolishPage()
                             return
                         else:
                             ##### 更新原文简述
@@ -324,10 +337,13 @@ def get_after_novel(transmit):
             else:
                 ## 不存在润色简述
                 if transmit.temp_model.polish_resume is None or len(transmit.temp_model.polish_resume) < 1:
+                    transmit.chapter_model.after_content += transmit.temp_model.new_content
+                    continue
                     ### 对结果进行简述
                     transmit.runningLog(f"后续章节：{transmit.temp_model.title} 改写内容简述开始，原始长度：{len(transmit.temp_model.new_content)}")
                     novel_resume = chapter_novel_resume(transmit.temp_model.new_content, transmit)
                     if transmit.isChapterPolishFail():
+                        transmit.reflushPolishPage()
                         return
                     else:
                         #### 更新结果简述

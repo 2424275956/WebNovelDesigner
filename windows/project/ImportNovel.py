@@ -39,7 +39,7 @@ class ImportDialog(QDialog):
         # 章节统计与记数
         self.chapter_review_size = QLabel("暂无章节文本信息")
         # 章节正则
-        self.chapter_regex = QLineEdit("^\\s*(序言|序卷|序\\d*|序曲|楔子|前言|后记|尾声|番外|最终章|第([零一二三四五六七八九十百千万亿\\d]+)[章回卷节集部])")
+        self.chapter_regex = QLineEdit("\\s{0,0}(序言|序卷|序\\d*|序曲|楔子|前言|后记|尾声|番外|最终章|第([零一二三四五六七八九十百千万亿\\d]+)[章回卷节集部])")
         # ui处理
         self.setup_ui()
 
@@ -198,6 +198,8 @@ class ImportDialog(QDialog):
     # 预览章节
     def review_chapter(self):
         # 读取文件内容
+        self.chapters_data = []
+        self.word_count = 0
         try:
             with open(self.file_path, 'r', encoding='utf-8') as f:
                 # 正则对象
@@ -206,7 +208,7 @@ class ImportDialog(QDialog):
                 row = 1
                 # 字数
                 for line_num, line in enumerate(f, start=1):
-                    if regex_obj.search(line):
+                    if re.match(regex_obj, line):
                         self.chapters_data.append({"title":line.strip(),"row":row})
 
                     row = row + 1
@@ -259,7 +261,7 @@ class ImportDialog(QDialog):
                 chapter_title = ""
                 # 字数
                 for line_num, line in enumerate(f, start=1):
-                    if regex_obj.search(line):
+                    if re.match(regex_obj, line):
                         # 当前存在内容
                         if len(context) > 0:
                             # 清理结尾 \\n

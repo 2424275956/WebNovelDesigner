@@ -10,6 +10,7 @@ class CharacterResult(BaseModel):
     """
     角色基础信息
     """
+    主键ID: int | None = Field(description="角色唯一主键")
     名称: str = Field(description="角色标准名称")
     代称: Optional[CommonStrList] = Field(default=[], description="角色日常代称")
     性别: str | None = Field(description="角色性别")
@@ -38,7 +39,9 @@ class RelationResult(BaseModel):
     """
     角色关联关系信息
     """
+    角色A主键: int | None = Field(description="角色A的主键ID")
     角色A: str = Field(description="角色A的标准名称")
+    角色B主键: int | None = Field(description="角色B的主键ID")
     角色B: str = Field(description="角色B的标准名称")
     关系: CommonStrList = Field(default=[], description="角色关系，如：父女、母子、师徒、仇敌、陌生人等")
     A对B的日常称呼: Optional[CommonStrList] = Field(default=[], description="角色A日常如何称呼角色B，如：师傅、二师兄、城主等")

@@ -6,7 +6,7 @@ from PySide6.QtGui import QIntValidator, QTextCursor
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QFrame, QListWidget, QPushButton, QPlainTextEdit, \
     QComboBox, QListWidgetItem, QLineEdit, QMessageBox, QFileDialog
 
-from config.GlobalMap import APP_STATE, APP_STREAM_OUT
+from config.GlobalMap import APP_STATE, APP_STREAM_OUT, APP_PROJECT_CHAPTER_MAP
 from pojo.table.Chapter import ChapterBO
 from resources.style.StyleSheet import title_style_sheet, line_edit_style_sheet, button_style_sheet, label_style_sheet, \
     list_widget_style_sheet
@@ -1181,6 +1181,8 @@ def start_stop_clicked(self,
     elif 2 == old_project_status:
         self.start_stop_btn.setText("开始")
         self.start_stop_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
+        # 删除全局
+        del APP_PROJECT_CHAPTER_MAP[self.project_info['id']]
 
     # 更新按钮状态
     disable_enable_prompt_model_conf(self.project_info['id'],

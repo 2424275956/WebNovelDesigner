@@ -1,5 +1,3 @@
-import re
-
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field, ConfigDict
 
@@ -15,30 +13,44 @@ class Transmit(BaseModel):
     # 字段处理
     project_id : int = Field(default=None, description="项目ID")
 
+    # 角色分析
     role_system : str = Field(default=None, description="角色分析系统提示词")
     role_user : str = Field(default=None, description="角色分析用户提示词")
+    role_config : dict[str, str] = Field(default=None, description="角色分析参数配置")
 
+    # 角色关系
     relation_system : str = Field(default=None, description="角色关系系统提示词")
     relation_user : str = Field(default=None, description="角色关系用户提示词")
+    relation_config : dict[str, str] = Field(default=None, description="角色关系参数配置")
 
+    # 流程控制
     process_system : str = Field(default=None, description="流程控制系统提示词")
     process_user : str = Field(default=None, description="流程控制用户提示词")
+    process_config : dict[str, str] = Field(default=None, description="流程控制参数配置")
 
+    # 原文改写-场景分析
     original_scene_system : str = Field(default=None, description="原文场景分析系统提示词")
     original_scene_user : str = Field(default=None, description="原文场景分析用户提示词")
     original_scene_identity : dict[str, str] = Field(default=None, description="原文场景分析识别数组")
     original_scene_polish : dict[str, str] = Field(default=None, description="原文场景分析规则数组")
+    original_scene_config : dict[str, str] = Field(default=None, description="原文场景分析参数配置")
 
+    # 原文改写-剧情改写
     original_framework_system : str = Field(default=None, description="原文脉络改写系统提示词")
     original_framework_user : str = Field(default=None, description="原文脉络改写用户提示词")
+    original_framework_config : dict[str, str] = Field(default=None, description="原文脉络改写参数配置")
 
+    # 番外撰写-场景分析
     extra_scene_system : str = Field(default=None, description="番外场景分析系统提示词")
     extra_scene_user : str = Field(default=None, description="番外场景分析用户提示词")
     extra_scene_identify : dict[str, str] = Field(default=None, description="番外场景分析识别规则")
     extra_scene_polish : dict[str, str] = Field(default=None, description="番外场景分析改写规则")
+    extra_scene_config : dict[str, str] = Field(default=None, description="番外场景分析参数配置")
 
+    # 番外撰写-剧情生成
     extra_framework_system : str = Field(default=None, description="番外脉络生成系统提示词")
     extra_framework_user : str = Field(default=None, description="番外脉络生成用户提示词")
+    extra_framework_config : dict[str, str] = Field(default=None, description="番外脉络生成参数配置")
 
     polish_system : str = Field(default=None, description="结果润色系统提示词")
     polish_user : str = Field(default=None, description="结果润色用户提示词")

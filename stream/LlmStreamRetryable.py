@@ -2,6 +2,7 @@ import unicodedata
 from typing import Callable, Optional
 
 from config.GlobalMap import APP_STATE
+from pojo.stream.LlmStreamResult import LlmStreamResult
 from stream.LlmRejectTemplate import is_refusal
 from stream.LlmStreamValidator import StreamingValidator
 from utils.ChineseValid import is_valid_chinese_text
@@ -20,6 +21,8 @@ class RetryableStreamChain:
             project_id,
             max_retries: int = 3,
             refusal_max: int = 5,
+            max_repetition_num: int = 18,
+            point_code: str = None,
             on_chunk: Optional[Callable[[str, bool], None]] = None,  # 实时回调（如更新 UI）
             on_retry: Optional[Callable[[str], None]] = None  # 重试通知
     ):
@@ -30,8 +33,10 @@ class RetryableStreamChain:
         self.on_retry = on_retry
         self.project_id = project_id
         self.refusal_max = refusal_max
+        self.point_code = point_code
+        self.max_repetition_num = max_repetition_num
 
-    async def ainvoke_with_retry(self, inputs: dict, old_len: int=0) -> str:
+    async def ainvoke_with_retry(self, inputs: dict, old_len: int=0) -> LlmStreamResult:
         """
         带重试的流式调用。
         返回最终有效文本。
@@ -44,7 +49,7 @@ class RetryableStreamChain:
         while True:
             # 超过限制
             if attempt > self.max_retries:
-                return ""
+                return LlmStreamResult()
             self.on_chunk("", True)
             self.on_retry(f"第{attempt}/{self.max_retries}次输出开始，模型伦理拒绝次数：{refusal_num - 1}/{self.refusal_max}")
 
@@ -59,24 +64,30 @@ class RetryableStreamChain:
             validator = self.validator_factory()
 
             # 流式对象
-            a_stream = self.chain.astream(inputs)
+            a_stream = self.chain.astream(inputs,
+                                          config={
+                                              "configurable": {
+                                                  "session_id": f"{self.point_code}_{self.project_id}"
+                                              }
+                                          })
             try:
                 # 循环处理
                 async for chunk in a_stream:
                     if 1 == APP_STATE.get(self.project_id):
-                        return ""
+                        return LlmStreamResult(repetition_num=repetition_num)
 
                     text = chunk if isinstance(chunk, str) else str(chunk)
 
                     # 实时校验
-                    result = validator.feed(text)
+                    repeat_streak, result = validator.feed(text, threshold=0.90)
 
-                    if result is None:
-                        repetition_num += 1
-                        self.on_retry(f"第{attempt}/{self.max_retries}次输出，模型伦理拒绝次数：{refusal_num - 1}/{self.refusal_max}，重复次数：{repetition_num}/999")
+                    # 判断是否重复
+                    if repeat_streak > 0:
+                        repetition_num += repeat_streak
+                        self.on_retry(f"第{attempt}/{self.max_retries}次输出，模型伦理拒绝次数：{refusal_num - 1}/{self.refusal_max}，重复次数：{repetition_num}/{self.max_repetition_num}")
 
-                        # 若第三次重复跳过
-                        if repetition_num >= 999:
+                        # 若重复超过阈值，重新生成
+                        if repetition_num >= self.max_repetition_num:
                             # 循环次数+1
                             attempt += 1
                             # 跳出 for chunk，进入下一次重试
@@ -92,7 +103,7 @@ class RetryableStreamChain:
                                 refusal, reason_str = is_refusal(validator.total_valid_text)
                                 # 拒绝执行
                                 if refusal:
-                                    self.on_retry(f"第{attempt}/{self.max_retries}次输出，模型伦理拒绝次数：{refusal_num}/{self.refusal_max}，重复次数：{repetition_num}/3")
+                                    self.on_retry(f"第{attempt}/{self.max_retries}次输出，模型伦理拒绝次数：{refusal_num}/{self.refusal_max}，重复次数：{repetition_num}/{self.max_repetition_num}")
                                     # 拒绝次数超过5次
                                     if refusal_num > 5:
                                         # 循环次数+1
@@ -116,29 +127,30 @@ class RetryableStreamChain:
 
                     if result and self.on_chunk and len(result) > 0:
                         # 若内容长度超过200后进行校验
-                        if len(result) > 200:
+                        if len(validator.buffer) > 200:
                             # 取最后50字符进行校验
-                            temp_result = result[-50:]
+                            temp_result = validator.buffer[-50:]
                             dict_temp = ''.join(dict.fromkeys(temp_result))
                             if len(dict_temp) < 10:
                                 attempt += 1
                                 self.on_retry(f"第{attempt}/{self.max_retries}次输出，内容无限重复生成，重新生成。")
                                 break
 
-                        # 行内容超过500后进行校验是否存在标点符号
-                        if len(validator.buffer) > 500:
-                            # 取最后300字符
-                            temp_result = validator.buffer[-300:]
-                            if not any(unicodedata.category(ch).startswith('P') for ch in temp_result):
-                                attempt += 1
-                                self.on_retry(f"第{attempt}/{self.max_retries}次输出，尾部300字符不存在标点符号，疑似进入‘逻辑黑洞’，重新生成。")
-                                break
+                            # 行内容超过500后进行校验是否存在标点符号
+                            if len(validator.buffer) > 500:
+                                # 取最后300字符
+                                temp_result = validator.buffer[-300:]
+                                if not any(unicodedata.category(ch).startswith('P') for ch in temp_result):
+                                    attempt += 1
+                                    self.on_retry(f"第{attempt}/{self.max_retries}次输出，尾部300字符不存在标点符号，疑似进入‘逻辑黑洞’，重新生成。")
+                                    break
 
                         # 若生成长度超过3w字节，默认定义为当前处理失败
                         if (len(validator.total_valid_text) + len(validator.buffer)) > 30000:
                             attempt += 1
                             self.on_retry(f"第{attempt}/{self.max_retries}次输出，内容达到3万字节长度，疑似进入‘逻辑黑洞’，重新生成。")
                             break
+
                         self.on_chunk(result, False)
 
                 else:
@@ -151,7 +163,9 @@ class RetryableStreamChain:
                         attempt += 1
                         continue
                     # 正常完成（没有 break）
-                    return res_str
+                    result = LlmStreamResult(context=res_str, repetition_num=repetition_num)
+                    result.is_repetition(5)
+                    return result
 
             except Exception as e:
                 last_error = str(e)

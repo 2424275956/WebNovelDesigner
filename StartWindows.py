@@ -7,11 +7,11 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QFrame, QPushButton, QApplication, \
     QButtonGroup
 
+from config.GlobaThreadPoolExecutor import get_executor
 from utils.paths import resource_path
 from windows.model.ModelWindows import model_open_windows
 from windows.project.ProjectWindows import project_open_windows, review_page
 from windows.prompt.PromptWindows import prompt_open_windows
-from config.GlobaThreadPoolExecutor import get_executor
 
 
 def create_button(text, icon_path):

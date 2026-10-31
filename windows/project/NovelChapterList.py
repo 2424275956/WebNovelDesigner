@@ -1,12 +1,15 @@
-from PySide6.QtCore import Qt, QSize
-from PySide6.QtWidgets import QListWidgetItem, QWidget, QHBoxLayout, QFrame, QVBoxLayout, QLabel
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QVBoxLayout, QLabel
 
-from config.GlobalMap import APP_STATE
-from pojo.table.Chapter import ChapterPoint, ChapterType, sqliteToChapter, ChapterBO
+from config.GlobalMap import APP_STATE, APP_CHAPTER_INDEX_MAP
+from pojo.table.Chapter import ChapterType, sqliteToChapter, ChapterBO
 from resources.style.StyleSheet import label_style_sheet
 from sqlite.ChapterDB import query_project_chapter_by_id, count_all_chapter_num, count_success_chapter_num, \
-    count_fail_chapter_num, count_extra_chapter_num, query_chapter_by_id
+    count_fail_chapter_num, count_extra_chapter_num, query_chapter_by_id, query_before_chapter
 from utils.StatusDot import StatusDot
+from windows.project.NovelChapterDomain import create_frame, create_novel_item, create_frame_layout, \
+    create_item_container, set_item_container_layout, review_chapter_status, review_chapter_name, \
+    review_chapter_word_count, review_chapter_running_status, review_chapter_running_word_count
 
 
 def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
@@ -31,247 +34,171 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
         """循环处理"""
         if chapter_list:
             for chapter in chapter_list:
-                # 创建item占位
-                chapter_item = QListWidgetItem()
-                # 设置高度（宽度由列表控制）
-                chapter_item.setSizeHint(QSize(240, 80))  # 高度比卡片稍高
+                # 转化数据
                 chapter_model = sqliteToChapter(chapter)
-                chapter_item.setData(Qt.ItemDataRole.UserRole, chapter_model)
+
+                # 创建item占位
+                chapter_item = create_novel_item(chapter_model)
                 self.chapter_list.addItem(chapter_item)
 
                 # 判断是否当前选择的章节
                 if self.chapter_list_choose_id:
-                    if self.chapter_list_choose_id == chapter['id']:
+                    if self.chapter_list_choose_id == chapter_model.id:
                         self.chapter_list.setCurrentItem(chapter_item)
 
                 # ===== 关键：创建一个居中容器 =====
-                container = QWidget()
-                container.setFixedWidth(240)  # 与列表宽度一致
-
-                # 容器内部使用水平布局，让卡片居中
-                container_layout = QHBoxLayout(container)
-                container_layout.setContentsMargins(0, 0, 0, 0)  # 上下各10px边距
-                container_layout.setAlignment(Qt.AlignmentFlag.AlignLeft)
+                container = create_item_container()
 
                 # 创建卡片
-                model_frame = QFrame()
-                model_frame.setFixedSize(230, 100)
-                model_frame.setStyleSheet("""
-                    QFrame {
-                        background-color: #000000; /* 背景改为纯黑 */
-                        color: #FFFFFF;            /* 字体颜色改为白色 */
-                        border: 1px solid #333333; /* 边框改为深灰，避免在黑色背景下太突兀 */
-                    }
-                    
-                    QFrame:hover {
-                        background-color: #1A1A1A; /* 悬停时变为深灰色，提供视觉反馈 */
-                        border: 1px solid #4A90D9; /* 保持悬停时的蓝色高亮边框 */
-                    }
-                """)
+                model_frame = create_frame()
 
-                # 卡片内部布局
-                frame_layout = QHBoxLayout(model_frame)
-                frame_layout.setContentsMargins(10, 5, 10, 5)
-                frame_layout.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+                # 容器内部使用水平布局，让卡片居中
+                set_item_container_layout(container, model_frame)
 
-                # 将卡片添加到容器（居中）
-                container_layout.addWidget(model_frame)
+                # 创建卡片布局
+                frame_layout = create_frame_layout(model_frame)
 
-                # 是否处理中章节
-                is_polish_chapter = is_current_running and 2 == chapter['status']
                 # 状态提示
-                chapter_status = StatusDot("#9E9E9E", size=8)
-                if 2 == chapter['status']:
-                    chapter_status = StatusDot("white", size=8)
-                elif 3 == chapter['status']:
-                    chapter_status = StatusDot("#00FF00", size=8)
-                elif 4 == chapter['status']:
-                    chapter_status = StatusDot("#FF0000", size=8)
-                if is_polish_chapter:
-                    chapter_status = StatusDot("#FFA500", size=8)
-                    is_current_running = False
-                chapter_status.setObjectName("wordStatus")
-                chapter_status.setFixedSize(10, 10)
-                chapter_status.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-                frame_layout.addWidget(chapter_status)
+                frame_layout.addWidget(review_chapter_status(chapter_model, is_current_running))
 
                 # 章节名称
                 chapter_layout = QVBoxLayout()
                 chapter_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
                 frame_layout.addLayout(chapter_layout)
-                # 章节名称1
-                chapter_title = QLabel(chapter['title'])
-                chapter_title.setAlignment(Qt.AlignmentFlag.AlignLeft)
-                chapter_title.setStyleSheet(label_style_sheet("white", font_size=16))
-                chapter_title.setToolTip(chapter['title'])
-                chapter_layout.addWidget(chapter_title)
+
+                # 章节名称
+                chapter_layout.addWidget(review_chapter_name(chapter_model))
+
                 # 章节字数
-                word_count = chapter['old_len']
-                new_word_count = chapter['new_len']
-                word_label = QLabel(f"{word_count}字")
-                if is_polish_chapter:
-                    is_current_running = False
-                    if ChapterPoint.ROLE_ANALYSIS.value == chapter['point']:
-                        word_label.setText(f"场景角色分析中···")
-                    elif ChapterPoint.PROCESS_CHOOSES.value == chapter['point']:
-                        word_label.setText(f"流程控制判断中···")
-                    elif ChapterPoint.ORIGINAL_SCENE.value ==  chapter['point']:
-                        word_label.setText(f"原文场景匹配中···")
-                    elif ChapterPoint.ORIGINAL_FRAMEWORK.value == chapter['point']:
-                        word_label.setText(f"原文脉络改写中···")
-                    elif ChapterPoint.EXTRA_SCENE.value == chapter['point']:
-                        word_label.setText(f"番外场景筛选中···")
-                    elif ChapterPoint.EXTRA_FRAMEWORK.value == chapter['point']:
-                        word_label.setText(f"番外脉络撰写中···")
-                    elif ChapterPoint.POLISH_CONTENT.value == chapter['point']:
-                        word_label.setText(f"脉络内容润色中···")
-                    elif ChapterPoint.RELATION_ANALYSIS.value == chapter['point']:
-                        word_label.setText(f"更新角色档案中···")
-                    elif ChapterPoint.REPETITION_ORGANIZE.value == chapter['point']:
-                        word_label.setText(f"改写内容检测处理中...")
-                    else:
-                        word_label.setText(f"{word_count}字 -> {new_word_count}字")
-                else:
-                    if chapter['point'] in [ChapterPoint.SUCCESS.value, ChapterPoint.RELATION_ANALYSIS.value]:
-                        word_label.setText(f"{word_count}字 -> {new_word_count}字")
-                word_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
-                word_label.setStyleSheet(label_style_sheet("white", font_size=12))
-                word_label.setObjectName('wordObj')
-                chapter_layout.addWidget(word_label)
+                chapter_layout.addWidget(review_chapter_word_count(chapter_model, is_current_running))
 
                 # 将容器设置为列表项
                 self.chapter_list.setItemWidget(chapter_item, container)
     else:
         chapter = query_chapter_by_id(chapter_id)
+        # 转化数据
+        chapter_model = sqliteToChapter(chapter)
 
-        is_insert_sort = False
-        if chapter:
+        ## 尝试通过索引处理（用于提速）
+        if chapter_model.id in APP_CHAPTER_INDEX_MAP:
+            global_index = APP_CHAPTER_INDEX_MAP[chapter_model.id]
+            if global_index:
+                ## 尝试获取数据
+                item = self.chapter_list.item(global_index)
+                item_data: ChapterBO = item.data(Qt.ItemDataRole.UserRole)
+                ### 属于当前数据
+                if chapter_model.id == item_data:
+                    custom_widget = self.chapter_list.itemWidget(item)
+                    if custom_widget:
+                        # 描述展示
+                        review_chapter_running_status(custom_widget, is_stop, chapter_model)
+
+                        # 状态展示
+                        review_chapter_running_word_count(custom_widget, is_stop, chapter_model)
+                    return
+                else:
+                    del APP_CHAPTER_INDEX_MAP[chapter_model.id]
+
+        ## 未获取到index数据
+        ## 原文
+        if ChapterType.ORIGINAL_POLISH.value == chapter_model.type:
             for index in range(self.chapter_list.count()):
                 item = self.chapter_list.item(index)
                 item_data: ChapterBO = item.data(Qt.ItemDataRole.UserRole)
-                # 是否新增番外内容
-                if is_insert_sort:
-                    item_data.sort += 1
-                    item.setData(Qt.ItemDataRole.UserRole, item_data)
 
-                # 判断是否同一条数据
-                if chapter['id'] == item_data.id:
+                ### 属于当前数据
+                if chapter_model.id == item_data.id:
+                    # 设置index索引
+                    APP_CHAPTER_INDEX_MAP[chapter_model.id] = index
+
+                    # 处理
                     custom_widget = self.chapter_list.itemWidget(item)
                     if custom_widget:
-                        # 获取状态
-                        word_label = custom_widget.findChild(QLabel, "wordObj")
                         # 描述展示
-                        word_count = chapter['old_len']
-                        new_word_count = chapter['new_len']
-                        if is_stop:
-                            word_label.setText(f"{word_count}字")
-                        elif ChapterPoint.ROLE_ANALYSIS.value == chapter['point']:
-                            word_label.setText(f"场景角色分析中···")
-                        elif ChapterPoint.PROCESS_CHOOSES.value == chapter['point']:
-                            word_label.setText(f"流程控制判断中···")
-                        elif ChapterPoint.ORIGINAL_SCENE.value ==  chapter['point']:
-                            word_label.setText(f"原文场景匹配中···")
-                        elif ChapterPoint.ORIGINAL_FRAMEWORK.value == chapter['point']:
-                            word_label.setText(f"原文脉络改写中···")
-                        elif ChapterPoint.EXTRA_SCENE.value == chapter['point']:
-                            word_label.setText(f"番外场景筛选中···")
-                        elif ChapterPoint.EXTRA_FRAMEWORK.value == chapter['point']:
-                            word_label.setText(f"番外脉络撰写中···")
-                        elif ChapterPoint.POLISH_CONTENT.value == chapter['point']:
-                            word_label.setText(f"脉络内容润色中···")
-                        elif ChapterPoint.RELATION_ANALYSIS.value == chapter['point']:
-                            word_label.setText(f"更新角色档案中···")
-                        elif ChapterPoint.REPETITION_ORGANIZE.value == chapter['point']:
-                            word_label.setText(f"改写内容检测处理中...")
-                        else:
-                            word_label.setText(f"{word_count}字 -> {new_word_count}字")
+                        review_chapter_running_status(custom_widget, is_stop, chapter_model)
 
                         # 状态展示
-                        word_status = custom_widget.findChild(StatusDot, "wordStatus")
-                        if is_stop:
-                            word_status.set_color("#9E9E9E")
-                        elif 2 == chapter['status']:
-                            word_status.set_color("#FFA500")
-                        elif 3 == chapter['status']:
-                            word_status.set_color("#00FF00")
-                        elif 4 == chapter['status']:
-                            word_status.set_color("#FF0000")
+                        review_chapter_running_word_count(custom_widget, is_stop, chapter_model)
                     return
+        ## 番外
+        else:
+            # 获取上一个章节信息
+            before_chapter_list = query_before_chapter(chapter_model.project_id, chapter_model.sort, 1)
+            # 转化数据
+            before_chapter_model = sqliteToChapter(before_chapter_list[0])
 
-                # 如果是正常章节，直接跳过
-                if ChapterType.ORIGINAL_POLISH.value == chapter['type']:
-                    continue
+            for index in range(self.chapter_list.count()):
+                item = self.chapter_list.item(index)
+                item_data: ChapterBO = item.data(Qt.ItemDataRole.UserRole)
 
-                # 番外章节判断是否属于该章节前置内容
-                if chapter['sort'] == item_data.sort:
-                    is_insert_sort = True
-                    # 创建item占位
-                    chapter_item = QListWidgetItem()
-                    # 设置高度（宽度由列表控制）
-                    chapter_item.setSizeHint(QSize(240, 80))  # 高度比卡片稍高
-                    chapter_model = sqliteToChapter(chapter)
-                    chapter_item.setData(Qt.ItemDataRole.UserRole, chapter_model)
-                    self.chapter_list.insertItem(index + 1, chapter_item)
+                # 匹配到上一章节信息
+                if item_data.id == before_chapter_model.id:
+                    # 获取下个item数据
+                    extra_item = self.chapter_list.item(index + 1)
+                    extra_item_data: ChapterBO = extra_item.data(Qt.ItemDataRole.UserRole)
 
-                    # ===== 关键：创建一个居中容器 =====
-                    container = QWidget()
-                    container.setFixedWidth(240)  # 与列表宽度一致
+                    # 判断是否为番外信息
+                    if extra_item_data.id == chapter_model.id:
+                        # 设置index索引
+                        APP_CHAPTER_INDEX_MAP[chapter_model.id] = index + 1
 
-                    # 容器内部使用水平布局，让卡片居中
-                    container_layout = QHBoxLayout(container)
-                    container_layout.setContentsMargins(0, 0, 0, 0)  # 上下各10px边距
-                    container_layout.setAlignment(Qt.AlignmentFlag.AlignLeft)
+                        # 处理
+                        custom_widget = self.chapter_list.itemWidget(extra_item)
+                        if custom_widget:
+                            # 描述展示
+                            review_chapter_running_status(custom_widget, is_stop, chapter_model)
 
-                    # 创建卡片
-                    model_frame = QFrame()
-                    model_frame.setFixedSize(230, 100)
-                    model_frame.setStyleSheet("""
-                        QFrame {
-                            background-color: #000000; /* 背景改为纯黑 */
-                            color: #FFFFFF;            /* 字体颜色改为白色 */
-                            border: 1px solid #333333; /* 边框改为深灰，避免在黑色背景下太突兀 */
-                        }
-                        
-                        QFrame:hover {
-                            background-color: #1A1A1A; /* 悬停时变为深灰色，提供视觉反馈 */
-                            border: 1px solid #4A90D9; /* 保持悬停时的蓝色高亮边框 */
-                        }
-                    """)
+                            # 状态展示
+                            review_chapter_running_word_count(custom_widget, is_stop, chapter_model)
+                        return
+                    else:
+                        """不是番外章节，需要插入"""
+                        # 设置index索引
+                        APP_CHAPTER_INDEX_MAP[chapter_model.id] = index + 1
 
-                    # 卡片内部布局
-                    frame_layout = QHBoxLayout(model_frame)
-                    frame_layout.setContentsMargins(10, 5, 10, 5)
-                    frame_layout.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+                        # 创建item占位
+                        chapter_item = create_novel_item(chapter_model)
+                        self.chapter_list.insertItem(index + 1, chapter_item)
 
-                    # 将卡片添加到容器（居中）
-                    container_layout.addWidget(model_frame)
+                        # ===== 关键：创建一个居中容器 =====
+                        container = create_item_container()
 
-                    # 状态提示
-                    chapter_status = StatusDot("#FFA500", size=8)
-                    chapter_status.setObjectName("wordStatus")
-                    chapter_status.setFixedSize(10, 10)
-                    chapter_status.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-                    frame_layout.addWidget(chapter_status)
+                        # 创建卡片
+                        model_frame = create_frame()
 
-                    # 章节名称
-                    chapter_layout = QVBoxLayout()
-                    chapter_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-                    frame_layout.addLayout(chapter_layout)
-                    # 章节名称1
-                    chapter_title = QLabel(chapter['title'])
-                    chapter_title.setAlignment(Qt.AlignmentFlag.AlignLeft)
-                    chapter_title.setStyleSheet(label_style_sheet("white", font_size=16))
-                    chapter_title.setToolTip(chapter['title'])
-                    chapter_layout.addWidget(chapter_title)
-                    # 章节字数
-                    word_label = QLabel(f"场景角色分析中···")
-                    word_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
-                    word_label.setStyleSheet(label_style_sheet("white", font_size=12))
-                    word_label.setObjectName('wordObj')
-                    chapter_layout.addWidget(word_label)
+                        # 容器内部使用水平布局，让卡片居中
+                        set_item_container_layout(container, model_frame)
 
-                    # 将容器设置为列表项
-                    self.chapter_list.setItemWidget(chapter_item, container)
+                        # 创建卡片布局
+                        frame_layout = create_frame_layout(model_frame)
+
+                        # 状态提示
+                        chapter_status = StatusDot("#FFA500", size=8)
+                        chapter_status.setObjectName("wordStatus")
+                        chapter_status.setFixedSize(10, 10)
+                        chapter_status.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+                        frame_layout.addWidget(chapter_status)
+
+                        # 章节名称
+                        chapter_layout = QVBoxLayout()
+                        chapter_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+                        frame_layout.addLayout(chapter_layout)
+                        # 章节名称1
+                        chapter_title = QLabel(chapter['title'])
+                        chapter_title.setAlignment(Qt.AlignmentFlag.AlignLeft)
+                        chapter_title.setStyleSheet(label_style_sheet("white", font_size=16))
+                        chapter_title.setToolTip(chapter['title'])
+                        chapter_layout.addWidget(chapter_title)
+                        # 章节字数
+                        word_label = QLabel(f"场景角色分析中···")
+                        word_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
+                        word_label.setStyleSheet(label_style_sheet("white", font_size=12))
+                        word_label.setObjectName('wordObj')
+                        chapter_layout.addWidget(word_label)
+
+                        # 将容器设置为列表项
+                        self.chapter_list.setItemWidget(chapter_item, container)
+                        return
 
     # 更新都当前滑动条
     self.chapter_list.verticalScrollBar().setValue(scroll_pos)

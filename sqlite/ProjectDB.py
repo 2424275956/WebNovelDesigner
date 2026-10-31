@@ -65,6 +65,8 @@ def insert_project_info(project):
 def remove_novel_info(project_id):
     # 删除关系信息
     SqliteDB.execute("DELETE FROM role_relation WHERE project_id = ?", (project_id,))
+    # 删除角色标签信息
+    SqliteDB.execute("DELETE FROM role_target WHERE role_id IN (SELECT id FROM role_model WHERE project_id = ?)", (project_id,))
     # 删除角色信息
     SqliteDB.execute("DELETE FROM role_model WHERE project_id = ?", (project_id,))
     # 删除章节信息

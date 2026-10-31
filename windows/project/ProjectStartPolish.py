@@ -4,7 +4,6 @@ import time
 import shiboken6
 from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import QMessageBox
-from langchain_openai import ChatOpenAI
 from openai import OpenAI
 
 from config import GlobalHttpClient
@@ -15,6 +14,7 @@ from sqlite.ModelDB import query_model_by_id
 from sqlite.ProjectDB import query_project_by_id
 from sqlite.PromptDB import query_prompt_template, query_prompt_info_by_id
 from utils import paths
+from utils.LlmCreateUtil import get_llm_model
 from utils.PolishBridge import PolishBridge
 from windows.polish.NovelPolish import polish
 from windows.project.NovelChapterList import novel_chapter, update_chapter_num, update_chapter_title
@@ -315,123 +315,30 @@ def start(self):
         return False
 
     """模型llm创建"""
-    # 终止符
-    stop_list = [
-        # 格式终止符
-        "\n\n\n",                    # 三个换行
-
-        # 防止过度标点
-        "！！！！",          # 三个感叹号
-        "!!!!",
-        "？？？？",          # 三个问号
-        "????",
-        "，，，，",
-        ",,,,",
-    ]
     # 角色分析
     role_model = model_map[self.project_info['role_model_id']]
-    transmit.role_llm = ChatOpenAI(
-        model=role_model['model_id'],
-        api_key=role_model['api_key'] if role_model['api_key'] else "Ollama",
-        base_url=role_model['url'],
-        temperature=role_model['temperature'],
-        max_tokens=role_model['max_token'],
-        top_p=role_model['top_p'],
-        streaming=True,
-        stop=stop_list,
-        http_client=GlobalHttpClient.get_or_create_http_client(transmit.project_id)
-    )
+    transmit.role_llm = get_llm_model(role_model, transmit.project_id)
     # 流程控制
     process_model = model_map[self.project_info['process_model_id']]
-    transmit.process_llm = ChatOpenAI(
-        model=process_model['model_id'],
-        api_key=process_model['api_key'] if process_model['api_key'] else "Ollama",
-        base_url=process_model['url'],
-        temperature=process_model['temperature'],
-        max_tokens=process_model['max_token'],
-        top_p=process_model['top_p'],
-        streaming=True,
-        stop=stop_list,
-        http_client=GlobalHttpClient.get_or_create_http_client(transmit.project_id)
-    )
+    transmit.process_llm = get_llm_model(process_model, transmit.project_id)
     # 原文改写-场景分析
     original_scene_model = model_map[self.project_info['scene_model_id']]
-    transmit.original_scene_llm = ChatOpenAI(
-        model=original_scene_model['model_id'],
-        api_key=original_scene_model['api_key'] if original_scene_model['api_key'] else "Ollama",
-        base_url=original_scene_model['url'],
-        temperature=original_scene_model['temperature'],
-        max_tokens=original_scene_model['max_token'],
-        top_p=original_scene_model['top_p'],
-        streaming=True,
-        stop=stop_list,
-        http_client=GlobalHttpClient.get_or_create_http_client(transmit.project_id)
-    )
+    transmit.original_scene_llm = get_llm_model(original_scene_model, transmit.project_id)
     # 原文改写-脉络改写
     original_framework_model = model_map[self.project_info['framework_model_id']]
-    transmit.original_framework_llm = ChatOpenAI(
-        model=original_framework_model['model_id'],
-        api_key=original_framework_model['api_key'] if original_framework_model['api_key'] else "Ollama",
-        base_url=original_framework_model['url'],
-        temperature=original_framework_model['temperature'],
-        max_tokens=original_framework_model['max_token'],
-        top_p=original_framework_model['top_p'],
-        streaming=True,
-        stop=stop_list,
-        http_client=GlobalHttpClient.get_or_create_http_client(transmit.project_id)
-    )
+    transmit.original_framework_llm = get_llm_model(original_framework_model, transmit.project_id)
     # 番外生成-场景分析
     extra_scene_model = model_map[self.project_info['extra_scene_model_id']]
-    transmit.extra_scene_llm = ChatOpenAI(
-        model=extra_scene_model['model_id'],
-        api_key=extra_scene_model['api_key'] if extra_scene_model['api_key'] else "Ollama",
-        base_url=extra_scene_model['url'],
-        temperature=extra_scene_model['temperature'],
-        max_tokens=extra_scene_model['max_token'],
-        top_p=extra_scene_model['top_p'],
-        streaming=True,
-        stop=stop_list,
-        http_client=GlobalHttpClient.get_or_create_http_client(transmit.project_id)
-    )
+    transmit.extra_scene_llm = get_llm_model(extra_scene_model, transmit.project_id)
     # 番外生成-脉络生成
     extra_framework_model = model_map[self.project_info['extra_framework_model_id']]
-    transmit.extra_framework_llm = ChatOpenAI(
-        model=extra_framework_model['model_id'],
-        api_key=extra_framework_model['api_key'] if extra_framework_model['api_key'] else "Ollama",
-        base_url=extra_framework_model['url'],
-        temperature=extra_framework_model['temperature'],
-        max_tokens=extra_framework_model['max_token'],
-        top_p=extra_framework_model['top_p'],
-        streaming=True,
-        stop=stop_list,
-        http_client=GlobalHttpClient.get_or_create_http_client(transmit.project_id)
-    )
+    transmit.extra_framework_llm = get_llm_model(extra_framework_model, transmit.project_id)
     # 结果润色
     polish_model = model_map[self.project_info['polish_model_id']]
-    transmit.polish_llm = ChatOpenAI(
-        model=polish_model['model_id'],
-        api_key=polish_model['api_key'] if polish_model['api_key'] else "Ollama",
-        base_url=polish_model['url'],
-        temperature=polish_model['temperature'],
-        max_tokens=polish_model['max_token'],
-        top_p=polish_model['top_p'],
-        streaming=True,
-        stop=stop_list,
-        http_client=GlobalHttpClient.get_or_create_http_client(transmit.project_id)
-    )
+    transmit.polish_llm = get_llm_model(polish_model, transmit.project_id)
     # 关系分析
     relation_model = model_map[self.project_info['relation_model_id']]
-    transmit.relation_llm = ChatOpenAI(
-        model=relation_model['model_id'],
-        api_key=relation_model['api_key'],
-        base_url=relation_model['url'],
-        temperature=relation_model['temperature'],
-        max_tokens=relation_model['max_token'],
-        top_p=relation_model['top_p'],
-        streaming=True,
-        stop=stop_list,
-        http_client=GlobalHttpClient.get_or_create_http_client(transmit.project_id)
-    )
+    transmit.relation_llm = get_llm_model(relation_model, transmit.project_id)
 
     # 处理模型任务
     future = APP_FUTURE.get(transmit.project_id)
