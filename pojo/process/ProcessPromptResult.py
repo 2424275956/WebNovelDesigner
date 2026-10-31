@@ -13,4 +13,4 @@ class ProcessPromptResult(BaseModel):
     insert_reason : str | None = Field(default=None, description="选择该插入类型的详细理由")
     time_relation : str | None = Field(default=None, description="时间关系描述（如'同时'、'前2小时'、'无关'）")
     reason : str | None = Field(default=None, description="无法插入番外的详细理由")
-    recommended_roles: List[RoleOptionalResult] | None = Field(description="可以选择的角色")
+    recommended_roles : List[RoleOptionalResult] | None = Field(default=[], description="可以选择的角色")
