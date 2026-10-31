@@ -297,7 +297,7 @@ def process_chapter_polish(transmit: Transmit, for_num=1):
         })
         raw_text = process.content if hasattr(process, 'content') else str(process)
         raw_text = raw_text.replace("```json", "").replace("```", "")
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 流程控制结束，长度为：{raw_text}")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 流程控制结束，长度为：{len(raw_text)}")
         process_data = ProcessPromptResult.model_validate_json(raw_text)
         # 判断
         if process_data is None:
