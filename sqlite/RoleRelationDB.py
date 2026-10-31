@@ -18,10 +18,25 @@ def query_role_model(project_id, role_names):
 def query_role_relation(project_id, role_a, role_b):
     return SqliteDB.query_execute("SELECT relation FROM role_relation WHERE project_id = ? and role_a_id = ? and role_b_id = ?", (project_id, role_a, role_b))
 
-def remove_repetition_name(project_id, role_name):
+def remove_repetition_name(role_ids):
+    # 生成动态占位符
+    placeholders = ','.join('?' * len(role_ids))
     # 删除同名角色信息
-    SqliteDB.execute("DELETE FROM role_target WHERE role_id IN (SELECT id FROM role_model WHERE project_id = ? and role_name = ?)", (project_id, role_name))
-    SqliteDB.execute(f"DELETE FROM role_model WHERE project_id = ? and role_name = ?", (project_id, role_name))
+    SqliteDB.execute(f"DELETE FROM role_target WHERE role_id IN ({placeholders})", tuple(role_ids))
+    SqliteDB.execute(f"DELETE FROM role_model WHERE id IN ({placeholders})", tuple(role_ids))
+
+def update_role_relation(role_ids, new_role_id):
+    # 生成动态占位符
+    placeholders = ','.join('?' * len(role_ids))
+    params = [new_role_id] + role_ids
+    SqliteDB.execute(f"UPDATE role_relation SET role_a_id = ? WHERE role_a_id IN ({placeholders})", tuple(params))
+    SqliteDB.execute(f"UPDATE role_relation SET role_b_id = ? WHERE role_b_id IN ({placeholders})", tuple(params))
+
+def resort_role_relation_id(role_id):
+    SqliteDB.execute("UPDATE role_relation SET role_a_id = min(role_a_id, role_b_id), role_b_id = max(role_a_id, role_b_id) WHERE role_a_id = ? or role_b_id = ?", (role_id, role_id))
+
+def query_repetition_name(project_id, role_name):
+    return SqliteDB.query_execute_batch("SELECT id FROM role_model WHERE project_id = ? and role_name = ?", (project_id, role_name))
 
 def remove_old_role_model(project_id, role_id):
     # 注意：参数必须解包，project_id 和 role_names 中的每个元素都要作为独立参数传入

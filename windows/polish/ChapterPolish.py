@@ -19,7 +19,7 @@ from sqlite.ChapterDB import update_chapter_role, update_chapter_status, update_
 from sqlite.RoleRelationDB import query_role_model, \
     query_role_relation, remove_old_role_model, insert_role_model, remove_old_role_relation, insert_role_relation, \
     query_family_role, query_family_relation_name_a, query_family_relation_name_b, insert_role_model2, \
-    insert_role_target, remove_repetition_name
+    insert_role_target, remove_repetition_name, query_repetition_name, update_role_relation, resort_role_relation_id
 from stream.LlmStreamRetryable import RetryableStreamChain
 from stream.LlmStreamValidator import StreamingValidator
 from utils.ChineseValid import is_valid_chinese_text
@@ -148,12 +148,28 @@ def relation_chapter_polish(transmit: Transmit, for_num=1):
                     insert_role_model(transmit.project_id, role.名称, role.主键ID, is_family, role.model_dump_json())
                 ## 没有档案ID
                 else:
-                    ### 删除同名角色档案 ps：出现重复表示角色分析问题
-                    remove_repetition_name(transmit.project_id, role.名称)
+                    ### 1. 查询同名档案
+                    repetition_roles = query_repetition_name(transmit.project_id, role.名称)
 
-                    ### 新增角色信息
+                    ### 2. 新增角色信息
                     role.主键ID = insert_role_model2(transmit.project_id, role.名称, is_family, role.model_dump_json())
                     role_name_id[role.名称] = role.主键ID
+
+                    ### 存在同名档案
+                    if repetition_roles and len(repetition_roles) > 0:
+                        # 1. 获取档案ID
+                        role_ids = []
+                        for repetition in repetition_roles:
+                            role_ids.append(repetition['id'])
+
+                        # 2. 删除角色档案
+                        remove_repetition_name(role_ids)
+
+                        # 3. 更新角色关联
+                        update_role_relation(role_ids, role.主键ID)
+
+                        # 4. 排序关联信息
+                        resort_role_relation_id(role.主键ID)
 
                 ## 新增标签
                 names = [role.名称]
