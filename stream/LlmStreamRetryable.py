@@ -21,7 +21,7 @@ class RetryableStreamChain:
             project_id,
             max_retries: int = 3,
             refusal_max: int = 5,
-            max_repetition_num: int = 18,
+            max_repetition_num: int = 33,
             point_code: str = None,
             on_chunk: Optional[Callable[[str, bool], None]] = None,  # 实时回调（如更新 UI）
             on_retry: Optional[Callable[[str], None]] = None  # 重试通知
