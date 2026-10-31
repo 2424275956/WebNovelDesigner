@@ -394,7 +394,7 @@ def original_scene_chapter_polish(transmit: Transmit, for_num=1):
         else:
             return original_scene_chapter_polish(transmit, for_num + 1)
 
-async def generate_stream_polish(chain, inputs, old_len, transmit: Transmit, msg, point_code) -> LlmStreamResult:
+async def generate_stream_polish(chain, inputs, old_len, transmit: Transmit, msg) -> LlmStreamResult:
     stream_chain = RetryableStreamChain(
         chain=chain,
         validator_factory=lambda : StreamingValidator(
@@ -404,8 +404,7 @@ async def generate_stream_polish(chain, inputs, old_len, transmit: Transmit, msg
         ),
         on_chunk=lambda text, one_chunk: transmit.project_bridge.stream_out.emit(transmit.project_id, text, one_chunk), # 实时打印
         on_retry=lambda log: transmit.runningLog(f"章节：{transmit.chapter_model.title} {msg}流式输出：{log}"),
-        project_id=transmit.project_id,
-        point_code=point_code
+        project_id=transmit.project_id
     )
     try:
         result = await stream_chain.ainvoke_with_retry(inputs, old_len=old_len)
@@ -457,7 +456,7 @@ def original_framework_chapter_polish(transmit, for_num=1):
             "target_num": target_num
         }
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文改写-脉络改写开始，尝试次数：{for_num}")
-        result = asyncio.run(generate_stream_polish(original_framework_chain, inputs, old_len, transmit, "原文改写-脉络改写", "original_framework"))
+        result = asyncio.run(generate_stream_polish(original_framework_chain, inputs, old_len, transmit, "原文改写-脉络改写"))
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文改写-脉络改写结束，长度为：{len(result.context)}")
 
         # 英文含量校验
@@ -618,7 +617,7 @@ def extra_framework_chapter_polish(transmit, for_num=1):
             "target_num": target_num
         }
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写-脉络生成开始，尝试次数：{for_num}")
-        result = asyncio.run(generate_stream_polish(extra_framework_chain, inputs, old_len, transmit, "番外章节-脉络生成", "extra_framework"))
+        result = asyncio.run(generate_stream_polish(extra_framework_chain, inputs, old_len, transmit, "番外章节-脉络生成"))
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写-脉络生成结束，长度为：{len(result.context)}")
 
         # 英文校验
@@ -693,7 +692,7 @@ def polish_chapter_polish(transmit, for_num=1):
             "target_num": target_num
         }
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 结果润色开始，尝试次数：{for_num}")
-        result = asyncio.run(generate_stream_polish(polish_chain, inputs, old_len, transmit, "结果润色", "polish"))
+        result = asyncio.run(generate_stream_polish(polish_chain, inputs, old_len, transmit, "结果润色"))
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 结果润色结束，长度为：{len(result.context)}")
 
         # 英文校验
@@ -756,7 +755,7 @@ def polish_chapter_repetition(transmit, for_num=1):
         len_num = 3500
         if transmit.chapter_model.type == ChapterType.ORIGINAL_POLISH.value:
             len_num = len(transmit.chapter_model.old_content)
-        result = asyncio.run(generate_stream_polish(repetition_chain, inputs, len_num, transmit, "内容重复整理", "repetition"))
+        result = asyncio.run(generate_stream_polish(repetition_chain, inputs, len_num, transmit, "内容重复整理"))
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 内容重复整理结束，长度为：{len(result.context)}")
 
         is_valid, english_ratio = is_valid_chinese_text(result.context)
@@ -809,7 +808,7 @@ def chapter_novel_resume(novel_content, transmit: Transmit, for_num=1):
             "reference_text": novel_content
         }
         transmit.runningLog(f"章节：{transmit.temp_model.title} 内容简述开始，尝试次数：{for_num}")
-        result = asyncio.run(generate_stream_polish(novel_resume_chain, inputs, 0, transmit, "内容简述", "novel_resume"))
+        result = asyncio.run(generate_stream_polish(novel_resume_chain, inputs, 0, transmit, "内容简述"))
         transmit.runningLog(f"章节：{transmit.temp_model.title} 内容简述结束，长度为：{len(result.context)}")
         # 英文含量校验
         is_valid, english_ratio = is_valid_chinese_text(result.context)

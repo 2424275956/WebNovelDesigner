@@ -22,7 +22,6 @@ class RetryableStreamChain:
             max_retries: int = 3,
             refusal_max: int = 5,
             max_repetition_num: int = 33,
-            point_code: str = None,
             on_chunk: Optional[Callable[[str, bool], None]] = None,  # 实时回调（如更新 UI）
             on_retry: Optional[Callable[[str], None]] = None  # 重试通知
     ):
@@ -33,7 +32,6 @@ class RetryableStreamChain:
         self.on_retry = on_retry
         self.project_id = project_id
         self.refusal_max = refusal_max
-        self.point_code = point_code
         self.max_repetition_num = max_repetition_num
 
     async def ainvoke_with_retry(self, inputs: dict, old_len: int=0) -> LlmStreamResult:
@@ -64,12 +62,7 @@ class RetryableStreamChain:
             validator = self.validator_factory()
 
             # 流式对象
-            a_stream = self.chain.astream(inputs,
-                                          config={
-                                              "configurable": {
-                                                  "session_id": f"{self.point_code}_{self.project_id}"
-                                              }
-                                          })
+            a_stream = self.chain.astream(inputs)
             try:
                 # 循环处理
                 async for chunk in a_stream:
