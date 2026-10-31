@@ -27,7 +27,11 @@ def insert_role_model(project_id, role_name, role_id, is_family, role_json):
     SqliteDB.execute("INSERT INTO role_model (id, project_id, role_name, protagonist_family, role_json) VALUES (?, ?, ?, ?, ?)", (role_id, project_id, str(role_name), is_family, str(role_json)))
 
 def insert_role_target(role_id, targets):
+    temp = []
     for target in targets:
+        if target in temp:
+            continue
+        temp.append(target)
         SqliteDB.execute(f"INSERT INTO role_target (role_id, target) VALUES (?, ?)", (role_id, target))
 
 def insert_role_model2(project_id, role_name, is_family, role_json):
