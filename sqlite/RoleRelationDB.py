@@ -18,6 +18,11 @@ def query_role_model(project_id, role_names):
 def query_role_relation(project_id, role_a, role_b):
     return SqliteDB.query_execute("SELECT relation FROM role_relation WHERE project_id = ? and role_a_id = ? and role_b_id = ?", (project_id, role_a, role_b))
 
+def remove_repetition_name(project_id, role_name):
+    # 删除同名角色信息
+    SqliteDB.execute("DELETE FROM role_target WHERE project_id = ? and role_id IN (SELECT id FROM role_model WHERE role_name = ?)", (project_id, role_name))
+    SqliteDB.execute(f"DELETE FROM role_model WHERE project_id = ? and role_name = ?", (project_id, role_name))
+
 def remove_old_role_model(project_id, role_id):
     # 注意：参数必须解包，project_id 和 role_names 中的每个元素都要作为独立参数传入
     SqliteDB.execute(f"DELETE FROM role_model WHERE project_id = ? and id = ?", (project_id, role_id))

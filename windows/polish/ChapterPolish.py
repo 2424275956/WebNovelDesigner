@@ -19,7 +19,7 @@ from sqlite.ChapterDB import update_chapter_role, update_chapter_status, update_
 from sqlite.RoleRelationDB import query_role_model, \
     query_role_relation, remove_old_role_model, insert_role_model, remove_old_role_relation, insert_role_relation, \
     query_family_role, query_family_relation_name_a, query_family_relation_name_b, insert_role_model2, \
-    insert_role_target
+    insert_role_target, remove_repetition_name
 from stream.LlmStreamRetryable import RetryableStreamChain
 from stream.LlmStreamValidator import StreamingValidator
 from utils.ChineseValid import is_valid_chinese_text
@@ -148,6 +148,10 @@ def relation_chapter_polish(transmit: Transmit, for_num=1):
                     insert_role_model(transmit.project_id, role.名称, role.主键ID, is_family, role.model_dump_json())
                 ## 没有档案ID
                 else:
+                    ### 删除同名角色档案 ps：出现重复表示角色分析问题
+                    remove_repetition_name(transmit.project_id, role.名称)
+
+                    ### 新增角色信息
                     role.主键ID = insert_role_model2(transmit.project_id, role.名称, is_family, role.model_dump_json())
                     role_name_id[role.名称] = role.主键ID
 
