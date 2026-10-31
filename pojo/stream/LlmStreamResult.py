@@ -6,7 +6,6 @@ class LlmStreamResult(BaseModel):
     repetition_num : int = Field(default=0, description="输出内容重复次数")
     is_check_repetition : bool = Field(default=False, description="是否需要进行内容重复处理")
 
-    @classmethod
-    def is_repetition(cls, repetition_threshold):
+    def is_repetition(self, repetition_threshold):
         """是否需要进行内容重复整理"""
-        cls.is_check_repetition = cls.repetition_num > repetition_threshold
+        self.is_check_repetition = self.repetition_num > repetition_threshold
