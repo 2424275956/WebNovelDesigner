@@ -42,13 +42,13 @@ class StreamingValidator:
             self,
             window_size: int = 10,           # 检测最近 N 行
             similarity_threshold: float = 0.90,
-            max_repeat_streak: int = 2       # 连续重复 N 次触发截断
+            onomatopoeia_threshold: float = 0.90
     ):
         self.lines: list[str] = []
         self.buffer: str = ""
         self.window_size = window_size
         self.threshold = similarity_threshold
-        self.max_streak = max_repeat_streak
+        self.onomatopoeia_threshold = onomatopoeia_threshold
         self.repeat_streak = 0
         self.total_valid_text = ""       # 已确认的有效累积文本
 
@@ -90,7 +90,7 @@ class StreamingValidator:
                 return True
         return False
 
-    def feed(self, chunk: str, threshold):
+    def feed(self, chunk: str):
         """
         消费一个 chunk。
         返回: 重复次数，流式输出内容
@@ -121,7 +121,7 @@ class StreamingValidator:
                 continue
 
             # 🔴 拟声词判断
-            onomatopoeia = is_onomatopoeia_by_char(line, threshold)
+            onomatopoeia = is_onomatopoeia_by_char(line, self.onomatopoeia_threshold)
             if onomatopoeia['is_onomatopoeia']:
                 # 拟声词不进行重复校验，直接追加
                 self.lines.append(line)

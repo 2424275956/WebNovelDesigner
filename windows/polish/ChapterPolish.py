@@ -398,13 +398,13 @@ async def generate_stream_polish(chain, inputs, old_len, transmit: Transmit, msg
     stream_chain = RetryableStreamChain(
         chain=chain,
         validator_factory=lambda : StreamingValidator(
-            window_size=150,
-            similarity_threshold=0.90,
-            max_repeat_streak=2
+            window_size=transmit.repetition_windows_size,
+            similarity_threshold=transmit.repetition_windows_threshold,
+            onomatopoeia_threshold=transmit.onomatopoeia_threshold
         ),
+        transmit=transmit,
         on_chunk=lambda text, one_chunk: transmit.project_bridge.stream_out.emit(transmit.project_id, text, one_chunk), # 实时打印
         on_retry=lambda log: transmit.runningLog(f"章节：{transmit.chapter_model.title} {msg}流式输出：{log}"),
-        project_id=transmit.project_id
     )
     try:
         result = await stream_chain.ainvoke_with_retry(inputs, old_len=old_len)
