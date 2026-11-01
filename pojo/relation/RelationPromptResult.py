@@ -33,6 +33,7 @@ class CharacterResult(BaseModel):
     阴茎特征: str | None = Field(description="男性阴茎特征")
     阴茎长短: str | None = Field(description="男性阴茎长短")
     阴茎粗细: str | None = Field(description="男性阴茎粗细")
+    个人特征: str | None = Field(description="角色的个人特点")
     最近动作: str | None = Field(description="角色最近的动作")
 
 class RelationResult(BaseModel):
