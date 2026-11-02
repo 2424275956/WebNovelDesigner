@@ -1,7 +1,7 @@
-from PySide6.QtCore import Qt, QSize
-from PySide6.QtWidgets import QVBoxLayout
+from PySide6.QtCore import Qt, QSize, QTimer
+from PySide6.QtWidgets import QVBoxLayout, QApplication
 
-from config.GlobalMap import APP_STATE
+from config.GlobalMap import APP_STATE, APP_PROJECT_STOP_CHAPTER_MAP
 from pojo.table.Chapter import sqliteToChapter
 from sqlite.ChapterDB import query_project_chapter_by_id, count_all_chapter_num, count_success_chapter_num, \
     count_fail_chapter_num, count_extra_chapter_num, query_chapter_by_id, \
@@ -23,6 +23,10 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
     project_status = APP_STATE.get(project_id)
     if 2 == project_status:
         is_current_running = True
+
+    # 冻结列表
+    if project_id not in APP_PROJECT_STOP_CHAPTER_MAP:
+        APP_PROJECT_STOP_CHAPTER_MAP[project_id] = set()
 
     ## 是否刷新列表
     if chapter_id is None:
@@ -138,6 +142,16 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
             chapter_item.setHidden(False)
         else:
             """显示状态-> 更新"""
+
+            # 更新冻结列表
+            chapter_ids = APP_PROJECT_STOP_CHAPTER_MAP[project_id]
+            if is_stop:
+                chapter_ids.add(chapter_id)
+            else:
+                if chapter_id in chapter_ids:
+                    chapter_ids.remove(chapter_id)
+            APP_PROJECT_STOP_CHAPTER_MAP[project_id] = chapter_ids
+
             # 获取容器
             container = self.chapter_list.itemWidget(chapter_item)
 
@@ -147,6 +161,8 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
             # 状态展示
             review_chapter_running_word_count(container, is_stop, chapter_model)
 
+    # 强制处理一次事件队列，让界面完成布局和渲染
+    QApplication.processEvents()
     # 更新都当前滑动条
     self.chapter_list.verticalScrollBar().setValue(scroll_pos)
 

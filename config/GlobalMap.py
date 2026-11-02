@@ -20,5 +20,5 @@ APP_PROJECT_CHAPTER_ID = {}
 """全局项目章节ID key-项目ID value-章节ID数组"""
 APP_PROJECT_CHAPTER_MAP: dict[int, list[int]] = {}
 
-"""全局项目章节索引 key-章节ID value-索引数据"""
-APP_CHAPTER_INDEX_MAP = {}
+"""全局冻结章节索引 key-项目ID value-[章节ID]"""
+APP_PROJECT_STOP_CHAPTER_MAP = {}

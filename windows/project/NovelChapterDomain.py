@@ -1,7 +1,7 @@
 from PySide6.QtCore import Qt, QSize, QEvent
 from PySide6.QtWidgets import QListWidgetItem, QWidget, QHBoxLayout, QFrame, QLabel, QApplication
 
-from config.GlobalMap import APP_PROJECT_CHAPTER_MAP
+from config.GlobalMap import APP_PROJECT_CHAPTER_MAP, APP_PROJECT_STOP_CHAPTER_MAP
 from pojo.table.Chapter import ChapterPoint, ChapterBO
 from resources.style.StyleSheet import label_style_sheet
 from utils.StatusDot import StatusDot
@@ -77,7 +77,9 @@ def review_chapter_status(chapter_model: ChapterBO, is_current_running):
     chapter_ids = APP_PROJECT_CHAPTER_MAP[chapter_model.project_id]
 
     # 状态提示
-    if is_current_running and chapter_model.id in chapter_ids:
+    if chapter_model.id in APP_PROJECT_STOP_CHAPTER_MAP[chapter_model.project_id]:
+        chapter_status = StatusDot("#00BFFF", size=8)
+    elif is_current_running and chapter_model.id in chapter_ids:
         chapter_status = StatusDot("#FFA500", size=8)
     elif 1 == chapter_model.status:
         chapter_status = StatusDot("#9E9E9E", size=8)
@@ -117,7 +119,9 @@ def review_chapter_word_count(chapter_model: ChapterBO, is_current_running):
     # 字数label
     word_label = QLabel(f"{word_count}字")
     if is_current_running and chapter_model.id in chapter_ids:
-        if ChapterPoint.ROLE_ANALYSIS.value == chapter_model.point:
+        if chapter_model.id in APP_PROJECT_STOP_CHAPTER_MAP[chapter_model.project_id]:
+            word_label.setText(f"冻结等待中···")
+        elif ChapterPoint.ROLE_ANALYSIS.value == chapter_model.point:
             word_label.setText(f"场景角色分析中···")
         elif ChapterPoint.PROCESS_CHOOSES.value == chapter_model.point:
             word_label.setText(f"流程控制判断中···")
@@ -138,7 +142,9 @@ def review_chapter_word_count(chapter_model: ChapterBO, is_current_running):
         else:
             word_label.setText(f"{word_count}字 -> {new_word_count}字")
     else:
-        if chapter_model.point in [ChapterPoint.SUCCESS.value, ChapterPoint.RELATION_ANALYSIS.value]:
+        if chapter_model.id in APP_PROJECT_STOP_CHAPTER_MAP[chapter_model.project_id]:
+            word_label.setText(f"冻结等待中···")
+        elif chapter_model.point in [ChapterPoint.SUCCESS.value, ChapterPoint.RELATION_ANALYSIS.value]:
             word_label.setText(f"{word_count}字 -> {new_word_count}字")
     word_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
     word_label.setStyleSheet(label_style_sheet("white", font_size=12))
