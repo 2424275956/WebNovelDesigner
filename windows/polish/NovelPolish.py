@@ -101,6 +101,7 @@ def polish(transmit: Transmit):
                     transmit.runningLog(f"章节：{extra_model.title} {extra_status_str}")
                     # 更新回原来的章节
                     transmit.chapter_model = chapter_model
+                    transmit.reflushPolishPage()
 
         #  滑动窗口内容更新
         if is_extra:
