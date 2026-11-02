@@ -266,22 +266,23 @@ class ImportDialog(QDialog):
                         if len(context) > 0:
                             # 清理结尾 \\n
                             context = context[:-2]
-                            # 是正文章节
+
                             if len(chapter_title) > 0:
+                                """正文章节"""
                                 chapter_context_data.append({"title": chapter_title,
                                                              "old_len": len(context),
                                                              "old_content": context,
                                                              "sort": sort})
-                            # 开头序言
                             else:
+                                """开头序言"""
                                 chapter_context_data.append({"title": "序言",
                                                              "old_len": len(context),
                                                              "old_content": context,
                                                              "sort": sort})
 
-                        # 排序累加
-                        if chapter_title is not None and len(chapter_title) > 0:
-                            sort = sort + 1
+                            # 排序累加
+                            sort += 2
+
                         # 记录章节名称
                         chapter_title = line.strip()
                         # 正文内容置空
