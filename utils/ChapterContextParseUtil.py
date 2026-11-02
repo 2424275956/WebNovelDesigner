@@ -21,7 +21,7 @@ def parse_context(context: str) -> str:
         if len(line) < 1:
             continue
 
-        res_str.append(f"S{sort:0{substitute_len}d} {line}")
+        res_str.append(f"[S{sort:0{substitute_len}d}] {line}")
         sort += 1
 
     return "\n".join(res_str)
