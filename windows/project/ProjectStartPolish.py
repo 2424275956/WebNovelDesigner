@@ -399,6 +399,10 @@ def update_progress(self, project_id, chapter_id=None, is_stop=False):
             return
         if not hasattr(self, 'project_status_title') or not shiboken6.isValid(self.project_status_title):
             return
+        # 判断是否已停止
+        project_status = APP_STATE.get(project_id)
+        if 2 != project_status and not is_stop:
+            return
         # 记录项目章节ID
         if chapter_id is not None:
             APP_PROJECT_CHAPTER_ID[project_id] = chapter_id
