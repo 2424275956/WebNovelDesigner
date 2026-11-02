@@ -122,7 +122,7 @@ def start(self):
         # 停止client
         GlobalHttpClient.emergency_stop(transmit.project_id)
         # 更新ui
-        update_progress(self, transmit.project_id, APP_PROJECT_CHAPTER_ID[transmit.project_id], is_stop=True)
+        update_progress(self, transmit.project_id, chapter_id=APP_PROJECT_CHAPTER_ID[transmit.project_id], is_stop=True)
         return True
 
     # 获取最新项目信息

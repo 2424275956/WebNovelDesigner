@@ -43,14 +43,18 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
             for i in range(max_sort['sort'] + 1):
                 # 创建item占位
                 chapter_item = create_novel_item(None)
-                chapter_item.setSizeHint(QSize(240, 0))
-                # 列表隐藏
-                chapter_item.setHidden(True)
                 self.chapter_list.addItem(chapter_item)
+
                 # ===== 关键：创建一个居中容器 =====
                 container = create_item_container()
+
                 # 将容器设置为列表项
                 self.chapter_list.setItemWidget(chapter_item, container)
+
+                # 列表隐藏
+                container.setHidden(True)
+                chapter_item.setHidden(True)
+                chapter_item.setSizeHint(QSize(0, 0))
 
             # 数据补充
             for chapter in chapter_list:
@@ -74,6 +78,7 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
 
                 # 获取容器
                 container = self.chapter_list.itemWidget(chapter_item)
+                container.setHidden(False)
 
                 # 创建卡片
                 model_frame = create_frame()
@@ -140,6 +145,7 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
 
             # 展示数据
             chapter_item.setHidden(False)
+            container.setHidden(False)
         else:
             """显示状态-> 更新"""
 
