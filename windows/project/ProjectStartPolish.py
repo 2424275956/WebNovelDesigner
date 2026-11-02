@@ -369,7 +369,7 @@ def start(self):
     # 创建新的任务
     self.pending_updates = []  # 存储待处理的更新
     bridge = PolishBridge()
-    bridge.progress.connect(lambda project_id, chapter_id: update_progress(self, project_id, chapter_id))
+    bridge.progress.connect(lambda project_id, chapter_id, is_stop: update_progress(self, project_id, chapter_id=chapter_id, is_stop=is_stop))
     bridge.running_log.connect(lambda project_id, log: update_running_log(project_id, log))
     bridge.stream_out.connect(lambda project_id, chunk, one_chunk: update_stream_out(self, project_id, chunk, one_chunk))
     transmit.project_bridge = bridge

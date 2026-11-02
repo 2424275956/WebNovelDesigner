@@ -163,7 +163,7 @@ def review_chapter_running_status(custom_widget, is_stop, chapter_model: Chapter
     word_count = chapter_model.old_len
     new_word_count = chapter_model.new_len
     if is_stop:
-        word_label.setText(f"{word_count}字")
+        word_label.setText(f"冻结等待中···")
     elif ChapterPoint.ROLE_ANALYSIS.value == chapter_model.point:
         word_label.setText(f"场景角色分析中···")
     elif ChapterPoint.PROCESS_CHOOSES.value == chapter_model.point:
@@ -194,7 +194,7 @@ def review_chapter_running_word_count(custom_widget, is_stop, chapter_model: Cha
     # 状态展示
     word_status = custom_widget.findChild(StatusDot, "wordStatus")
     if is_stop:
-        word_status.set_color("#9E9E9E")
+        word_status.set_color("#00BFFF")
     elif 2 == chapter_model.status:
         word_status.set_color("#FFA500")
     elif 3 == chapter_model.status:

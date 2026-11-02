@@ -62,10 +62,6 @@ def update_chapter_status(status, chapter_id):
 def update_chapter_process(process_content, point, chapter_id):
     SqliteDB.execute("UPDATE chapter SET process_content = ?, point = ? WHERE id = ?", (process_content, point, chapter_id))
 
-# 更新章节-序号
-def update_chapter_sort(sort, project_id):
-    SqliteDB.execute("UPDATE chapter SET sort = sort + 1 WHERE sort >= ? and project_id = ?", (sort, project_id))
-
 # 新增章节-番外章节
 def insert_extra_chapter(chapter_model: ChapterBO):
     return SqliteDB.execute("INSERT INTO chapter (project_id, title, role_content, relation_content, process_content, type, status, point, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -77,7 +73,7 @@ def insert_extra_chapter(chapter_model: ChapterBO):
                                    ChapterType.EXTRA_GENERATE.value,
                                    ChapterStatus.RUNNING.value,
                                    ChapterPoint.EXTRA_SCENE.value,
-                                   chapter_model.sort))
+                                   chapter_model.sort - 1))
 
 # 更新章节-场景分析
 def update_chapter_scene(scene_text, point, chapter_id):

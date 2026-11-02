@@ -5,7 +5,7 @@ from pojo.polish.PolishTransmit import Transmit
 from pojo.table.Chapter import sqliteToChapter, ChapterPoint, ChapterStatus, ChapterType
 from sqlite.ChapterDB import query_next_wait_polish_chapter, query_chapter_by_id, query_before_chapter, \
     query_after_chapter, \
-    update_chapter_status, update_chapter_sort, insert_extra_chapter, update_original_resume, update_polish_resume
+    update_chapter_status, insert_extra_chapter, update_original_resume, update_polish_resume
 from sqlite.ProjectDB import edit_project_status
 from windows.polish.ChapterPolish import role_chapter_polish, relation_chapter_polish, process_chapter_polish, \
     original_scene_chapter_polish, original_framework_chapter_polish, extra_scene_chapter_plish, polish_chapter_polish, \
@@ -67,14 +67,9 @@ def polish(transmit: Transmit):
             if is_extra:
                 transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外扩写处理开始")
 
-                ### 更新全部章节序号
-                update_chapter_sort(transmit.chapter_model.sort, transmit.project_id)
-                transmit.runningLog(f"章节：{transmit.chapter_model.title} 后续章节序号处理完毕")
-
                 ### 新增番外章节
                 extra_chapter_id = insert_extra_chapter(transmit.chapter_model)
                 transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外章节新增完成")
-                transmit.chapter_model.sort += 1
 
                 ### 获取番外章节信息
                 extra_chapter = query_chapter_by_id(extra_chapter_id)
@@ -82,7 +77,11 @@ def polish(transmit: Transmit):
 
                 ### 处理番外章节
                 if extra_chapter:
+                    # 冻结当前章节
                     transmit.runningLog(f"暂停 {transmit.chapter_model.title} 章节，开始处理番外章节：{extra_model.title}")
+                    transmit.reflushPolishPage(is_stop=True)
+
+                    # 开始新的藏界内容
                     transmit.chapter_model = extra_model
                     transmit.reflushPolishPage()
 
