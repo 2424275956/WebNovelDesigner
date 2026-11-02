@@ -22,6 +22,7 @@ from sqlite.RoleRelationDB import query_role_model, \
     insert_role_target, remove_repetition_name, query_repetition_name, update_role_relation, resort_role_relation_id
 from stream.LlmStreamRetryable import RetryableStreamChain
 from stream.LlmStreamValidator import StreamingValidator
+from utils.ChapterContextParseUtil import parse_context
 from utils.ChineseValid import is_valid_chinese_text
 from windows.polish.DynamicPromptTemplate import get_role_prompt_template, get_relation_prompt_template, \
     get_process_prompt_template, get_original_scene_prompt_template, get_original_framework_prompt_template, \
@@ -449,7 +450,7 @@ def original_framework_chapter_polish(transmit, for_num=1):
             "system_prompt": transmit.original_framework_system,
             "user_prompt": transmit.original_framework_user,
             "reference_before_text": transmit.chapter_model.before_content,
-            "original_text": transmit.chapter_model.old_content,
+            "original_text": parse_context(transmit.chapter_model.old_content),
             "reference_after_text": transmit.chapter_model.after_content,
             "male_lead": transmit.male_lead,
             "heroine": transmit.heroine,
