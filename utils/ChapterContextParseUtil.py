@@ -8,6 +8,10 @@ def parse_context(context: str) -> str:
         return context
     if len(lines) < 1:
         return context
+    if len(lines) < 2:
+        lines = context.split("\n")
+        if len(lines) < 2:
+            lines = context.split("\\n")
 
     # 获取补位行数
     line_len = len(lines)
