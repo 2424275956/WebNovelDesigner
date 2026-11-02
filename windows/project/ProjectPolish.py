@@ -4,7 +4,7 @@ import os
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QIntValidator, QTextCursor
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QFrame, QListWidget, QPushButton, QPlainTextEdit, \
-    QComboBox, QListWidgetItem, QLineEdit, QMessageBox, QFileDialog
+    QComboBox, QListWidgetItem, QLineEdit, QMessageBox, QFileDialog, QAbstractItemView
 
 from config.GlobalMap import APP_STATE, APP_STREAM_OUT, APP_PROJECT_CHAPTER_MAP
 from pojo.table.Chapter import ChapterBO
@@ -340,6 +340,12 @@ def polist_page(self, project_id):
     self.chapter_list.setStyleSheet(list_widget_style_sheet())
     self.chapter_list.setItemAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
     self.chapter_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    # 设置按像素滑动
+    self.chapter_list.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
+    # 强制设置滚动条单步和每页步长
+    scrollbar = self.chapter_list.verticalScrollBar()
+    scrollbar.setSingleStep(20)  # 滚轮每滚一格移动 20 像素
+    scrollbar.setPageStep(100)
     # 渲染列表
     NovelChapterList.novel_chapter(self, project_id)
     self.chapter_list.itemClicked.connect(lambda item: on_item_clicked(self, item))

@@ -1,7 +1,7 @@
-from PySide6.QtCore import Qt, QSize
-from PySide6.QtWidgets import QListWidgetItem, QWidget, QHBoxLayout, QFrame, QLabel
+from PySide6.QtCore import Qt, QSize, QEvent
+from PySide6.QtWidgets import QListWidgetItem, QWidget, QHBoxLayout, QFrame, QLabel, QApplication
 
-from config.GlobalMap import APP_PROJECT_CHAPTER_MAP, APP_CHAPTER_INDEX_MAP
+from config.GlobalMap import APP_PROJECT_CHAPTER_MAP
 from pojo.table.Chapter import ChapterPoint, ChapterBO
 from resources.style.StyleSheet import label_style_sheet
 from utils.StatusDot import StatusDot
@@ -187,7 +187,6 @@ def review_chapter_running_status(custom_widget, is_stop, chapter_model: Chapter
 
         chapter_ids.remove(chapter_model.id)
         APP_PROJECT_CHAPTER_MAP[chapter_model.project_id] = chapter_ids
-        del APP_CHAPTER_INDEX_MAP[chapter_model.id]
 
 def review_chapter_running_word_count(custom_widget, is_stop, chapter_model: ChapterBO):
     """重新渲染章节状态展示"""
