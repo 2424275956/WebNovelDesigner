@@ -4,7 +4,7 @@ from langchain_core.tools import tool
 from overgraph.overgraph import NodeView
 from sentence_transformers import SentenceTransformer
 
-from pojo.relation.RelationPromptResult import RelationPromptResult, CharacterResult
+from pojo.relation.RelationPromptResult import CharacterResult, RelationResult
 from sqlite.ChapterDB import update_chapter_relation
 
 from over_graph.OverGraphDB import OverGraphManager
@@ -172,7 +172,7 @@ def upsert_role_archives(name: str, old_name: str, json_result: str) -> str:
     try:
         # 数据转换
         json_result = json_result.replace("```json", "").replace("```", "")
-        result: CharacterResult = RelationPromptResult.CharacterResult.model_validate_json(json_result)
+        result = CharacterResult.model_validate_json(json_result)
 
         # DB组装
         db = OverGraphManager().get_over_graph_db()
@@ -406,7 +406,7 @@ def upsert_relation_archives(name_a: str, name_b: str, json_result: str) -> str:
         # 更新关联信息
         if a_id and b_id:
             json_result = json_result.replace("```json", "").replace("```", "")
-            result = RelationPromptResult.RelationResult.model_validate_json(json_result)
+            result = RelationResult.model_validate_json(json_result)
             # 角色A
             props_a = {
                 'name': name_a,
