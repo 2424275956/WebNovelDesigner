@@ -1,0 +1,489 @@
+import json
+
+from langchain_core.tools import tool
+from overgraph.overgraph import NodeView
+from sentence_transformers import SentenceTransformer
+
+from pojo.relation.RelationPromptResult import RelationPromptResult, CharacterResult
+from sqlite.ChapterDB import update_chapter_relation
+
+from over_graph.OverGraphDB import OverGraphManager
+
+def parse_role_item(item: NodeView) -> str:
+    """将数据对象转换为Json数据"""
+
+    res_dict = {'名称': item.props.get("name"), '代称': json.loads(item.props.get("pronoun")),
+                '性别': item.props.get("sex"), '身份': json.loads(item.props.get("identity")),
+                '种族': item.props.get("race"), '身高': item.props.get("height"), '身材': item.props.get("figure"),
+                '肤色': item.props.get("skin_tone"), '主角女性亲友': item.props.get("female_relatives"),
+                '面对敌人性格': json.loads(item.props.get("enemy_personality")),
+                '面对陌生人性格': json.loads(item.props.get("stranger_personality")),
+                '面对亲友性格': json.loads(item.props.get("relatives_personality")),
+                '胸部形状': item.props.get("chest_shape"),
+                '胸部大小': item.props.get("chest_size"), '乳头特征': item.props.get("nipple_shape"),
+                '乳头乳晕颜色': item.props.get("nipple_tone"), '阴部外观': item.props.get("genitals_shape"),
+                '阴部毛发': item.props.get("genitals_hair"), '阴部颜色': item.props.get("genitals_tone"),
+                '阴茎特征': item.props.get("penis_shape"), '阴茎长短': item.props.get("penis_length"),
+                '阴茎粗细': item.props.get("penis_thickness"), '个人特征': item.props.get("personal_characteristics"),
+                '最近动作': item.props.get("recent_actions")}
+    return json.dumps(res_dict)
+
+def query_text_vector(text):
+    model = SentenceTransformer('embedding/IEITYuan:Yuan-embedding-2.0-zh')
+    embeddings = model.encode([text], normalize_embeddings=True)
+    return embeddings
+
+@tool
+def query_role_by_name(name: list[str]) -> str:
+    """根据角色名称或分词片段查询角色的档案信息"""
+    print(f"query_role_by_name：{name}")
+
+    db = OverGraphManager().get_over_graph_db()
+    prop_filter = {
+        "property": "name",
+        "in": name
+    }
+    # 获取真实姓名
+    name_list = query_role_real_name(db, ["role_pronoun", "role_model"], "any", prop_filter, 10, "real_name")
+
+    # 是否查到数据
+    if len(name_list) < 1:
+        print(f"query_role_by_name End")
+        return "None"
+
+    # 查询真实数据
+    page2 = db.query_nodes({
+        "label_filter": {"labels": ["role_model"], "mode": "all"},
+        "filter": {
+            "property": "name",
+            "in": name_list
+        },
+        "limit": 10
+    })
+
+    # 循环处理
+    res_list = []
+    for item in page2.items:
+        res_list.append(parse_role_item(item))
+
+    print(f"query_role_by_name End")
+    return json.dumps(res_list)
+
+@tool
+def query_role_by_vector_name(name: list[str]) -> str:
+    """根据角色名称与分词片段进行向量查询"""
+    print(f"query_role_by_vector_name：{name}")
+    db = OverGraphManager().get_over_graph_db()
+    # 查询语句
+    query_vector =  query_text_vector(f"称呼为 {json.dumps(name)} 的角色档案")
+
+    # 向量查询
+    hits = db.vector_search("dense", k=1, dense_query=query_vector.flatten().tolist(), label_filter={"labels": ["role_model"], "mode": "all"})
+
+    # 通过ID获取完整数据
+    if hits:
+        """存在相似数据"""
+        # 获取NodeID
+        node_id = hits[0].node_id
+
+        # 获取信息
+        node = db.get_node(node_id)
+        print(f"query_role_by_vector_name End")
+
+        # 数据处理
+        return parse_role_item(node)
+    else:
+        """没有相似数据"""
+        print(f"query_role_by_vector_name End")
+        return "None"
+
+@tool
+def query_role_by_link_name(query_name: str, link_name: list[str]) -> str:
+    """根据角色A对角色B的称呼来获取角色B的角色档案数据"""
+    print(f"query_role_by_link_name：{query_name}, {link_name}")
+    db = OverGraphManager().get_over_graph_db()
+    # 获取角色A的真实名称
+    prop_filter = {
+        "property": "name",
+        "in": link_name
+    }
+    # 获取真实姓名
+    name_list = query_role_real_name(db, ["role_pronoun", "role_model"], "any", prop_filter, 10, "real_name")
+
+    # 是否查到数据
+    if len(name_list) < 1:
+        print(f"query_role_by_link_name End")
+        return "None"
+
+    # 根据真实数据进行名称匹配
+    result = db.execute_gql("""
+        MATCH (a)-[r:RELATION]->(b)
+        WHERE r.name IN $name_list AND (r.daily_pronoun CONTAINS $query_name or r.privately_pronoun CONTAINS $query_name)
+        RETURN b
+        LIMIT 100
+    """, params={"name_list": name_list, "query_name": query_name})
+    # 2. 检查返回列
+    rows = result.get('rows', [])
+    if not rows:
+        print(f"query_role_by_link_name End")
+        return "None"
+    else:
+        res_str = []
+        for row in rows:
+            node = row['b']
+
+            res_str.append(parse_role_item(node))
+
+        print(f"query_role_by_link_name End")
+        return json.dumps(res_str)
+
+
+def query_role_real_name(db, labels: list[str], mode: str, prop_filter: dict, limit: int, real_prop: str) -> list[str]:
+    """查询真实的角色名称"""
+
+    # IN查询
+    page = db.query_nodes({
+        "label_filter": {"labels": labels, "mode": mode},
+        "filter": prop_filter,
+        "limit": limit
+    })
+
+    # 是否为空
+    if len(page) < 1:
+        return []
+
+    # 去重
+    name_list = []
+
+    # 是否查询到数据
+    for item in page.items:
+        name = item.props.get(real_prop)
+        if name in name_list:
+            continue
+        name_list.append(name)
+
+    return name_list
+
+@tool
+def upsert_role_archives(name: str, old_name: str, json_result: str) -> str:
+    """更新或创建角色档案"""
+    print(f"upsert_role_archives：{name}, {old_name}, {json_result}")
+
+    try:
+        # 数据转换
+        json_result = json_result.replace("```json", "").replace("```", "")
+        result: CharacterResult = RelationPromptResult.CharacterResult.model_validate_json(json_result)
+
+        # DB组装
+        db = OverGraphManager().get_over_graph_db()
+        # 获取json向量数据
+        json_vector = query_text_vector(json_result)
+
+        props = {'name': name, 'real_name': name, 'pronoun': json.dumps(result.代称), 'sex': result.性别,
+                 'identity': result.身份, 'race': result.种族, 'height': result.身高, 'figure': result.身材,
+                 'skin_tone': result.肤色, 'female_relatives': result.主角女性亲友,
+                 'enemy_personality': json.dumps(result.面对敌人性格),
+                 'stranger_personality': json.dumps(result.面对陌生人性格),
+                 'relatives_personality': json.dumps(result.面对亲友性格), 'chest_shape': result.胸部形状,
+                 'chest_size': result.胸部大小, 'nipple_shape': result.乳头特征, 'nipple_tone': result.乳头乳晕颜色,
+                 'genitals_shape': result.阴部外观, 'genitals_hair': result.阴部毛发, 'genitals_tone': result.阴部颜色,
+                 'penis_shape': result.阴茎特征, 'penis_length': result.阴茎长短, 'penis_thickness': result.阴茎粗细,
+                 'personal_characteristics': result.个人特征, 'recent_actions': result.最近动作}
+
+        # 更新角色档案信息
+        db.upsert_node("role_model", name, props=props, dense_vector=json_vector.flatten().tolist())
+
+        # 更新角色代称信息
+        pronoun_list = result.代称
+        if pronoun_list:
+            for pronoun in pronoun_list:
+                db.upsert_node("role_pronoun", pronoun, props={"name": pronoun, "real_name": name})
+
+        # 如果档案名称改变了
+        if old_name and len(old_name) > 0 and old_name != name:
+            # 获取ID
+            new_id, old_id = get_node_id_by_keys(db, name, old_name)
+            if new_id and old_id:
+                # 更新边信息
+                db.execute_gql("""
+                    MATCH (a)-[r:RELATION]->(b)
+                    SET id(a) = $new_id, r.name = $new_name
+                    WHERE id(a) = $old_id
+                """, params={'new_id': new_id, 'new_name': name, 'old_id': old_id})
+                db.execute_gql("""
+                    MATCH (a)-[r:RELATION]->(b)
+                    SET id(b) = $new_id
+                    WHERE id(b) = $old_id
+                """, params={'new_id': new_id, 'old_id': old_id})
+
+                # 删除原来的节点
+                db.execute_gql("""
+                    MATCH (r:role_pronoun)
+                    WHERE r.real_name = $old_name
+                    DETACH DELETE r
+                """, params={'old_name': old_name})
+                db.execute_gql("""
+                    MATCH (r:role_model {elementKey: old_name})
+                    DETACH DELETE r
+                """, params={'old_name': old_name})
+        print(f"upsert_role_archives End")
+        return "操作完成"
+    except Exception as e:
+        print(f"更新创建角色档案失败：{e}")
+        return "操作失败"
+
+@tool
+def remove_role_archives(name: str) -> str:
+    """删除旧的角色档案"""
+    print(f"remove_role_archives：{name}")
+
+    try:
+        db = OverGraphManager().get_over_graph_db()
+        db.execute_gql("""
+            MATCH (r:role_pronoun)
+            WHERE r.real_name = $name
+            DETACH DELETE r
+        """, params={"name": name})
+
+        db.execute_gql("""
+            MATCH (r:role_model {elementKey: $name})
+            DETACH DELETE r
+        """, params={"name": name})
+        print(f"remove_role_archives End")
+        return "操作成功"
+    except Exception as e:
+        print(f"角色档案清除操作失败：{e}")
+        return "操作失败"
+
+@tool
+def query_relation_archives(name_a: str, name_b: str) -> str:
+    """获取角色A与角色B的档案关联边信息"""
+    print(f"query_relation_archives：{name_a}, {name_b}")
+
+    db = OverGraphManager().get_over_graph_db()
+    # 获取角色档案ID
+    role_a_id, role_b_id = get_node_id_by_keys(db, name_a, name_b)
+
+    # 判断是否都有
+    if role_b_id and role_a_id:
+        result = db.execute_gql("""
+            MATCH (a)-[r:RELATION]->(b)
+            WHERE (id(a) = $role_id_a and id(b) = $role_id_b) or (id(a) = $role_id_b and id(b) = $role_id_a) 
+            RETURN r
+        """, params={"role_id_a": role_a_id, "role_id_b": role_b_id})
+        res_json = {}
+        for row in result['rows']:
+            data = row['r']
+
+            if data:
+                if role_a_id == data.get('from_id'):
+                    props = data.get('props')
+                    if props:
+                        res_json['角色A'] = props['name']
+                        res_json['A对B的关系'] = props['relation']
+                        res_json["A对B的日常称呼"] = props['daily_pronoun']
+                        res_json['A对B的私下称呼'] = props['privately_pronoun']
+                        res_json['A对B的态度'] = props['attitude']
+                elif role_b_id == data.get('from_id'):
+                    props = data.get('props')
+                    if props:
+                        res_json['角色B'] = props['name']
+                        res_json['B对A的关系'] = props['relation']
+                        res_json["B对A的日常称呼"] = props['daily_pronoun']
+                        res_json['B对A的私下称呼'] = props['privately_pronoun']
+                        res_json['B对A的态度'] = props['attitude']
+        return json.dumps(res_json, ensure_ascii=False)
+    print(f"query_relation_archives End")
+    return "None"
+
+@tool
+def merge_relation_archives(merge_name: str, other_name: str) -> str:
+    """合并其他档案的关联信息到合并档案"""
+    print(f"merge_relation_archives：{merge_name}, {other_name}")
+
+    try:
+        db = OverGraphManager().get_over_graph_db()
+        # 获取角色档案ID
+        merge_id, other_id = get_node_id_by_keys(db, merge_name, other_name)
+
+        # 处理
+        if merge_id and other_id:
+            merge_rows = get_role_relation(db, merge_id)
+            other_rows = get_role_relation(db, other_id)
+
+            # 处理合并档案关联信息
+            merge_dict = {}
+            for row in merge_rows:
+                data = row['r']
+                if data:
+                    from_id = data.get('from_id')
+                    to_id = data.get('to_id')
+                    merge_dict[from_id, to_id] = data.get('props')
+
+            # 进行合并处理
+            for row in other_rows:
+                data = row['r']
+                if data:
+                    # id处理
+                    from_id = data.get('from_id')
+                    if from_id == other_id:
+                        from_id = other_id
+                    to_id = data.get('to_id')
+                    if to_id == other_id:
+                        to_id = other_id
+
+                    # 判断是否存在数据
+                    if (from_id, to_id) in merge_dict:
+                        """存在数据-进行合并"""
+                        props = merge_role_relation_props(merge_dict.get((from_id, to_id)), data.get('props'))
+                        db.upsert_edge(from_id, to_id, "RELATION", props=props)
+                    else:
+                        """不存在数据-新增数据"""
+                        props = json.loads(data.get('props'))
+
+                        # 属性处理
+                        if merge_id == from_id:
+                            props['name'] = merge_name
+
+                        db.upsert_edge(from_id, to_id, "RELATION", props=props)
+                        merge_dict[from_id, to_id] = json.dumps(props)
+
+        print(f"merge_relation_archives End")
+        return "操作成功"
+    except Exception as e:
+        print(f"合并档案失败：{e}")
+        return "操作失败"
+
+def get_role_relation(db, role_id):
+    """获取角色的关联信息"""
+    result = db.execute_gql("""
+        MATCH (a)-[r:RELATION]->(b)
+        WHERE id(a) = $role_id or id(b) = $role_id
+        RETURN r
+    """, params={"role_id": role_id})
+    return result['rows']
+
+def merge_role_relation_props(merge_props: str, other_props: str) -> dict:
+    """角色关联属性合并"""
+
+    merge_dict = json.loads(merge_props)
+    other_dict = json.loads(other_props)
+
+    # 关系合并
+    merge_dict['relation'] = merge_relation_item(merge_dict.get('relation', ""), other_dict.get('relation', ""))
+
+    # 日常称呼合并
+    merge_dict['daily_pronoun'] = merge_relation_item(merge_dict.get('daily_pronoun', ""), other_dict.get('daily_pronoun', ""))
+
+    # 私下称呼合并
+    merge_dict['privately_pronoun'] = merge_relation_item(merge_dict.get('privately_pronoun', ""), other_dict.get('privately_pronoun', ""))
+
+    # 态度合并
+    merge_dict['attitude'] = merge_relation_item(merge_dict.get('attitude', ""), other_dict.get('attitude', ""))
+    return merge_dict
+
+def merge_relation_item(merge: str, other: str) -> str:
+    """合并子项内容"""
+
+    ## 合并
+    res_set = set()
+    for line in merge.split('|'):
+        res_set.add(line)
+    for line in other.split('|'):
+        res_set.add(line)
+    return '|'.join(res_set)
+
+@tool
+def upsert_relation_archives(name_a: str, name_b: str, json_result: str) -> str:
+    """更新构建角色关联档案"""
+    print(f"upsert_relation_archives：{name_a}, {name_b}, {json_result}")
+
+    try:
+        db = OverGraphManager().get_over_graph_db()
+        # 查询信息
+        a_id, b_id = get_node_id_by_keys(db, name_a, name_b)
+
+        # 更新关联信息
+        if a_id and b_id:
+            json_result = json_result.replace("```json", "").replace("```", "")
+            result = RelationPromptResult.RelationResult.model_validate_json(json_result)
+            # 角色A
+            props_a = {
+                'name': name_a,
+                'relation': '|'.join(result.A对B的关系),
+                'daily_pronoun': '|'.join(result.A对B的日常称呼),
+                'privately_pronoun': '|'.join(result.A对B的私下称呼),
+                'attitude': '|'.join(result.A对B的态度)
+            }
+            db.upsert_edge(a_id, b_id, 'RELATION', props=props_a)
+
+            # 角色B
+            props_b = {
+                'name': name_b,
+                'relation': '|'.join(result.B对A的关系),
+                'daily_pronoun': '|'.join(result.B对A的日常称呼),
+                'privately_pronoun': '|'.join(result.B对A的私下称呼),
+                'attitude': '|'.join(result.B对A的态度)
+            }
+            db.upsert_edge(b_id, a_id, 'RELATION', props=props_b)
+
+        print(f"upsert_relation_archives End")
+        return "操作成功"
+    except Exception as e:
+        print(f"更新角色档案关系网络失败：{e}")
+        return "操作失败"
+
+def get_node_id_by_keys(db, name_a, name_b):
+    """通过角色名称获取ID"""
+    # 查询信息
+    nodes = db.get_nodes_by_keys([
+        {"labels": ["role_model"], "key": name_a},
+        {"labels": ["role_model"], "key": name_b}
+    ])
+
+    # 获取角色档案ID
+    role_a_id = None
+    role_b_id = None
+    for node in nodes:
+        if node is None:
+            continue
+        if name_a == node.key:
+            role_a_id = node.id
+        elif name_b == node.key:
+            role_b_id = node.id
+    return role_a_id, role_b_id
+
+@tool
+def remove_relation_archives(name_a: str, name_b: str) -> str:
+    """删除角色与角色的关联信息"""
+    print(f"remove_relation_archives：{name_a}, {name_b}")
+
+    try:
+        db = OverGraphManager().get_over_graph_db()
+        # 查询信息
+        a_id, b_id = get_node_id_by_keys(db, name_a, name_b)
+
+        if a_id and b_id:
+            db.execute_gql("""
+                MATCH (a)-[r:RELATION]->(b)
+                WHERE (id(a) = $a_id and id(b) = $b_id) or (id(a) = $b_id and id(b) = $a_id)
+                DETACH DELETE r
+            """)
+        print(f"remove_relation_archives End")
+        return "操作成功"
+    except Exception as e:
+        print(f"删除角色与角色的关系失败：{e}")
+        return "操作失败"
+
+@tool
+def update_chapter_relation_archives(chapter_id: int, relation_json: str) -> str:
+    """更新后续使用的json数据"""
+    print(f"update_chapter_relation_archives：{chapter_id}, {relation_json}")
+
+    try:
+        update_chapter_relation(relation_json, chapter_id)
+        print(f"update_chapter_relation_archives End")
+        return "操作成功"
+    except Exception as e:
+        print(f"更新Relation数据失败：{e}")
+        return "操作失败"

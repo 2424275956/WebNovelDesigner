@@ -81,7 +81,7 @@ def update_chapter_scene(scene_text, point, chapter_id):
 
 # 更新章节-场景分析（不进行改写润色）
 def update_chapter_scene_not_polish(scene_text, chapter_id):
-    SqliteDB.execute("UPDATE chapter SET scene_content = ?, point = 600, polish_resume = original_resume, new_len = old_len, new_content = old_content WHERE id = ?", (scene_text, chapter_id))
+    SqliteDB.execute("UPDATE chapter SET scene_content = ?, point = 700, polish_resume = original_resume, new_len = old_len, new_content = old_content WHERE id = ?", (scene_text, chapter_id))
 
 # 更新章节-脉络改写
 def update_chapter_framework(framework_content, point, chapter_id):
@@ -93,7 +93,7 @@ def update_chapter_polish(polish_text, chapter_id):
 
 # 更新章节-去重处理
 def update_chapter_repetition(repetition_text, chapter_id):
-    SqliteDB.execute("UPDATE chapter SET new_len = ?, new_content = ?, point = 600 WHERE id = ?", (len(repetition_text), repetition_text, chapter_id))
+    SqliteDB.execute("UPDATE chapter SET new_len = ?, new_content = ?, point = 700 WHERE id = ?", (len(repetition_text), repetition_text, chapter_id))
 
 # 获取失败章节数
 def count_fail_chapter_num(project_id):

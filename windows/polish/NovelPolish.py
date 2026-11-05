@@ -9,7 +9,7 @@ from sqlite.ChapterDB import query_next_wait_polish_chapter, query_chapter_by_id
 from sqlite.ProjectDB import edit_project_status
 from windows.polish.ChapterPolish import role_chapter_polish, relation_chapter_polish, process_chapter_polish, \
     original_scene_chapter_polish, original_framework_chapter_polish, extra_scene_chapter_plish, polish_chapter_polish, \
-    extra_framework_chapter_polish, chapter_novel_resume, polish_chapter_repetition
+    extra_framework_chapter_polish, chapter_novel_resume, polish_chapter_repetition, role_react_chapter_polish
 
 
 def polish(transmit: Transmit):
@@ -50,7 +50,8 @@ def polish(transmit: Transmit):
         if ChapterPoint.ROLE_ANALYSIS.value == transmit.chapter_model.point and not transmit.isChapterPolishFail():
             start_time = time.perf_counter()
             transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理角色分析节点")
-            role_chapter_polish(transmit)
+            role_react_chapter_polish(transmit)
+            # role_chapter_polish(transmit)
             transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成角色分析节点，耗时：{time.perf_counter() - start_time:.6f}秒")
             transmit.reflushPolishPage()
 
@@ -59,6 +60,8 @@ def polish(transmit: Transmit):
         if ChapterPoint.PROCESS_CHOOSES.value == transmit.chapter_model.point and not transmit.isChapterPolishFail():
             start_time = time.perf_counter()
             transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理流程控制节点")
+            current_chapter = query_chapter_by_id(transmit.chapter_model.id)
+            transmit.chapter_model.relation_content = current_chapter['relation_content']
             is_extra = process_chapter_polish(transmit)
             transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成流程控制节点，耗时：{time.perf_counter() - start_time:.6f}秒")
             transmit.reflushPolishPage()
