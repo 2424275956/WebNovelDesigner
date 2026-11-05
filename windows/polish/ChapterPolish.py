@@ -241,7 +241,7 @@ def role_react_chapter_polish(transmit: Transmit, for_num=1):
             ### J1 角色档案数据格式
             ```json
             {
-                        "名称": "角色真实姓名",
+                "名称": "角色真实姓名",
                 "代称": ["别名1", "别名2"],
                 "性别": "男性/女性/双性/无性",
                 "身份": ["身份1", "身份2"],
@@ -271,7 +271,7 @@ def role_react_chapter_polish(transmit: Transmit, for_num=1):
             ### J2 角色关系数据格式
             ```json
             {
-                        "角色A": "角色A名称",
+                "角色A": "角色A名称",
                 "角色B": "角色B名称",
                 "A对B的关系": ["关系类型"],
                 "A对B的日常称呼": ["称呼1"],
@@ -287,7 +287,7 @@ def role_react_chapter_polish(transmit: Transmit, for_num=1):
             ### J3 改写准备数据格式
             ```json
             {
-                        "角色数组": [ /* J1 数组 */ ],
+                "角色数组": [ /* J1 数组 */ ],
                 "角色关系": [ /* J2 数组 */ ]
             }
             ```
@@ -300,12 +300,10 @@ def role_react_chapter_polish(transmit: Transmit, for_num=1):
             - 不得修改行号、合并行或补充行
             
             ### 步骤2：角色识别与匹配
-            遍历文本，使用R1-R2规则识别角色：
+            遍历文本，使用R1-R2规则识别角色，并按下述优先级方式进行查询匹配：
             1. 优先使用 query_role_by_name 进行精准匹配
-            2. 失败时使用 query_role_by_vector_name 进行向量匹配
-            3. 成功时验证匹配准确性与筛选
-            4. 再次失败或不匹配时使用 query_role_by_link_name 进行其他角色称呼匹配
-            5. 成功时验证匹配准确性与筛选
+            2. 再而使用 query_role_by_vector_name 进行向量匹配
+            3. 最后使用 query_role_by_link_name 进行其他角色称呼匹配
             
             ### 步骤3：档案处理
             **未匹配角色：**

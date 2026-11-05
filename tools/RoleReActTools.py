@@ -26,14 +26,14 @@ def parse_role_item(item: NodeView) -> str:
                 '阴茎特征': item.props.get("penis_shape"), '阴茎长短': item.props.get("penis_length"),
                 '阴茎粗细': item.props.get("penis_thickness"), '个人特征': item.props.get("personal_characteristics"),
                 '最近动作': item.props.get("recent_actions")}
-    return json.dumps(res_dict)
+    return json.dumps(res_dict, ensure_ascii=False)
 
 def query_text_vector(text):
     model = SentenceTransformer('embedding/IEITYuan:Yuan-embedding-2.0-zh')
     embeddings = model.encode([text], normalize_embeddings=True)
     return embeddings
 
-@tool
+# @tool
 def query_role_by_name(name: list[str]) -> str:
     """根据角色名称或分词片段查询角色的档案信息"""
     print(f"query_role_by_name：{name}")
@@ -67,7 +67,7 @@ def query_role_by_name(name: list[str]) -> str:
         res_list.append(parse_role_item(item))
 
     print(f"query_role_by_name End")
-    return json.dumps(res_list)
+    return json.dumps(res_list, ensure_ascii=False)
 
 @tool
 def query_role_by_vector_name(name: list[str]) -> str:
@@ -75,7 +75,7 @@ def query_role_by_vector_name(name: list[str]) -> str:
     print(f"query_role_by_vector_name：{name}")
     db = OverGraphManager().get_over_graph_db()
     # 查询语句
-    query_vector =  query_text_vector(f"称呼为 {json.dumps(name)} 的角色档案")
+    query_vector =  query_text_vector(f"称呼为 {json.dumps(name, ensure_ascii=False)} 的角色档案")
 
     # 向量查询
     hits = db.vector_search("dense", k=1, dense_query=query_vector.flatten().tolist(), label_filter={"labels": ["role_model"], "mode": "all"})
@@ -135,7 +135,7 @@ def query_role_by_link_name(query_name: str, link_name: list[str]) -> str:
             res_str.append(parse_role_item(node))
 
         print(f"query_role_by_link_name End")
-        return json.dumps(res_str)
+        return json.dumps(res_str, ensure_ascii=False)
 
 
 def query_role_real_name(db, labels: list[str], mode: str, prop_filter: dict, limit: int, real_prop: str) -> list[str]:
@@ -179,12 +179,12 @@ def upsert_role_archives(name: str, old_name: str, json_result: str) -> str:
         # 获取json向量数据
         json_vector = query_text_vector(json_result)
 
-        props = {'name': name, 'real_name': name, 'pronoun': json.dumps(result.代称), 'sex': result.性别,
-                 'identity': result.身份, 'race': result.种族, 'height': result.身高, 'figure': result.身材,
+        props = {'name': name, 'real_name': name, 'pronoun': json.dumps(result.代称, ensure_ascii=False), 'sex': result.性别,
+                 'identity': json.dumps(result.身份, ensure_ascii=False), 'race': result.种族, 'height': result.身高, 'figure': result.身材,
                  'skin_tone': result.肤色, 'female_relatives': result.主角女性亲友,
-                 'enemy_personality': json.dumps(result.面对敌人性格),
-                 'stranger_personality': json.dumps(result.面对陌生人性格),
-                 'relatives_personality': json.dumps(result.面对亲友性格), 'chest_shape': result.胸部形状,
+                 'enemy_personality': json.dumps(result.面对敌人性格, ensure_ascii=False),
+                 'stranger_personality': json.dumps(result.面对陌生人性格, ensure_ascii=False),
+                 'relatives_personality': json.dumps(result.面对亲友性格, ensure_ascii=False), 'chest_shape': result.胸部形状,
                  'chest_size': result.胸部大小, 'nipple_shape': result.乳头特征, 'nipple_tone': result.乳头乳晕颜色,
                  'genitals_shape': result.阴部外观, 'genitals_hair': result.阴部毛发, 'genitals_tone': result.阴部颜色,
                  'penis_shape': result.阴茎特征, 'penis_length': result.阴茎长短, 'penis_thickness': result.阴茎粗细,
@@ -346,7 +346,7 @@ def merge_relation_archives(merge_name: str, other_name: str) -> str:
                             props['name'] = merge_name
 
                         db.upsert_edge(from_id, to_id, "RELATION", props=props)
-                        merge_dict[from_id, to_id] = json.dumps(props)
+                        merge_dict[from_id, to_id] = json.dumps(props, ensure_ascii=False)
 
         print(f"merge_relation_archives End")
         return "操作成功"

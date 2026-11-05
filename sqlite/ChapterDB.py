@@ -93,7 +93,7 @@ def update_chapter_polish(polish_text, chapter_id):
 
 # 更新章节-去重处理
 def update_chapter_repetition(repetition_text, chapter_id):
-    SqliteDB.execute("UPDATE chapter SET new_len = ?, new_content = ?, point = 700 WHERE id = ?", (len(repetition_text), repetition_text, chapter_id))
+    SqliteDB.execute("UPDATE chapter SET new_len = ?, new_content = ?, point = 700, status = 3 WHERE id = ?", (len(repetition_text), repetition_text, chapter_id))
 
 # 获取失败章节数
 def count_fail_chapter_num(project_id):
