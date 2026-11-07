@@ -7,7 +7,7 @@ from sqlite.ChapterDB import query_next_wait_polish_chapter, query_chapter_by_id
     query_after_chapter, \
     update_chapter_status, insert_extra_chapter, update_original_resume, update_polish_resume
 from sqlite.ProjectDB import edit_project_status
-from windows.polish.ChapterPolish import role_chapter_polish, relation_chapter_polish, process_chapter_polish, \
+from windows.polish.ChapterPolish import relation_chapter_polish, process_chapter_polish, \
     original_scene_chapter_polish, original_framework_chapter_polish, extra_scene_chapter_plish, polish_chapter_polish, \
     extra_framework_chapter_polish, chapter_novel_resume, polish_chapter_repetition, role_react_chapter_polish
 

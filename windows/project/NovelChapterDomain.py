@@ -1,5 +1,5 @@
-from PySide6.QtCore import Qt, QSize, QEvent
-from PySide6.QtWidgets import QListWidgetItem, QWidget, QHBoxLayout, QFrame, QLabel, QApplication
+from PySide6.QtCore import Qt, QSize
+from PySide6.QtWidgets import QListWidgetItem, QWidget, QHBoxLayout, QFrame, QLabel
 
 from config.GlobalMap import APP_PROJECT_CHAPTER_MAP, APP_PROJECT_STOP_CHAPTER_MAP
 from pojo.table.Chapter import ChapterPoint, ChapterBO

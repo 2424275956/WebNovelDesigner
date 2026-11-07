@@ -1,10 +1,10 @@
 import os
+from pathlib import Path
 from typing import Literal
 
 from overgraph import OverGraph
 
 from utils.paths import user_data_path
-from pathlib import Path
 
 
 class OverGraphManager:
@@ -16,10 +16,10 @@ class OverGraphManager:
             cls._instance = super().__new__(cls)
         return cls._instance
 
-    def init_db(self):
+    def init_db(self, project_id):
         if self._db is None:
             # db文件地址
-            db_path = user_data_path("resources/db/overGraph.db")
+            db_path = user_data_path(f"resources/db/overGraph_{project_id}.db")
 
             # 检测文件是否存在
             db_exists = os.path.exists(db_path)
@@ -42,9 +42,9 @@ class OverGraphManager:
 
         return self._db
 
-    def get_over_graph_db(self):
+    def get_over_graph_db(self, project_id):
         if self._db is None:
-            return self.init_db()
+            return self.init_db(project_id)
         return self._db
 
     def close(self):

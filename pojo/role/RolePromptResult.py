@@ -2,6 +2,7 @@ from typing import List
 
 from pydantic import BaseModel, Field
 
+
 class RoleResult(BaseModel):
     """角色分析"""
 

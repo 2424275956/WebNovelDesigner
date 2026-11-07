@@ -1,4 +1,4 @@
-from PySide6.QtCore import Qt, QSize, QTimer
+from PySide6.QtCore import Qt, QSize
 from PySide6.QtWidgets import QVBoxLayout, QApplication
 
 from config.GlobalMap import APP_STATE, APP_PROJECT_STOP_CHAPTER_MAP

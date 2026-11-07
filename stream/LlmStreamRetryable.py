@@ -1,3 +1,4 @@
+import re
 import unicodedata
 from typing import Callable, Optional
 
@@ -150,6 +151,10 @@ class RetryableStreamChain:
                         self.on_retry(f"第{attempt}/{self.transmit.max_retries}词输出，阈值未达标，输出内容长度为：{len(res_str)}")
                         attempt += 1
                         continue
+                    # 对结果进行处理
+                    if len(res_str) > 0:
+                        pattern = re.compile(r'^\[S\d+\]\s*', re.MULTILINE)
+                        res_str = pattern.sub('', res_str)
                     # 正常完成（没有 break）
                     result = LlmStreamResult(context=res_str, repetition_num=repetition_num)
                     result.is_repetition(self.transmit.repetition_check_num)

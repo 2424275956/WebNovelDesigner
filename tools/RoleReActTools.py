@@ -1,13 +1,13 @@
 import json
 
 from langchain_core.tools import tool
+from langgraph.prebuilt import ToolRuntime
 from overgraph.overgraph import NodeView
-from sentence_transformers import SentenceTransformer
 
+from config.GlobalGraphContext import AppContext
 from pojo.relation.RelationPromptResult import CharacterResult, RelationResult
 from sqlite.ChapterDB import update_chapter_relation
 
-from over_graph.OverGraphDB import OverGraphManager
 
 def parse_role_item(item: NodeView) -> str:
     """将数据对象转换为Json数据"""
@@ -28,17 +28,35 @@ def parse_role_item(item: NodeView) -> str:
                 '最近动作': item.props.get("recent_actions")}
     return json.dumps(res_dict, ensure_ascii=False)
 
-def query_text_vector(text):
-    model = SentenceTransformer('embedding/IEITYuan:Yuan-embedding-2.0-zh')
+def parse_role_dict_item(item) -> str:
+    """将数据对象转换为Json数据"""
+
+    res_dict = {'名称': item.get("name"), '代称': json.loads(item.get("pronoun")),
+                '性别': item.get("sex"), '身份': json.loads(item.get("identity")),
+                '种族': item.get("race"), '身高': item.get("height"), '身材': item.get("figure"),
+                '肤色': item.get("skin_tone"), '主角女性亲友': item.get("female_relatives"),
+                '面对敌人性格': json.loads(item.get("enemy_personality")),
+                '面对陌生人性格': json.loads(item.get("stranger_personality")),
+                '面对亲友性格': json.loads(item.get("relatives_personality")),
+                '胸部形状': item.get("chest_shape"),
+                '胸部大小': item.get("chest_size"), '乳头特征': item.get("nipple_shape"),
+                '乳头乳晕颜色': item.get("nipple_tone"), '阴部外观': item.get("genitals_shape"),
+                '阴部毛发': item.get("genitals_hair"), '阴部颜色': item.get("genitals_tone"),
+                '阴茎特征': item.get("penis_shape"), '阴茎长短': item.get("penis_length"),
+                '阴茎粗细': item.get("penis_thickness"), '个人特征': item.get("personal_characteristics"),
+                '最近动作': item.get("recent_actions")}
+    return json.dumps(res_dict, ensure_ascii=False)
+
+def query_text_vector(model, text):
     embeddings = model.encode([text], normalize_embeddings=True)
     return embeddings
 
-# @tool
-def query_role_by_name(name: list[str]) -> str:
+@tool
+def query_role_by_name(name: list[str], runtime: ToolRuntime[AppContext]) -> str:
     """根据角色名称或分词片段查询角色的档案信息"""
     print(f"query_role_by_name：{name}")
 
-    db = OverGraphManager().get_over_graph_db()
+    db = runtime.context.overgraph
     prop_filter = {
         "property": "name",
         "in": name
@@ -70,12 +88,12 @@ def query_role_by_name(name: list[str]) -> str:
     return json.dumps(res_list, ensure_ascii=False)
 
 @tool
-def query_role_by_vector_name(name: list[str]) -> str:
+def query_role_by_vector_name(name: list[str], runtime: ToolRuntime[AppContext]) -> str:
     """根据角色名称与分词片段进行向量查询"""
     print(f"query_role_by_vector_name：{name}")
-    db = OverGraphManager().get_over_graph_db()
+    db = runtime.context.overgraph
     # 查询语句
-    query_vector =  query_text_vector(f"称呼为 {json.dumps(name, ensure_ascii=False)} 的角色档案")
+    query_vector =  query_text_vector(runtime.context.embedding, f"称呼为 {json.dumps(name, ensure_ascii=False)} 的角色档案")
 
     # 向量查询
     hits = db.vector_search("dense", k=1, dense_query=query_vector.flatten().tolist(), label_filter={"labels": ["role_model"], "mode": "all"})
@@ -98,10 +116,10 @@ def query_role_by_vector_name(name: list[str]) -> str:
         return "None"
 
 @tool
-def query_role_by_link_name(query_name: str, link_name: list[str]) -> str:
+def query_role_by_link_name(query_name: str, link_name: list[str], runtime: ToolRuntime[AppContext]) -> str:
     """根据角色A对角色B的称呼来获取角色B的角色档案数据"""
     print(f"query_role_by_link_name：{query_name}, {link_name}")
-    db = OverGraphManager().get_over_graph_db()
+    db = runtime.context.overgraph
     # 获取角色A的真实名称
     prop_filter = {
         "property": "name",
@@ -132,7 +150,7 @@ def query_role_by_link_name(query_name: str, link_name: list[str]) -> str:
         for row in rows:
             node = row['b']
 
-            res_str.append(parse_role_item(node))
+            res_str.append(parse_role_dict_item(node))
 
         print(f"query_role_by_link_name End")
         return json.dumps(res_str, ensure_ascii=False)
@@ -165,7 +183,7 @@ def query_role_real_name(db, labels: list[str], mode: str, prop_filter: dict, li
     return name_list
 
 @tool
-def upsert_role_archives(name: str, old_name: str, json_result: str) -> str:
+def upsert_role_archives(name: str, old_name: str, json_result: str, runtime: ToolRuntime[AppContext]) -> str:
     """更新或创建角色档案"""
     print(f"upsert_role_archives：{name}, {old_name}, {json_result}")
 
@@ -175,9 +193,9 @@ def upsert_role_archives(name: str, old_name: str, json_result: str) -> str:
         result = CharacterResult.model_validate_json(json_result)
 
         # DB组装
-        db = OverGraphManager().get_over_graph_db()
+        db = runtime.context.overgraph
         # 获取json向量数据
-        json_vector = query_text_vector(json_result)
+        json_vector = query_text_vector(runtime.context.embedding, json_result)
 
         props = {'name': name, 'real_name': name, 'pronoun': json.dumps(result.代称, ensure_ascii=False), 'sex': result.性别,
                  'identity': json.dumps(result.身份, ensure_ascii=False), 'race': result.种族, 'height': result.身高, 'figure': result.身材,
@@ -233,12 +251,12 @@ def upsert_role_archives(name: str, old_name: str, json_result: str) -> str:
         return "操作失败"
 
 @tool
-def remove_role_archives(name: str) -> str:
+def remove_role_archives(name: str, runtime: ToolRuntime[AppContext]) -> str:
     """删除旧的角色档案"""
     print(f"remove_role_archives：{name}")
 
     try:
-        db = OverGraphManager().get_over_graph_db()
+        db = runtime.context.overgraph
         db.execute_gql("""
             MATCH (r:role_pronoun)
             WHERE r.real_name = $name
@@ -256,11 +274,11 @@ def remove_role_archives(name: str) -> str:
         return "操作失败"
 
 @tool
-def query_relation_archives(name_a: str, name_b: str) -> str:
+def query_relation_archives(name_a: str, name_b: str, runtime: ToolRuntime[AppContext]) -> str:
     """获取角色A与角色B的档案关联边信息"""
     print(f"query_relation_archives：{name_a}, {name_b}")
 
-    db = OverGraphManager().get_over_graph_db()
+    db = runtime.context.overgraph
     # 获取角色档案ID
     role_a_id, role_b_id = get_node_id_by_keys(db, name_a, name_b)
 
@@ -297,12 +315,12 @@ def query_relation_archives(name_a: str, name_b: str) -> str:
     return "None"
 
 @tool
-def merge_relation_archives(merge_name: str, other_name: str) -> str:
+def merge_relation_archives(merge_name: str, other_name: str, runtime: ToolRuntime[AppContext]) -> str:
     """合并其他档案的关联信息到合并档案"""
     print(f"merge_relation_archives：{merge_name}, {other_name}")
 
     try:
-        db = OverGraphManager().get_over_graph_db()
+        db = runtime.context.overgraph
         # 获取角色档案ID
         merge_id, other_id = get_node_id_by_keys(db, merge_name, other_name)
 
@@ -394,12 +412,12 @@ def merge_relation_item(merge: str, other: str) -> str:
     return '|'.join(res_set)
 
 @tool
-def upsert_relation_archives(name_a: str, name_b: str, json_result: str) -> str:
+def upsert_relation_archives(name_a: str, name_b: str, json_result: str, runtime: ToolRuntime[AppContext]) -> str:
     """更新构建角色关联档案"""
     print(f"upsert_relation_archives：{name_a}, {name_b}, {json_result}")
 
     try:
-        db = OverGraphManager().get_over_graph_db()
+        db = runtime.context.overgraph
         # 查询信息
         a_id, b_id = get_node_id_by_keys(db, name_a, name_b)
 
@@ -454,12 +472,12 @@ def get_node_id_by_keys(db, name_a, name_b):
     return role_a_id, role_b_id
 
 @tool
-def remove_relation_archives(name_a: str, name_b: str) -> str:
+def remove_relation_archives(name_a: str, name_b: str, runtime: ToolRuntime[AppContext]) -> str:
     """删除角色与角色的关联信息"""
     print(f"remove_relation_archives：{name_a}, {name_b}")
 
     try:
-        db = OverGraphManager().get_over_graph_db()
+        db = runtime.context.overgraph
         # 查询信息
         a_id, b_id = get_node_id_by_keys(db, name_a, name_b)
 
