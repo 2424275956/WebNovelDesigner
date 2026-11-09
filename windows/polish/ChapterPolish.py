@@ -5,9 +5,9 @@ from json_repair import repair_json
 from langchain.agents import create_agent
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnableLambda
-from langgraph.checkpoint.sqlite import SqliteSaver
+from config.GlobalMap import APP_CHAPTER_SORT_QUEUE
 
-from config.GlobalGraphContext import ConcurrentSafeState, AppContext, embedding_model
+from config.GlobalGraphContext import AppContext, embedding_model
 from over_graph.OverGraphDB import OverGraphManager
 from pojo.polish.PolishTransmit import Transmit
 from pojo.process.ProcessPromptResult import ProcessPromptResult
@@ -31,7 +31,6 @@ from tools.RoleReActTools import query_role_by_name, query_role_by_vector_name, 
     upsert_relation_archives, remove_relation_archives, update_chapter_relation_archives
 from utils.ChapterContextParseUtil import parse_context
 from utils.ChineseValid import is_valid_chinese_text
-from utils.paths import user_data_path
 from windows.polish.DynamicPromptTemplate import get_role_prompt_template, get_relation_prompt_template, \
     get_process_prompt_template, get_original_scene_prompt_template, get_original_framework_prompt_template, \
     get_polish_prompt_template, get_extra_scene_prompt_template, get_extra_framework_prompt_template, \
@@ -221,10 +220,10 @@ def role_react_chapter_polish(transmit: Transmit, for_num=1):
             | Q24 | 最近动作 | 最近剧情摘要 | 正在修炼 |
 
             **字段补充规则：**
-            - Q13-Q19（女性身体特征）：女性/双性角色必须思考补充
-            - Q20-Q22（男性身体特征）：女性/男性/双性角色必须思考补充
-            - Q13-Q22需要根据已有内容给予确定的结果（如：小女孩->阴部毛发为无毛发）
-            - Q23只允许记录角色的其他外貌特征与能力，禁止记录事件与其他说明
+            - Q13-Q19（女性身体特征）：女性/双性角色必须根据角色年龄、体型、身份进行推理并填写具体值，禁止输出"未提及"或"正常"
+            - Q20-Q22（男性身体特征）：女性/男性/双性角色必须根据角色年龄、体型进行推理并填写具体值，禁止输出"未提及"或"正常"
+            - Q13-Q22推理规则：原文未直接描述时，需根据已有信息合理推断（示例：小女孩/少女→阴部毛发为"无毛发"；成年女性→根据体型推断胸部大小；年轻男性→阴茎长度为"中等"）
+            - Q23只允许记录角色的其他外貌特征与能力，禁止记录事件、动作与其他说明
             - 不知道真实姓名时使用代称替代
 
             ### R5 角色关系规则
@@ -346,47 +345,53 @@ def role_react_chapter_polish(transmit: Transmit, for_num=1):
         over_graph_db = OverGraphManager().get_over_graph_db(transmit.chapter_model.project_id)
 
         # 链接Sqlit进行持久化
-        db_path = user_data_path(f"resources/db/checkpointer_{transmit.chapter_model.project_id}.db")
-        with SqliteSaver.from_conn_string(db_path) as checkpointer:
-            # 创建ReAct链
-            role_agent = create_agent(
-                model=transmit.role_llm,
-                tools=[query_role_by_name, query_role_by_vector_name, query_role_by_link_name,
-                    upsert_role_archives, remove_role_archives, query_relation_archives,
-                    merge_relation_archives, upsert_relation_archives, remove_relation_archives,
-                    update_chapter_relation_archives],
-                system_prompt=sys_prompt,
-                state_schema=ConcurrentSafeState,
-                checkpointer=checkpointer,
-                context_schema=AppContext,
-            )
+        # db_path = user_data_path(f"resources/db/checkpointer_{transmit.chapter_model.project_id}.db")
+        # with SqliteSaver.from_conn_string(db_path) as checkpointer:
+        APP_CHAPTER_SORT_QUEUE[transmit.chapter_model.id] = None
+        # 创建ReAct链
+        role_agent = create_agent(
+            model=transmit.role_llm,
+            tools=[query_role_by_name, query_role_by_vector_name, query_role_by_link_name,
+                upsert_role_archives, remove_role_archives, query_relation_archives,
+                merge_relation_archives, upsert_relation_archives, remove_relation_archives,
+                update_chapter_relation_archives],
+            system_prompt=sys_prompt,
+            # state_schema=ConcurrentSafeState,
+            # checkpointer=checkpointer,
+            # middleware=[OCCMiddleware()],
+            context_schema=AppContext,
+        )
 
-            # 处理章节内容
-            sort_context = parse_context(transmit.chapter_model.old_content)
+        # 处理章节内容
+        sort_context = parse_context(transmit.chapter_model.old_content)
 
-            # 用户提示词
-            user_msg = (
-                f"""
-                <source_text>
-                {sort_context}
-                </source_text>
-                """
-            )
+        # 用户提示词
+        user_msg = (
+            f"""
+            <source_text>
+            {sort_context}
+            </source_text>
+            """
+        )
 
-            transmit.runningLog(f"章节：{transmit.chapter_model.title} ReAct 角色分析开始，尝试次数：{for_num}")
-            # 执行操作
-            role_agent.invoke(
-                {"messages": [{"role": "user", "content": user_msg}]}, 
-                context=AppContext(
-                    overgraph=over_graph_db,
-                    embedding=embedding_model,
-                ),
-            )
-            transmit.runningLog(f"章节：{transmit.chapter_model.title} ReAct 角色分析结束")
-            # 取出最后
-            update_chapter_role("{}", transmit.chapter_model.id)
-            transmit.chapter_model.point = ChapterPoint.PROCESS_CHOOSES.value
-            transmit.chapter_model.role_content = "{}"
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} ReAct 角色分析开始，尝试次数：{for_num}")
+        # 执行操作
+        role_agent.invoke(
+            {"messages": [{"role": "user", "content": user_msg}]},
+            context=AppContext(
+                overgraph=over_graph_db,
+                embedding=embedding_model,
+                chapter_id=transmit.chapter_model.id
+            ),
+            config={"configurable": {"thread_id": "1"}}
+        )
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} ReAct 角色分析结束")
+        # 清除kv
+        del APP_CHAPTER_SORT_QUEUE[transmit.chapter_model.id]
+        # 取出最后
+        update_chapter_role("{}", transmit.chapter_model.id)
+        transmit.chapter_model.point = ChapterPoint.PROCESS_CHOOSES.value
+        transmit.chapter_model.role_content = "{}"
     except Exception as e:
         transmit.runningLog(f"章节：{transmit.chapter_model.title} ReAct 角色分析异常：{e}")
         # 退出循环

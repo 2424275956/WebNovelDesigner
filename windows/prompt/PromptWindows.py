@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushBu
 from resources.style.StyleSheet import button_style_sheet, title_style_sheet, line_edit_style_sheet
 from sqlite.PromptDB import query_prompt_template, remove_prompt, import_prompt_template, save_prompt_info, \
     query_prompt_info_by_id, query_all_prompt
+from utils.ClearLayoutRecursive import clear_layout
 from windows.prompt.InsertPrompt import InsertModel
 
 """触发事件"""
@@ -523,9 +524,9 @@ def prompt_open_windows(self):
     central_widget = QWidget()
 
     # 垂直布局
-    self.model_win_layout = QVBoxLayout(central_widget)
-    self.model_win_layout.setContentsMargins(20, 20, 20, 20)
-    self.model_win_layout.setSpacing(5)
+    self.prompt_win_layout = QVBoxLayout(central_widget)
+    self.prompt_win_layout.setContentsMargins(20, 20, 20, 20)
+    self.prompt_win_layout.setSpacing(5)
     # 默认值定义
     self.prompt_id = None
 
@@ -541,6 +542,10 @@ def show_insert_dialog(self):
 
 """页面渲染"""
 def review_page(self):
+    # 存在数据则销毁
+    if self.prompt_win_layout:
+        clear_layout(self.prompt_win_layout)
+
     # 顶部标题栏
     header_layout = QHBoxLayout()
     header_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
@@ -573,13 +578,13 @@ def review_page(self):
     header_layout.addWidget(import_model_btn)
 
     # 加入主架构
-    self.model_win_layout.addLayout(header_layout)
+    self.prompt_win_layout.addLayout(header_layout)
 
     # 插入水平分割线
     hqf = QFrame()
     hqf.setFrameShape(QFrame.Shape.HLine)
     hqf.setFrameShadow(QFrame.Shadow.Sunken)
-    self.model_win_layout.addWidget(hqf)
+    self.prompt_win_layout.addWidget(hqf)
 
     # 下部分内容
     self.model_lower_layout = QHBoxLayout()
@@ -794,7 +799,7 @@ def review_page(self):
     # 尾部插入配置页面
     self.model_lower_layout.addLayout(self.conf_page)
     # 尾部插入
-    self.model_win_layout.addLayout(self.model_lower_layout)
+    self.prompt_win_layout.addLayout(self.model_lower_layout)
 
 """系统提示词滑动窗口"""
 def prompt_text_slide(plain, title, layout, height):

@@ -7,6 +7,7 @@ from openai import OpenAI
 
 from resources.style.StyleSheet import button_style_sheet, title_style_sheet
 from sqlite.ModelDB import remove_model_conf, query_all_model, query_model_by_id
+from utils.ClearLayoutRecursive import clear_layout
 from windows.model import InsertModel
 from windows.model import ModifyModel
 
@@ -27,6 +28,10 @@ def model_open_windows(self):
 
 """页面渲染"""
 def review_page(self):
+    # 存在数据则销毁
+    if self.model_win_layout:
+        clear_layout(self.model_win_layout)
+
     # 顶部标题栏
     header_layout = QHBoxLayout()
     header_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)

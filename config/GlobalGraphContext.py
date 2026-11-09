@@ -1,7 +1,11 @@
 from dataclasses import dataclass
 from typing import TypedDict, Annotated
 
+from langchain.agents.middleware import AgentMiddleware
+from langchain_core.messages import HumanMessage, RemoveMessage
 from langgraph.graph import add_messages
+from langgraph.prebuilt import ToolRuntime
+from langgraph.types import Command
 from overgraph import OverGraph
 from sentence_transformers import SentenceTransformer
 
@@ -17,4 +21,76 @@ class ConcurrentSafeState(TypedDict):
 class AppContext:
     overgraph: OverGraph
     embedding: SentenceTransformer
+    chapter_id: int
 
+# ---------- OCC 中间件 ----------
+class OCCMiddleware(AgentMiddleware):
+    def before_model(self, state: ConcurrentSafeState, runtime: ToolRuntime[AppContext]) -> Command | None:
+        # 防止无休止重试撑爆 Token
+
+        latest_version = get_node_last_version(runtime.context.overgraph)
+        state_version = state.get("version", 0)
+
+        # 版本不一致 = 其他线程已提交
+        if latest_version != state_version:
+            # 1. 找出要保留的最后一条用户输入
+            last_human = [m for m in state["messages"] if isinstance(m, HumanMessage)][-1]
+
+            # 2. 生成所有现存消息的删除指令
+            remove_msgs = [RemoveMessage(id=m.id) for m in state["messages"] if getattr(m, "id", None)]
+
+
+            return Command(
+                            goto="_start_",
+                            update={
+                                "version": latest_version,
+                                "pending_writes": [],
+                                "messages": remove_msgs + [last_human],
+                            },
+                        )
+        return None
+
+    def after_model(self, state: ConcurrentSafeState, runtime: ToolRuntime[AppContext]) -> Command | dict | None:
+        if not state.get("pending_writes"):
+            return None
+
+        latest_version = get_node_last_version(runtime.context.overgraph)
+        state_version = state.get("version", 0)
+
+        # CAS 校验
+        if latest_version == state_version:
+            # 🟢 关键修正：数据库写入的版本号必须是 state_version + 1
+            new_version = state_version + 1
+            runtime.context.overgraph.upsert_node(
+                "role_model", "role_archives",
+                props={"version": new_version}
+                # 此处还应把 pending_writes 里的真实业务数据一并 upsert 进去
+            )
+
+            # 提交成功：返回 +1 后的版本号，清空草稿
+            return {
+                "version": new_version,
+                "pending_writes": [],
+            }
+        else:
+            # 1. 找出要保留的最后一条用户输入
+            last_human = [m for m in state["messages"] if isinstance(m, HumanMessage)][-1]
+
+            # 2. 生成所有现存消息的删除指令
+            remove_msgs = [RemoveMessage(id=m.id) for m in state["messages"] if getattr(m, "id", None)]
+
+            return Command(
+                goto="model",
+                update={
+                    "version": latest_version,
+                    "pending_writes": [],
+                    "messages": remove_msgs + [last_human],
+                },
+            )
+
+def get_node_last_version(db):
+    node_record = db.get_node_by_key("role_model", "role_archives")
+    latest_version = 0
+    if node_record:
+        latest_version = node_record.props.get("version", 0)
+    return latest_version

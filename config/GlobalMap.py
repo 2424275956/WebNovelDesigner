@@ -1,3 +1,4 @@
+from utils.CASDict import CASDict
 
 """全局项目状态"""
 APP_STATE = {}
@@ -22,3 +23,6 @@ APP_PROJECT_CHAPTER_MAP: dict[int, list[int]] = {}
 
 """全局冻结章节索引 key-项目ID value-[章节ID]"""
 APP_PROJECT_STOP_CHAPTER_MAP = {}
+
+"""全局章节顺序消费队列 key-章节ID value-name"""
+APP_CHAPTER_SORT_QUEUE = CASDict({})

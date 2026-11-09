@@ -1,13 +1,18 @@
 import json
+import queue
+import time
 
 from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
 from overgraph.overgraph import NodeView
+from config.GlobalMap import APP_CHAPTER_SORT_QUEUE
 
 from config.GlobalGraphContext import AppContext
 from pojo.relation.RelationPromptResult import CharacterResult, RelationResult
 from sqlite.ChapterDB import update_chapter_relation
 
+# 消费队列
+task_queue = queue.Queue()
 
 def parse_role_item(item: NodeView) -> str:
     """将数据对象转换为Json数据"""
@@ -187,6 +192,10 @@ def upsert_role_archives(name: str, old_name: str, json_result: str, runtime: To
     """更新或创建角色档案"""
     print(f"upsert_role_archives：{name}, {old_name}, {json_result}")
 
+    if not APP_CHAPTER_SORT_QUEUE.compare_and_swap(runtime.context.chapter_id, None, name):
+        # 未修改成功就等待
+        time.sleep(1)
+
     try:
         # 数据转换
         json_result = json_result.replace("```json", "").replace("```", "")
@@ -249,6 +258,9 @@ def upsert_role_archives(name: str, old_name: str, json_result: str, runtime: To
     except Exception as e:
         print(f"更新创建角色档案失败：{e}")
         return "操作失败"
+    finally:
+        # 进行更新
+        APP_CHAPTER_SORT_QUEUE.compare_and_swap(runtime.context.chapter_id, name, None)
 
 @tool
 def remove_role_archives(name: str, runtime: ToolRuntime[AppContext]) -> str:
@@ -416,6 +428,9 @@ def upsert_relation_archives(name_a: str, name_b: str, json_result: str, runtime
     """更新构建角色关联档案"""
     print(f"upsert_relation_archives：{name_a}, {name_b}, {json_result}")
 
+    if not APP_CHAPTER_SORT_QUEUE.compare_and_swap(runtime.context.chapter_id, None, f"{name_a}-{name_b}"):
+        time.sleep(1)
+
     try:
         db = runtime.context.overgraph
         # 查询信息
@@ -450,6 +465,8 @@ def upsert_relation_archives(name_a: str, name_b: str, json_result: str, runtime
     except Exception as e:
         print(f"更新角色档案关系网络失败：{e}")
         return "操作失败"
+    finally:
+        APP_CHAPTER_SORT_QUEUE.compare_and_swap(runtime.context.chapter_id, f"{name_a}-{name_b}", None)
 
 def get_node_id_by_keys(db, name_a, name_b):
     """通过角色名称获取ID"""

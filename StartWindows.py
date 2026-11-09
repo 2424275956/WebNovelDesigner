@@ -9,8 +9,8 @@ from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QF
 
 from config.GlobaThreadPoolExecutor import get_executor
 from utils.paths import resource_path
-from windows.model.ModelWindows import model_open_windows
-from windows.project.ProjectWindows import project_open_windows, review_page
+from windows.model.ModelWindows import model_open_windows, review_page as model_review_page
+from windows.project.ProjectWindows import project_open_windows, review_page as project_review_page
 from windows.prompt.PromptWindows import prompt_open_windows
 
 
@@ -26,7 +26,8 @@ def create_button(text, icon_path):
     try:
         btn.setIcon(QIcon(icon_path))
         btn.setIconSize(QSize(30, 30))
-    except:
+    except Exception as start_e:
+        print(f"启动异常：{start_e}")
         pass
     """悬浮图标时指针变化"""
     btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -148,16 +149,18 @@ class MainWindows(QMainWindow):
 
     def project_to_confirm(self):
         """项目管理按钮"""
+
         """按钮状态管理"""
         self.button_group_parse(0)
         """内容展示"""
-        review_page(self)
+        project_review_page(self)
         self.right_project_windows.show()
         self.right_prompt_windows.hide()
         self.right_model_windows.hide()
 
     def prompt_to_confirm(self):
         """提示词管理按钮"""
+
         """按钮状态管理"""
         self.button_group_parse(2)
         """内容展示"""
@@ -167,9 +170,11 @@ class MainWindows(QMainWindow):
 
     def chat_to_confirm(self):
         """模型管理按钮"""
+
         """按钮状态管理"""
         self.button_group_parse(1)
         """内容展示"""
+        model_review_page(self)
         self.right_project_windows.hide()
         self.right_prompt_windows.hide()
         self.right_model_windows.show()
@@ -202,7 +207,7 @@ if __name__ == "__main__":
         sys.exit(app.exec())
     except Exception as e:
         # 1. 在终端打印错误
-        print("!!! [FATAL ERROR] 程序发生未捕获异常:")
+        print(f"!!! [FATAL ERROR] 程序发生未捕获异常:{e}")
         traceback.print_exc()
 
         # 2. 将错误写入日志文件（防止终端闪退太快看不到）
