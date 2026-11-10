@@ -1,7 +1,7 @@
 from enum import Enum
 
 
-class ModelInfoTypeEnum(Enum):
+class ModelInfoType(Enum):
     CUSTOM = 1
     OLLAMA = 2
     O_MLX = 3
@@ -9,4 +9,4 @@ class ModelInfoTypeEnum(Enum):
     @classmethod
     def is_o_mlx(cls, model_type : int) -> bool:
         """是否oMLX模型"""
-        return ModelInfoTypeEnum.O_MLX.value == model_type
+        return ModelInfoType.O_MLX.value == model_type

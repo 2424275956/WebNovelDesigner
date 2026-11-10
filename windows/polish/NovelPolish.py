@@ -1,8 +1,9 @@
 import time
 
 from config.GlobalMap import APP_STATE
-from pojo.polish.PolishTransmit import Transmit
-from pojo.table.Chapter import sqliteToChapter, ChapterPoint, ChapterStatus, ChapterType
+from pojo.bo.polish.PolishTransmit import Transmit
+from pojo.entity.ChapterEntity import sqliteToChapter
+from enums.ChapterEnum import ChapterPoint, ChapterStatus, ChapterType
 from sqlite.ChapterDB import query_next_wait_polish_chapter, query_chapter_by_id, query_before_chapter, \
     query_after_chapter, \
     update_chapter_status, insert_extra_chapter, update_original_resume, update_polish_resume

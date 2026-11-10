@@ -3,8 +3,8 @@ import unicodedata
 from typing import Callable, Optional
 
 from config.GlobalMap import APP_STATE
-from pojo.polish.PolishTransmit import Transmit
-from pojo.stream.LlmStreamResult import LlmStreamResult
+from pojo.bo.polish.PolishTransmit import Transmit
+from pojo.bo.stream.LlmStreamResult import LlmStreamResult
 from stream.LlmRejectTemplate import is_refusal
 from stream.LlmStreamValidator import StreamingValidator
 from utils.ChineseValid import is_valid_chinese_text

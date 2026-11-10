@@ -2,7 +2,7 @@ from PySide6.QtCore import Qt, QSize
 from PySide6.QtWidgets import QVBoxLayout, QApplication
 
 from config.GlobalMap import APP_STATE, APP_PROJECT_STOP_CHAPTER_MAP
-from pojo.table.Chapter import sqliteToChapter
+from pojo.entity.ChapterEntity import sqliteToChapter
 from sqlite.ChapterDB import query_project_chapter_by_id, count_all_chapter_num, count_success_chapter_num, \
     count_fail_chapter_num, count_extra_chapter_num, query_chapter_by_id, \
     query_project_chapter_max_sort
@@ -11,12 +11,12 @@ from windows.project.NovelChapterDomain import create_frame, create_novel_item, 
     review_chapter_word_count, review_chapter_running_status, review_chapter_running_word_count
 
 
-def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
+def novel_chapter(chapter_list, chapter_choose_id, project_id, chapter_id=None, is_stop=False):
     """
     章节列表
     """
     # 记录当前状态
-    scroll_pos = self.chapter_list.verticalScrollBar().value()
+    scroll_pos = chapter_list.verticalScrollBar().value()
 
     # 是否当前页面
     is_current_running = False
@@ -31,25 +31,25 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
     ## 是否刷新列表
     if chapter_id is None:
         """清空列表"""
-        self.chapter_list.clear()
+        chapter_list.clear()
 
         """查询章节列表"""
-        chapter_list = query_project_chapter_by_id(project_id)
+        all_chapter_list = query_project_chapter_by_id(project_id)
 
         """循环处理"""
-        if chapter_list:
+        if all_chapter_list:
             # 获取最大的序号并设置空item进行占位
             max_sort = query_project_chapter_max_sort(project_id)
             for i in range(max_sort['sort'] + 1):
                 # 创建item占位
                 chapter_item = create_novel_item(None)
-                self.chapter_list.addItem(chapter_item)
+                chapter_list.addItem(chapter_item)
 
                 # ===== 关键：创建一个居中容器 =====
                 container = create_item_container()
 
                 # 将容器设置为列表项
-                self.chapter_list.setItemWidget(chapter_item, container)
+                chapter_list.setItemWidget(chapter_item, container)
 
                 # 列表隐藏
                 container.setHidden(True)
@@ -57,12 +57,12 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
                 chapter_item.setSizeHint(QSize(0, 0))
 
             # 数据补充
-            for chapter in chapter_list:
+            for chapter in all_chapter_list:
                 # 转化数据
                 chapter_model = sqliteToChapter(chapter)
 
                 # 获取item
-                chapter_item = self.chapter_list.item(chapter_model.sort)
+                chapter_item = chapter_list.item(chapter_model.sort)
                 chapter_item.setSizeHint(QSize(240, 80))  # 高度比卡片稍高
 
                 # 设置展示
@@ -72,12 +72,12 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
                 chapter_item.setData(Qt.ItemDataRole.UserRole, chapter_model)
 
                 # 判断是否当前选择的章节
-                if self.chapter_list_choose_id:
-                    if self.chapter_list_choose_id == chapter_model.id:
-                        self.chapter_list.setCurrentItem(chapter_item)
+                if chapter_choose_id:
+                    if chapter_choose_id == chapter_model.id:
+                        chapter_list.setCurrentItem(chapter_item)
 
                 # 获取容器
-                container = self.chapter_list.itemWidget(chapter_item)
+                container = chapter_list.itemWidget(chapter_item)
                 container.setHidden(False)
 
                 # 创建卡片
@@ -108,7 +108,7 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
         chapter_model = sqliteToChapter(chapter)
 
         # 通过 sort 获取数据 item
-        chapter_item = self.chapter_list.item(chapter_model.sort)
+        chapter_item = chapter_list.item(chapter_model.sort)
 
         if chapter_item.isHidden():
             """隐藏状态->新增处理"""
@@ -118,7 +118,7 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
             chapter_item.setSizeHint(QSize(240, 80))  # 高度比卡片稍高
 
             # 获取容器
-            container = self.chapter_list.itemWidget(chapter_item)
+            container = chapter_list.itemWidget(chapter_item)
 
             # 创建卡片
             model_frame = create_frame()
@@ -159,7 +159,7 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
             APP_PROJECT_STOP_CHAPTER_MAP[project_id] = chapter_ids
 
             # 获取容器
-            container = self.chapter_list.itemWidget(chapter_item)
+            container = chapter_list.itemWidget(chapter_item)
 
             # 描述展示
             review_chapter_running_status(container, is_stop, chapter_model)
@@ -170,7 +170,7 @@ def novel_chapter(self, project_id, chapter_id=None, is_stop=False):
     # 强制处理一次事件队列，让界面完成布局和渲染
     QApplication.processEvents()
     # 更新都当前滑动条
-    self.chapter_list.verticalScrollBar().setValue(scroll_pos)
+    chapter_list.verticalScrollBar().setValue(scroll_pos)
 
 
 def update_chapter_num(self, project_id):

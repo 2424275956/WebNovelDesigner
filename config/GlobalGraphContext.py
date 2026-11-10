@@ -10,7 +10,8 @@ from overgraph import OverGraph
 from sentence_transformers import SentenceTransformer
 
 # 本地向量模型
-embedding_model = SentenceTransformer('embedding/IEITYuan:Yuan-embedding-2.0-zh')
+# embedding_model = SentenceTransformer('embedding/IEITYuan:Yuan-embedding-2.0-zh')
+embedding_model = None
 
 class ConcurrentSafeState(TypedDict):
     messages: Annotated[list, add_messages]

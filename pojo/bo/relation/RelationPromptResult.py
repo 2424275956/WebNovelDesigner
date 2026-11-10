@@ -2,7 +2,7 @@ from typing import List, Optional, Annotated
 
 from pydantic import BaseModel, Field, BeforeValidator
 
-from pojo.CommonResult import _coerce_str_to_list
+from pojo.bo.CommonResult import _coerce_str_to_list
 
 CommonStrList = Annotated[list[str], BeforeValidator(_coerce_str_to_list)]
 

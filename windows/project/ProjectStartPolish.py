@@ -9,7 +9,7 @@ from openai import OpenAI
 from config import GlobalHttpClient
 from config.GlobalMap import APP_STATE, APP_FUTURE, APP_STOP_EVENT, APP_STREAM_OUT, APP_PROJECT_CHAPTER_ID, \
     APP_STREAM_CHUNK
-from pojo.polish import PolishTransmit
+from pojo.bo.polish import PolishTransmit
 from sqlite.ModelDB import query_model_by_id
 from sqlite.ProjectDB import query_project_by_id
 from sqlite.PromptDB import query_prompt_template, query_prompt_info_by_id
@@ -367,12 +367,13 @@ def start(self):
     # 生成新的停止事件
     APP_STOP_EVENT[transmit.project_id] = threading.Event()
     # 创建新的任务
-    self.pending_updates = []  # 存储待处理的更新
+    ## 状态响应对象
     bridge = PolishBridge()
     bridge.progress.connect(lambda project_id, chapter_id, is_stop: update_progress(self, project_id, chapter_id=chapter_id, is_stop=is_stop))
     bridge.running_log.connect(lambda project_id, log: update_running_log(project_id, log))
     bridge.stream_out.connect(lambda project_id, chunk, one_chunk: update_stream_out(self, project_id, chunk, one_chunk))
     transmit.project_bridge = bridge
+    ## 执行线程处理
     future = self.executor.submit(polish, transmit)
     # 放入全局
     APP_FUTURE[transmit.project_id] = future
