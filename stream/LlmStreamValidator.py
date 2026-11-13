@@ -133,6 +133,8 @@ class StreamingValidator:
             # 🔴 重复检测
             if self._is_duplicate_line(line):
                 self.lines.append(line)
+                # 输出内容
+                self.total_valid_text += line + "\n"
                 # 重复次数+1
                 self.repeat_streak += 1
                 print("重复：  " + line + "\n")
