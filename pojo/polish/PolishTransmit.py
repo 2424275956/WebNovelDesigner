@@ -20,7 +20,7 @@ class Transmit(BaseModel):
     # 重复窗口配置
     repetition_windows_size : int = Field(default=150, description="重复内容窗口大小（向前多少行内容进行校验）")
     repetition_windows_threshold : float = Field(default=0.95, description="重复内容窗口相似度（与每行内容的相似度判断）")
-    repetition_max : int = Field(default=33, description="流式输出当前轮次最大重复次数")
+    repetition_max : int = Field(default=15, description="流式输出当前轮次最大重复次数")
     # 重复处理配置
     repetition_check_num : int = Field(default=5, description="流式输出重复内容整理判断")
     # 拟声词判断比例
