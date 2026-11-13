@@ -18,6 +18,7 @@ from utils.LlmCreateUtil import get_llm_model
 from utils.PolishBridge import PolishBridge
 from windows.polish.NovelPolish import polish
 from windows.project.NovelChapterList import novel_chapter, update_chapter_num, update_chapter_title
+from config.GlobalOverGraphContext import cleanup_project_over_graph
 
 
 def prompt_rules_parse(self, prompt_id, point_type, prompt_type, title):
@@ -121,6 +122,8 @@ def start(self):
             stop_event.set()
         # 停止client
         GlobalHttpClient.emergency_stop(transmit.project_id)
+        # 关闭overGraph
+        cleanup_project_over_graph(transmit.project_id)
         # 更新ui
         update_progress(self, transmit.project_id, chapter_id=APP_PROJECT_CHAPTER_ID[transmit.project_id], is_stop=True)
         return True
