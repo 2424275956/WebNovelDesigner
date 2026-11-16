@@ -9,6 +9,7 @@ from openai import OpenAI
 from config import GlobalHttpClient
 from config.GlobalMap import APP_STATE, APP_FUTURE, APP_STOP_EVENT, APP_STREAM_OUT, APP_PROJECT_CHAPTER_ID, \
     APP_STREAM_CHUNK
+from config.GlobalOverGraphContext import cleanup_project_over_graph
 from pojo.polish import PolishTransmit
 from sqlite.ModelDB import query_model_by_id
 from sqlite.ProjectDB import query_project_by_id
@@ -18,7 +19,6 @@ from utils.LlmCreateUtil import get_llm_model
 from utils.PolishBridge import PolishBridge
 from windows.polish.NovelPolish import polish
 from windows.project.NovelChapterList import novel_chapter, update_chapter_num, update_chapter_title
-from config.GlobalOverGraphContext import cleanup_project_over_graph
 
 
 def prompt_rules_parse(self, prompt_id, point_type, prompt_type, title):

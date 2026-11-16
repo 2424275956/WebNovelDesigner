@@ -66,12 +66,8 @@ class ChapterPoint(Enum):
     EXTRA_SCENE = 400
     # 番外生成-脉络发展生成
     EXTRA_FRAMEWORK = 410
-    # 润色输出内容
-    POLISH_CONTENT = 500
     # 去重整理
     REPETITION_ORGANIZE = 550
-    # 分析角色关系
-    RELATION_ANALYSIS = 600
     # 已完成
     SUCCESS = 700
 

@@ -1,17 +1,17 @@
 import json
 import queue
 import time
+import uuid
+from contextlib import contextmanager
 
 from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
 from overgraph.overgraph import NodeView
-from config.GlobalMap import APP_CHAPTER_SORT_QUEUE
 
 from config.GlobalGraphContext import AppContext
+from config.GlobalMap import APP_CHAPTER_SORT_QUEUE
 from pojo.relation.RelationPromptResult import CharacterResult, RelationResult
 from sqlite.ChapterDB import update_chapter_relation
-from contextlib import contextmanager
-import uuid
 
 # 消费队列
 task_queue = queue.Queue()

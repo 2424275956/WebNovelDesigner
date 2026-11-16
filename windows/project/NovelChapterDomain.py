@@ -133,10 +133,6 @@ def review_chapter_word_count(chapter_model: ChapterBO, is_current_running):
             word_label.setText(f"番外场景筛选中···")
         elif ChapterPoint.EXTRA_FRAMEWORK.value == chapter_model.point:
             word_label.setText(f"番外脉络撰写中···")
-        elif ChapterPoint.POLISH_CONTENT.value == chapter_model.point:
-            word_label.setText(f"脉络内容润色中···")
-        elif ChapterPoint.RELATION_ANALYSIS.value == chapter_model.point:
-            word_label.setText(f"更新角色档案中···")
         elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_model.point:
             word_label.setText(f"改写内容检测处理中...")
         else:
@@ -144,7 +140,7 @@ def review_chapter_word_count(chapter_model: ChapterBO, is_current_running):
     else:
         if chapter_model.id in APP_PROJECT_STOP_CHAPTER_MAP[chapter_model.project_id]:
             word_label.setText(f"冻结等待中···")
-        elif chapter_model.point in [ChapterPoint.SUCCESS.value, ChapterPoint.RELATION_ANALYSIS.value]:
+        elif chapter_model.point == ChapterPoint.SUCCESS.value:
             word_label.setText(f"{word_count}字 -> {new_word_count}字")
     word_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
     word_label.setStyleSheet(label_style_sheet("white", font_size=12))
@@ -182,10 +178,6 @@ def review_chapter_running_status(custom_widget, is_stop, chapter_model: Chapter
         word_label.setText(f"番外场景筛选中···")
     elif ChapterPoint.EXTRA_FRAMEWORK.value == chapter_model.point:
         word_label.setText(f"番外脉络撰写中···")
-    elif ChapterPoint.POLISH_CONTENT.value == chapter_model.point:
-        word_label.setText(f"脉络内容润色中···")
-    elif ChapterPoint.RELATION_ANALYSIS.value == chapter_model.point:
-        word_label.setText(f"更新角色档案中···")
     elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_model.point:
         word_label.setText(f"改写内容检测处理中...")
     else:

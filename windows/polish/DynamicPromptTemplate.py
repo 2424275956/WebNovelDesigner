@@ -138,27 +138,6 @@ def get_role_prompt_template(inputs) -> ChatPromptTemplate:
     ])
     return template
 
-def get_relation_prompt_template(inputs) -> ChatPromptTemplate:
-    """获取关系分析提示词模版"""
-    # 系统提示词
-    system_template = str(inputs['relation_prompt_system'])
-    system_template = (system_template
-                       .replace("{male_lead}", str(inputs['male_lead']))
-                       .replace("{heroine}", str(inputs['heroine'])))
-    system_template = special_chars_parse(system_template)
-    # 用户提示词
-    user_template = str(inputs['relation_prompt_user'])
-    user_template = (user_template
-                     .replace("{original_text}", str(inputs['original_text']))
-                     .replace("{polish_text}", str(inputs['polish_text']))
-                     .replace("{db_role_json}", str(inputs['db_role_json'])))
-    user_template = special_chars_parse(user_template)
-    template = ChatPromptTemplate.from_messages([
-        ("system", system_template),
-        ("user", user_template)
-    ])
-    return template
-
 def get_process_prompt_template(inputs) -> ChatPromptTemplate:
     """获取关系分析提示词模版"""
     # 数据准备
@@ -226,27 +205,6 @@ def get_original_framework_prompt_template(inputs) -> ChatPromptTemplate:
                      .replace("{reference_before_text}", str(inputs['reference_before_text']))
                      .replace("{original_text}", str(inputs['original_text']))
                      .replace("{reference_after_text}", str(inputs['reference_after_text'])))
-    user_template = special_chars_parse(user_template)
-    template = ChatPromptTemplate.from_messages([
-        ("system", system_template),
-        ("user", user_template)
-    ])
-    return template
-
-def get_polish_prompt_template(inputs) -> ChatPromptTemplate:
-    """获取关系分析提示词模版"""
-    # 系统提示词
-    system_template = str(inputs['system_prompt'])
-    system_template = system_template.replace("{target_num}", str(inputs['target_num']))
-    system_template = special_chars_parse(system_template)
-    # 用户提示词
-    user_template = str(inputs['user_prompt'])
-    user_template = user_template.replace("{target_num}", str(inputs['target_num']))
-    user_template = user_template + f"""
-    
-    【待润色段落】（需要进行润色的内容）：
-    {inputs['original_framework_text']}
-    """
     user_template = special_chars_parse(user_template)
     template = ChatPromptTemplate.from_messages([
         ("system", system_template),

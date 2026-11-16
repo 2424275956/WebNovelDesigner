@@ -1,7 +1,5 @@
 import asyncio
-from itertools import combinations
 
-from json_repair import repair_json
 from langchain.agents import create_agent
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnableLambda
@@ -18,12 +16,10 @@ from pojo.stream.LlmStreamResult import LlmStreamResult
 from pojo.table.Chapter import ChapterPoint, ChapterStatus, ChapterType
 from sqlite.ChapterDB import update_chapter_role, update_chapter_status, update_chapter_relation, \
     update_chapter_process, update_chapter_scene, update_chapter_polish, \
-    update_chapter_relation_and_point, update_chapter_success, update_chapter_repetition, \
+    update_chapter_repetition, \
     update_chapter_scene_not_polish
-from sqlite.RoleRelationDB import query_role_model, \
-    query_role_relation, remove_old_role_model, insert_role_model, remove_old_role_relation, insert_role_relation, \
-    query_family_role, query_family_relation_name_a, query_family_relation_name_b, insert_role_model2, \
-    insert_role_target, remove_repetition_name, query_repetition_name, update_role_relation, resort_role_relation_id
+from sqlite.RoleRelationDB import \
+    query_family_role, query_family_relation_name_a, query_family_relation_name_b
 from stream.LlmStreamRetryable import RetryableStreamChain
 from stream.LlmStreamValidator import StreamingValidator
 from tools.RoleReActTools import query_role_by_name, query_role_by_vector_name, query_role_by_link_name, \
@@ -31,9 +27,9 @@ from tools.RoleReActTools import query_role_by_name, query_role_by_vector_name, 
     upsert_relation_archives, remove_relation_archives, update_chapter_relation_archives
 from utils.ChapterContextParseUtil import parse_context
 from utils.ChineseValid import is_valid_chinese_text
-from windows.polish.DynamicPromptTemplate import get_role_prompt_template, get_relation_prompt_template, \
+from windows.polish.DynamicPromptTemplate import get_role_prompt_template, \
     get_process_prompt_template, get_original_scene_prompt_template, get_original_framework_prompt_template, \
-    get_polish_prompt_template, get_extra_scene_prompt_template, get_extra_framework_prompt_template, \
+    get_extra_scene_prompt_template, get_extra_framework_prompt_template, \
     get_repetition_prompt_template
 
 
@@ -458,198 +454,6 @@ def role_chapter_polish(transmit: Transmit, for_num=1):
             role_chapter_polish(transmit, for_num + 1)
             return
 
-def relation_chapter_polish(transmit: Transmit, for_num=1):
-    """关系分析处理"""
-    try:
-        # 番外章节无需进行分析
-        if transmit.chapter_model.type == ChapterType.EXTRA_GENERATE.value:
-            update_chapter_success(transmit.chapter_model.id)
-            transmit.chapter_model.point = ChapterPoint.SUCCESS.value
-            transmit.chapter_model.status = ChapterStatus.SUCCESS.value
-            return
-
-        # 关系分析
-        relation_chain = (
-            RunnableLambda(get_relation_prompt_template) |
-            transmit.relation_llm.bind(
-                reasoning_effort="xhigh",
-                extra_body={
-                    "enable_thinking": True,
-                    "thinking_budget": 12001,
-                }
-            ) |
-            StrOutputParser()
-        )
-        # 查询角色信息
-        relation_json = get_current_role_relation(transmit)
-        # 查询
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 关系分析开始，尝试次数：{for_num}")
-        polish_text = ""
-        if transmit.chapter_model.new_content and transmit.chapter_model.old_content and len(transmit.chapter_model.new_content) != len(transmit.chapter_model.old_content):
-            polish_text = transmit.chapter_model.new_content
-
-        relation = relation_chain.invoke({
-            "relation_prompt_system": transmit.relation_system,
-            "relation_prompt_user": transmit.relation_user,
-            "original_text": transmit.chapter_model.old_content,
-            "db_role_json": str(relation_json),
-            "male_lead": str(transmit.male_lead),
-            "polish_text": polish_text,
-            "heroine": str(transmit.heroine)
-        },
-        config={
-            "configurable": {
-                "session_id": f"relation_{transmit.project_id}"
-            }
-        })
-        raw_text = relation.content if hasattr(relation, 'content') else str(relation)
-        raw_text = raw_text.replace("```json", "").replace("```", "")
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 关系分析结束")
-        try:
-            relation_data = RelationPromptResult.RelationPromptResult.model_validate_json(raw_text)
-        except Exception as e:
-            transmit.runningLog(f"章节：{transmit.chapter_model.title} 关系分析解析异常：{e}")
-            # 手动尝试解析
-            raw_text = repair_json(raw_text)
-            relation_data = RelationPromptResult.RelationPromptResult.model_validate_json(raw_text)
-        # 更新角色关联信息
-        role_name_id = {}
-        if relation_data.角色数组:
-            for role in relation_data.角色数组:
-                # 新增角色信息
-                is_family = 1
-                if role.主角女性亲友 is None:
-                    is_family = 2
-                elif not role.主角女性亲友:
-                    is_family = 2
-
-                ## 有档案ID
-                if role.主键ID:
-                    ### 删除旧的角色信息
-                    remove_old_role_model(transmit.project_id, role.主键ID)
-
-                    ### 新增新的角色信息
-                    insert_role_model(transmit.project_id, role.名称, role.主键ID, is_family, role.model_dump_json())
-                ## 没有档案ID
-                else:
-                    ### 1. 查询同名档案
-                    repetition_roles = query_repetition_name(transmit.project_id, role.名称)
-
-                    ### 2. 新增角色信息
-                    role.主键ID = insert_role_model2(transmit.project_id, role.名称, is_family, role.model_dump_json())
-                    role_name_id[role.名称] = role.主键ID
-
-                    ### 存在同名档案
-                    if repetition_roles and len(repetition_roles) > 0:
-                        # 1. 获取档案ID
-                        role_ids = []
-                        for repetition in repetition_roles:
-                            role_ids.append(repetition['id'])
-
-                        # 2. 删除角色档案
-                        remove_repetition_name(role_ids)
-
-                        # 3. 更新角色关联
-                        update_role_relation(role_ids, role.主键ID)
-
-                        # 4. 排序关联信息
-                        resort_role_relation_id(role.主键ID)
-
-                ## 新增标签
-                names = [role.名称]
-                if role.代称 and len(role.代称) > 0:
-                    for temp in role.代称:
-                        names.append(temp)
-                insert_role_target(role.主键ID, names)
-        # 关联关系更新
-        if relation_data.角色关系:
-            for relation in relation_data.角色关系:
-                if relation.角色A主键 is None:
-                    temp_id = role_name_id[relation.角色A]
-                    if temp_id is None:
-                        transmit.runningLog(f"章节：{transmit.chapter_model.title} 主键ID为空，{relation.角色A}")
-                        if 3 == for_num:
-                            update_chapter_status(4, transmit.chapter_model.id)
-                            transmit.chapterParseFail()
-                            return
-                        else:
-                            relation_chapter_polish(transmit, for_num + 1)
-                            return
-                    relation.角色A主键 = temp_id
-
-                if relation.角色B主键 is None:
-                    temp_id = role_name_id[relation.角色B]
-                    if temp_id is None:
-                        transmit.runningLog(f"章节：{transmit.chapter_model.title} 主键ID为空，{relation.角色B}")
-                        if 3 == for_num:
-                            update_chapter_status(4, transmit.chapter_model.id)
-                            transmit.chapterParseFail()
-                            return
-                        else:
-                            relation_chapter_polish(transmit, for_num + 1)
-                            return
-                    relation.角色B主键 = temp_id
-
-                # 删除旧的关系
-                remove_old_role_relation(transmit.project_id, min(relation.角色A主键, relation.角色B主键), max(relation.角色A主键, relation.角色B主键))
-                # 新增角色关系
-                insert_role_relation(transmit.project_id, min(relation.角色A主键, relation.角色B主键), max(relation.角色A主键, relation.角色B主键), relation.model_dump_json())
-        # 更新
-        update_chapter_relation_and_point(relation_data.model_dump_json(), transmit.chapter_model.id)
-        transmit.chapter_model.point = ChapterPoint.SUCCESS.value
-        transmit.chapter_model.status = ChapterStatus.SUCCESS.value
-        transmit.chapter_model.relation_content = relation_data.model_dump_json()
-    except Exception as e:
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 关系分析异常：{e}")
-        # 退出循环
-        if transmit.isStopThread():
-            transmit.chapterParseFail()
-            return
-        if 3 == for_num:
-            update_chapter_status(4, transmit.chapter_model.id)
-            transmit.chapterParseFail()
-            return
-        else:
-            relation_chapter_polish(transmit, for_num + 1)
-            return
-
-def get_current_role_relation(transmit: Transmit):
-    """
-    获取角色信息
-    """
-    transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始获取最新角色与关联信息")
-    # 获取角色信息
-    relation_data = RelationPromptResult.RelationPromptResult(角色数组=[], 角色关系=[])
-    ## 角色信息与关系补充
-    role_data = RolePromptResult.RoleResult.model_validate_json(transmit.chapter_model.role_content)
-    if role_data and role_data.user_name_list:
-        role_ids = []
-
-        ### 循环查询
-        if role_data.user_name_list:
-            role_list = query_role_model(transmit.project_id, role_data.user_name_list)
-            if role_list:
-                for role in role_list:
-                    if role and role['role_json']:
-                        role_ids.append(role['id'])
-                        temp_result = RelationPromptResult.CharacterResult.model_validate_json(role['role_json'])
-                        temp_result.主键ID = role['id']
-                        relation_data.角色数组.append(temp_result)
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 获取到{len(relation_data.角色数组)}条角色信息")
-
-        ### 关联关系补充
-        if role_ids and len(role_ids) > 1:
-            pairs = list(combinations(role_ids, 2))
-            for a, b in pairs:
-                relation_json = query_role_relation(transmit.project_id, min(a, b), max(a, b))
-                if relation_json:
-                    temp_result = RelationPromptResult.RelationResult.model_validate_json(relation_json['relation'])
-                    temp_result.角色A主键 = a
-                    temp_result.角色B主键 = b
-                    relation_data.角色关系.append(temp_result)
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 获取到{len(relation_data.角色关系)}条关系信息")
-    return relation_data.model_dump_json()
-
 def process_chapter_polish(transmit: Transmit, for_num=1):
     try:
         """流程控制处理"""
@@ -1049,73 +853,6 @@ def extra_framework_chapter_polish(transmit, for_num=1):
             return
         else:
             extra_framework_chapter_polish(transmit, for_num + 1)
-            return
-
-def polish_chapter_polish(transmit, for_num=1):
-    try:
-        polish_chain = (
-            RunnableLambda(get_polish_prompt_template) |
-            transmit.polish_llm.bind(
-                reasoning_effort="xhigh",
-                extra_body={
-                    "enable_thinking": True,
-                    "thinking_budget": 16001,
-                }
-            ) |
-            StrOutputParser()
-        )
-        old_len = len(transmit.chapter_model.old_content) if transmit.chapter_model.old_content is not None else 3500
-        target_num = get_target_num(old_len)
-        # 英文含量校验
-        inputs = {
-            "system_prompt": transmit.polish_system,
-            "user_prompt": transmit.polish_user,
-            "original_framework_text": transmit.chapter_model.framework_content,
-            "male_lead": transmit.male_lead,
-            "heroine": transmit.heroine,
-            "target_num": target_num
-        }
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 结果润色开始，尝试次数：{for_num}")
-        result = asyncio.run(generate_stream_polish(polish_chain, inputs, old_len, transmit, "结果润色"))
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 结果润色结束，长度为：{len(result.context)}")
-
-        # 英文校验
-        is_valid, english_ratio = is_valid_chinese_text(result.context)
-        if not is_valid:
-            transmit.runningLog(f"章节：{transmit.chapter_model.title} 结果润色英文占比校验失败，英文占比：{english_ratio * 100}%")
-            if 3 == for_num:
-                update_chapter_status(ChapterStatus.FAIL.value, transmit.chapter_model.id)
-                transmit.chapterParseFail()
-            else:
-                polish_chapter_polish(transmit, for_num + 1)
-            return
-
-        # 长度判断
-        if ChapterType.ORIGINAL_POLISH.value == transmit.chapter_model.type and len(result.context) < len(transmit.chapter_model.old_content):
-            print(f"结果润色-长度低于阈值")
-            if 3 == for_num:
-                update_chapter_status(ChapterStatus.FAIL.value, transmit.chapter_model.id)
-                transmit.chapterParseFail()
-            else:
-                polish_chapter_polish(transmit, for_num + 1)
-            return
-
-        # 更新状态
-        update_chapter_polish(result.context, transmit.chapter_model.id)
-        transmit.chapter_model.point = ChapterPoint.RELATION_ANALYSIS.value
-        transmit.chapter_model.new_content = result.context
-    except Exception as e:
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 结果润色异常：{e}")
-        # 退出循环
-        if transmit.isStopThread():
-            transmit.chapterParseFail()
-            return
-        if 3 == for_num:
-            update_chapter_status(ChapterStatus.FAIL.value, transmit.chapter_model.id)
-            transmit.chapterParseFail()
-            return
-        else:
-            polish_chapter_polish(transmit, for_num + 1)
             return
 
 def polish_chapter_repetition(transmit, for_num=1):
