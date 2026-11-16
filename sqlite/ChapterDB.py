@@ -110,11 +110,3 @@ def count_success_chapter_num(project_id):
 # 获取新增章节数
 def count_extra_chapter_num(project_id):
     return SqliteDB.query_execute("SELECT count(*) FROM chapter WHERE type = 2 and project_id = ?", (project_id,))
-
-# 更新章节-原文简述
-def update_original_resume(original_resume, chapter_id):
-    SqliteDB.execute("UPDATE chapter SET original_resume = ? WHERE id = ?", (original_resume, chapter_id))
-
-# 更新章节-结果简述
-def update_polish_resume(polish_resume, chapter_id):
-    SqliteDB.execute("UPDATE chapter SET polish_resume = ? WHERE id = ?", (polish_resume, chapter_id))

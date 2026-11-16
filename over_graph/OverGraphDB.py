@@ -11,11 +11,6 @@ class OverGraphManager:
     _instance = None
     _db = None
 
-    def __new__(cls, *args, **kwargs):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
     def init_db(self, project_id):
         if self._db is None:
             # db文件地址

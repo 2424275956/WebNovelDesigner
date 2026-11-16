@@ -5,11 +5,11 @@ from pojo.polish.PolishTransmit import Transmit
 from pojo.table.Chapter import sqliteToChapter, ChapterPoint, ChapterStatus, ChapterType
 from sqlite.ChapterDB import query_next_wait_polish_chapter, query_chapter_by_id, query_before_chapter, \
     query_after_chapter, \
-    update_chapter_status, insert_extra_chapter, update_original_resume, update_polish_resume
+    update_chapter_status, insert_extra_chapter
 from sqlite.ProjectDB import edit_project_status
 from windows.polish.ChapterPolish import relation_chapter_polish, process_chapter_polish, \
     original_scene_chapter_polish, original_framework_chapter_polish, extra_scene_chapter_plish, polish_chapter_polish, \
-    extra_framework_chapter_polish, chapter_novel_resume, polish_chapter_repetition, role_react_chapter_polish
+    extra_framework_chapter_polish, polish_chapter_repetition, role_react_chapter_polish
 
 
 def polish(transmit: Transmit):
@@ -34,17 +34,6 @@ def polish(transmit: Transmit):
         # 更新列表
         transmit.reflushPolishPage()
         transmit.runningLog(f"开始处理新的章节：{transmit.chapter_model.title}")
-        # 前述剧情简述
-        if not transmit.isChapterPolishFail():
-            transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理滑动窗口前述剧情内容")
-            get_before_novel(transmit)
-            transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成滑动窗口前述剧情内容，长度为：{len(transmit.chapter_model.before_content)}")
-
-        # 后续剧情简述
-        if not transmit.isChapterPolishFail():
-            transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理滑动窗口后续剧情内容")
-            get_after_novel(transmit)
-            transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成滑动窗口后续剧情内容，长度为：{len(transmit.chapter_model.after_content)}")
 
         ## 角色分析
         if ChapterPoint.ROLE_ANALYSIS.value == transmit.chapter_model.point and not transmit.isChapterPolishFail():
@@ -240,19 +229,6 @@ def get_before_novel(transmit):
                     if transmit.temp_model.original_resume is None or len(transmit.temp_model.original_resume) < 1:
                         transmit.chapter_model.before_content += transmit.temp_model.old_content
                         continue
-
-                        #### 对原文进行简述
-                        transmit.runningLog(f"前述章节：{transmit.temp_model.title} 原文内容简述开始，原始长度：{len(transmit.temp_model.old_content)}")
-                        novel_resume = chapter_novel_resume(transmit.temp_model.old_content, transmit)
-                        if transmit.isChapterPolishFail():
-                            transmit.reflushPolishPage()
-                            return
-                        else:
-                            ##### 更新原文简述
-                            transmit.runningLog(f"前述章节：{transmit.temp_model.title} 原文内容简述完成，简述长度：{len(novel_resume)}")
-                            update_original_resume(novel_resume, transmit.temp_model.id)
-                            transmit.chapter_model.before_content += novel_resume
-                            continue
                     ### 存在原文简述
                     else:
                         transmit.chapter_model.before_content += transmit.temp_model.original_resume
@@ -263,18 +239,6 @@ def get_before_novel(transmit):
                 if transmit.temp_model.polish_resume is None or len(transmit.temp_model.polish_resume) < 1:
                     transmit.chapter_model.before_content += transmit.temp_model.new_content
                     continue
-                    ### 对结果进行简述
-                    transmit.runningLog(f"前述章节：{transmit.temp_model.title} 改写内容简述开始，原始长度：{len(transmit.temp_model.new_content)}")
-                    novel_resume = chapter_novel_resume(transmit.temp_model.new_content, transmit)
-                    if transmit.isChapterPolishFail():
-                        transmit.reflushPolishPage()
-                        return
-                    else:
-                        #### 更新结果简述
-                        transmit.runningLog(f"前述章节：{transmit.temp_model.title} 改写内容简述完成，简述长度：{len(novel_resume)}")
-                        update_polish_resume(novel_resume, transmit.temp_model.id)
-                        transmit.chapter_model.before_content += novel_resume
-                        continue
                 ## 存在润色简述
                 else:
                     transmit.chapter_model.before_content += transmit.temp_model.polish_resume
@@ -320,18 +284,6 @@ def get_after_novel(transmit):
                     if transmit.temp_model.original_resume is None or len(transmit.temp_model.original_resume) < 1:
                         transmit.chapter_model.after_content += transmit.temp_model.old_content
                         continue
-                        #### 对原文进行简述
-                        transmit.runningLog(f"后续章节：{transmit.temp_model.title} 原文内容简述开始，原始长度：{len(transmit.temp_model.old_content)}")
-                        novel_resume = chapter_novel_resume(transmit.temp_model.old_content, transmit)
-                        if transmit.isChapterPolishFail():
-                            transmit.reflushPolishPage()
-                            return
-                        else:
-                            ##### 更新原文简述
-                            transmit.runningLog(f"后续章节：{transmit.temp_model.title} 原文内容简述完成，简述长度：{len(novel_resume)}")
-                            update_original_resume(novel_resume, transmit.temp_model.id)
-                            transmit.chapter_model.after_content += novel_resume
-                            continue
                     ### 存在原文简述
                     else:
                         transmit.chapter_model.after_content += transmit.temp_model.original_resume
@@ -342,18 +294,6 @@ def get_after_novel(transmit):
                 if transmit.temp_model.polish_resume is None or len(transmit.temp_model.polish_resume) < 1:
                     transmit.chapter_model.after_content += transmit.temp_model.new_content
                     continue
-                    ### 对结果进行简述
-                    transmit.runningLog(f"后续章节：{transmit.temp_model.title} 改写内容简述开始，原始长度：{len(transmit.temp_model.new_content)}")
-                    novel_resume = chapter_novel_resume(transmit.temp_model.new_content, transmit)
-                    if transmit.isChapterPolishFail():
-                        transmit.reflushPolishPage()
-                        return
-                    else:
-                        #### 更新结果简述
-                        transmit.runningLog(f"后续章节：{transmit.temp_model.title} 改写内容简述完成，简述长度：{len(novel_resume)}")
-                        update_polish_resume(novel_resume, transmit.temp_model.id)
-                        transmit.chapter_model.after_content += novel_resume
-                        continue
                 ## 存在润色简述
                 else:
                     transmit.chapter_model.after_content += transmit.temp_model.polish_resume

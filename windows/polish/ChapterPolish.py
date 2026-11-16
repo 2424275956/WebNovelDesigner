@@ -5,10 +5,10 @@ from json_repair import repair_json
 from langchain.agents import create_agent
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnableLambda
-from config.GlobalMap import APP_CHAPTER_SORT_QUEUE
 
 from config.GlobalGraphContext import AppContext, embedding_model
-from over_graph.OverGraphDB import OverGraphManager
+from config.GlobalMap import APP_CHAPTER_SORT_QUEUE
+from config.GlobalOverGraphContext import get_project_over_graph
 from pojo.polish.PolishTransmit import Transmit
 from pojo.process.ProcessPromptResult import ProcessPromptResult
 from pojo.relation import RelationPromptResult
@@ -16,7 +16,6 @@ from pojo.role import RolePromptResult
 from pojo.scene.ScenePromptResult import ScenePromptResult
 from pojo.stream.LlmStreamResult import LlmStreamResult
 from pojo.table.Chapter import ChapterPoint, ChapterStatus, ChapterType
-from config.GlobalOverGraphContext import get_project_over_graph
 from sqlite.ChapterDB import update_chapter_role, update_chapter_status, update_chapter_relation, \
     update_chapter_process, update_chapter_scene, update_chapter_polish, \
     update_chapter_relation_and_point, update_chapter_success, update_chapter_repetition, \
@@ -35,7 +34,7 @@ from utils.ChineseValid import is_valid_chinese_text
 from windows.polish.DynamicPromptTemplate import get_role_prompt_template, get_relation_prompt_template, \
     get_process_prompt_template, get_original_scene_prompt_template, get_original_framework_prompt_template, \
     get_polish_prompt_template, get_extra_scene_prompt_template, get_extra_framework_prompt_template, \
-    get_novel_resume_template, get_repetition_prompt_template
+    get_repetition_prompt_template
 
 
 def role_react_chapter_polish(transmit: Transmit, for_num=1):
@@ -1176,44 +1175,6 @@ def polish_chapter_repetition(transmit, for_num=1):
         else:
             polish_chapter_repetition(transmit, for_num + 1)
             return
-
-
-
-def chapter_novel_resume(novel_content, transmit: Transmit, for_num=1):
-    """
-    文本简述
-    """
-    try:
-        novel_resume_chain = (
-                RunnableLambda(get_novel_resume_template) |
-                transmit.polish_llm |
-                StrOutputParser()
-        )
-        inputs = {
-            "reference_text": novel_content
-        }
-        transmit.runningLog(f"章节：{transmit.temp_model.title} 内容简述开始，尝试次数：{for_num}")
-        result = asyncio.run(generate_stream_polish(novel_resume_chain, inputs, 0, transmit, "内容简述"))
-        transmit.runningLog(f"章节：{transmit.temp_model.title} 内容简述结束，长度为：{len(result.context)}")
-        # 英文含量校验
-        is_valid, english_ratio = is_valid_chinese_text(result.context)
-        if not is_valid:
-            transmit.runningLog(f"章节：{transmit.temp_model.title} 简述内容英文占比校验失败，英文占比：{english_ratio * 100}%")
-            if 3 == for_num:
-                return novel_content
-            else:
-                return chapter_novel_resume(novel_content, transmit, for_num + 1)
-        return result.context
-    except Exception as e:
-        transmit.runningLog(f"章节：{transmit.temp_model.title} 简述异常：{e}")
-        # 退出循环
-        if transmit.isStopThread():
-            transmit.chapterParseFail()
-            return None
-        if 3 == for_num:
-            return novel_content
-        else:
-            return chapter_novel_resume(novel_content, transmit, for_num + 1)
 
 def get_target_num(num):
     """获取近似长度"""
