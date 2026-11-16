@@ -12,6 +12,8 @@ class Transmit(BaseModel):
 
     """----------------项目信息---Start-------------"""
     project_id : int = Field(default=None, description="项目ID")
+    chapter_sort: int = Field(default=0, description="当前章节序号")
+    chapter_is_stop: bool = Field(default=False, description="章节是否冻结状态")
     """----------------项目信息---End-------------"""
 
 

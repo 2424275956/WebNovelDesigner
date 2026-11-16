@@ -39,8 +39,8 @@ def query_project_chapter_max_sort(project_id):
     return SqliteDB.query_execute("SELECT * FROM chapter WHERE project_id = ? ORDER BY sort DESC LIMIT 1", (project_id,))
 
 # 更新章节-角色分析内容
-def update_chapter_role(role_text, chapter_id):
-    SqliteDB.execute("UPDATE chapter SET role_content = ?, status = 2, point = 200 WHERE id = ?", (role_text, chapter_id))
+def update_chapter_role(chapter_id):
+    SqliteDB.execute("UPDATE chapter SET status = 2, point = 200 WHERE id = ?", (chapter_id,))
 
 # 更新章节-关系分析内容
 def update_chapter_relation(relation_text, chapter_id):
@@ -59,7 +59,7 @@ def insert_extra_chapter(chapter_model: ChapterBO):
     return SqliteDB.execute("INSERT INTO chapter (project_id, title, role_content, relation_content, process_content, type, status, point, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                                   (chapter_model.project_id,
                                    f"{chapter_model.title} - 序章",
-                                   chapter_model.role_content,
+                                   "{}",
                                    chapter_model.relation_content,
                                    chapter_model.process_content,
                                    ChapterType.EXTRA_GENERATE.value,

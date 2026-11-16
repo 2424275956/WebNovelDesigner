@@ -120,24 +120,6 @@ def get_repetition_prompt_template(inputs) -> ChatPromptTemplate:
         ("user", user_prompt)
     ])
 
-def get_role_prompt_template(inputs) -> ChatPromptTemplate:
-    """获取用户分析提示词模版"""
-    # 系统提示词
-    system_template = str(inputs['role_prompt_system'])
-    system_template = special_chars_parse(system_template)
-    # 用户提示词
-    user_template = str(inputs['role_prompt_user'])
-    user_template += f"""
-    【原文片段】（待分析的小说片段内容）：
-    {inputs['original_text']}
-    """
-    user_template = special_chars_parse(user_template)
-    template = ChatPromptTemplate.from_messages([
-        ("system", system_template),
-        ("user", user_template)
-    ])
-    return template
-
 def get_process_prompt_template(inputs) -> ChatPromptTemplate:
     """获取关系分析提示词模版"""
     # 数据准备

@@ -10,14 +10,13 @@ from config.GlobalOverGraphContext import get_project_over_graph
 from pojo.polish.PolishTransmit import Transmit
 from pojo.process.ProcessPromptResult import ProcessPromptResult
 from pojo.relation import RelationPromptResult
-from pojo.role import RolePromptResult
 from pojo.scene.ScenePromptResult import ScenePromptResult
 from pojo.stream.LlmStreamResult import LlmStreamResult
 from pojo.table.Chapter import ChapterPoint, ChapterStatus, ChapterType
 from sqlite.ChapterDB import update_chapter_role, update_chapter_status, update_chapter_relation, \
     update_chapter_process, update_chapter_scene, update_chapter_polish, \
     update_chapter_repetition, \
-    update_chapter_scene_not_polish
+    update_chapter_scene_not_polish, query_chapter_by_id, insert_extra_chapter
 from sqlite.RoleRelationDB import \
     query_family_role, query_family_relation_name_a, query_family_relation_name_b
 from stream.LlmStreamRetryable import RetryableStreamChain
@@ -27,7 +26,7 @@ from tools.RoleReActTools import query_role_by_name, query_role_by_vector_name, 
     upsert_relation_archives, remove_relation_archives, update_chapter_relation_archives
 from utils.ChapterContextParseUtil import parse_context
 from utils.ChineseValid import is_valid_chinese_text
-from windows.polish.DynamicPromptTemplate import get_role_prompt_template, \
+from windows.polish.DynamicPromptTemplate import \
     get_process_prompt_template, get_original_scene_prompt_template, get_original_framework_prompt_template, \
     get_extra_scene_prompt_template, get_extra_framework_prompt_template, \
     get_repetition_prompt_template
@@ -392,9 +391,11 @@ ActionInput: `{"chapter_id":1234,"relation_json":"{}"}`
         # 清除kv
         del APP_CHAPTER_SORT_QUEUE[transmit.chapter_model.id]
         # 取出最后
-        update_chapter_role("{}", transmit.chapter_model.id)
+        update_chapter_role(transmit.chapter_model.id)
         transmit.chapter_model.point = ChapterPoint.PROCESS_CHOOSES.value
-        transmit.chapter_model.role_content = "{}"
+        # 查询最新信息
+        current_chapter = query_chapter_by_id(transmit.chapter_model.id)
+        transmit.chapter_model.relation_content = current_chapter['relation_content']
     except Exception as e:
         transmit.runningLog(f"章节：{transmit.chapter_model.title} ReAct 角色分析异常：{e}")
         # 退出循环
@@ -409,67 +410,18 @@ ActionInput: `{"chapter_id":1234,"relation_json":"{}"}`
             role_react_chapter_polish(transmit, for_num + 1)
             return
 
-def role_chapter_polish(transmit: Transmit, for_num=1):
-    """角色分析处理"""
-    # 角色分析
-    try:
-        role_chain = (
-                RunnableLambda(get_role_prompt_template) |
-                transmit.role_llm.bind(
-                    reasoning_effort="xhigh",
-                    extra_body={
-                        "enable_thinking": True,
-                        "thinking_budget": 8001,
-                    }
-                ).with_structured_output(RolePromptResult.RoleResult)
-        )
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 角色分析开始，尝试次数：{for_num}")
-        role = role_chain.invoke({
-            "original_text": transmit.chapter_model.old_content,
-            "role_prompt_system": transmit.role_system,
-            "role_prompt_user": transmit.role_user
-        },
-        config={
-            "configurable": {
-                "session_id": f"role_{transmit.project_id}"
-            }
-        })
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 角色分析结束")
-        role_data = RolePromptResult.RoleResult.model_validate(role)
-        # 章节数据更新
-        update_chapter_role(role_data.model_dump_json(), transmit.chapter_model.id)
-        transmit.chapter_model.role_content = role_data.model_dump_json()
-        transmit.chapter_model.point = ChapterPoint.PROCESS_CHOOSES.value
-    except Exception as e:
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 角色分析异常：{e}")
-        # 退出循环
-        if transmit.isStopThread():
-            transmit.chapterParseFail()
-            return
-        if 3 == for_num:
-            update_chapter_status(ChapterStatus.FAIL.value, transmit.chapter_model.id)
-            transmit.chapterParseFail()
-            return
-        else:
-            role_chapter_polish(transmit, for_num + 1)
-            return
-
 def process_chapter_polish(transmit: Transmit, for_num=1):
     try:
         """流程控制处理"""
-        # # 获取最新角色信息
-        # relation_json = get_current_role_relation(transmit)
-        # # 更新关联关系
-        # update_chapter_relation(relation_json, transmit.chapter_model.id)
-        # transmit.chapter_model.relation_content = relation_json
 
         # 若小于流程直接跳到原文改写
-        if transmit.chapter_model.sort <= transmit.extra_start_num:
+        if transmit.chapter_model.sort <= transmit.extra_start_num * 2:
             update_chapter_process("{}", ChapterPoint.ORIGINAL_SCENE.value, transmit.chapter_model.id)
             transmit.chapter_model.point = ChapterPoint.ORIGINAL_SCENE.value
             transmit.chapter_model.process_content = "{}"
-            return False
+            return
 
+        # 模型处理
         process_chain = (
             RunnableLambda(get_process_prompt_template) |
             transmit.process_llm.bind(
@@ -488,7 +440,6 @@ def process_chapter_polish(transmit: Transmit, for_num=1):
             "process_prompt_user": transmit.process_user,
             "reference_before_text": transmit.chapter_model.before_content,
             "original_text": transmit.chapter_model.old_content,
-            "reference_after_text": transmit.chapter_model.after_content
         },
         config={
             "configurable": {
@@ -499,39 +450,51 @@ def process_chapter_polish(transmit: Transmit, for_num=1):
         raw_text = raw_text.replace("```json", "").replace("```", "")
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 流程控制结束，长度为：{len(raw_text)}")
         process_data = ProcessPromptResult.model_validate_json(raw_text)
+
         # 判断
         if process_data is None:
-            update_chapter_status(4, transmit.chapter_model.id)
-            return False
+            if 3 == for_num:
+                update_chapter_status(4, transmit.chapter_model.id)
+                transmit.chapterParseFail()
+                return
+            else:
+                process_chapter_polish(transmit, for_num + 1)
+                return
+
         # 更新
         extra = process_data.extra
-        if transmit.chapter_model.sort <= transmit.extra_start_num:
-            extra = "false"
+
         # 更新文本
         update_chapter_process(process_data.model_dump_json(), ChapterPoint.ORIGINAL_SCENE.value, transmit.chapter_model.id)
         transmit.chapter_model.point = ChapterPoint.ORIGINAL_SCENE.value
         transmit.chapter_model.process_content = process_data.model_dump_json()
+
         # 状态判断
         if "true" in str(extra).lower():
-            return True
-        else:
-            return False
+            # 新增番外章节
+            insert_extra_chapter(transmit.chapter_model)
+            # 查询下个内容
+            transmit.chapter_sort = transmit.chapter_model.sort - 2
+            transmit.chapter_model.point = ChapterPoint.SUCCESS.value
+            transmit.chapter_is_stop = True
     except Exception as e:
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 流程控制异常：{e}")
         # 退出循环
         if transmit.isStopThread():
             transmit.chapterParseFail()
-            return False
+            return
         if 3 == for_num:
             update_chapter_status(4, transmit.chapter_model.id)
             transmit.chapterParseFail()
-            return False
+            return
         else:
-            return process_chapter_polish(transmit, for_num + 1)
+            process_chapter_polish(transmit, for_num + 1)
+            return
 
 def original_scene_chapter_polish(transmit: Transmit, for_num=1):
     try:
         """原文改写-场景分析"""
+
         original_chain = (
             RunnableLambda(get_original_scene_prompt_template) |
             transmit.original_scene_llm.bind(
