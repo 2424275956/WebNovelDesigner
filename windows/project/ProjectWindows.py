@@ -38,7 +38,7 @@ def review_page(self):
     # 存在数据则销毁
     if self.project_win_layout:
         if self.super_project_page:
-            remove_all_from_layout(self.project_win_layout)
+            remove_all_from_layout(self.project_win_layout, self.super_project_id)
         else:
             clear_layout(self.project_win_layout)
 

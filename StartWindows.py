@@ -76,6 +76,7 @@ class MainWindows(QMainWindow):
 
         """上次是项目页面"""
         self.super_project_page = False
+        self.super_project_id = None
 
         """全局线程池"""
         self.executor = get_executor()

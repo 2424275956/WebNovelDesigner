@@ -202,6 +202,7 @@ def polist_page(self, project_id):
     """
 
     self.super_project_page = True
+    self.super_project_id = project_id
     # 存在数据则销毁
     if self.project_win_layout:
         clear_layout(self.project_win_layout)
@@ -213,6 +214,14 @@ def polist_page(self, project_id):
         self.project_win_layout.addLayout(project_page.header_layout)
         self.project_win_layout.addWidget(project_page.frame)
         self.project_win_layout.addLayout(project_page.center_layout)
+        project_page.project_name.show()
+        project_page.project_status_color.show()
+        project_page.project_status_title.show()
+        project_page.all_chapter_count.show()
+        project_page.success_chapter_count.show()
+        project_page.fail_chapter_count.show()
+        project_page.wait_chapter_count.show()
+        project_page.expansion_chapter_count.show()
         return
 
     # 项目处理
@@ -243,6 +252,7 @@ def polist_page(self, project_id):
     project_name.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
     project_name.setStyleSheet(title_style_sheet())
     header_right.addWidget(project_name)
+    project_page.project_name = project_name
     """项目状态"""
     project_status_box = QHBoxLayout()
     project_status_box.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)

@@ -24,6 +24,7 @@ class ProjectPageBO(BaseModel):
     project: ProjectBO|None = Field(default=None, description="当前项目信息")
 
     # 状态渲染
+    project_name: QLabel|None = Field(default=None, description="项目名称")
     project_status_color: StatusDot|None = Field(default=None, description="状态颜色对象")
     project_status_title: QLabel|None = Field(default=None, description="状态标题对象")
 

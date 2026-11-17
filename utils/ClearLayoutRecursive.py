@@ -1,5 +1,7 @@
 from PySide6.QtWidgets import QApplication
 
+from config.GlobalProjectPageContext import get_project_page
+
 
 def clear_layout(layout):
     """递归清除布局中的所有控件"""
@@ -31,7 +33,7 @@ def clear_layout(layout):
     """立即生效"""
     QApplication.processEvents()
 
-def remove_all_from_layout(layout):
+def remove_all_from_layout(layout, project_id):
     """仅把元素从布局中剥离，不删除控件"""
     if layout is not None:
         while layout.count():
@@ -42,3 +44,14 @@ def remove_all_from_layout(layout):
                 widget.setParent(None)
             elif item.layout() is not None:
                 pass
+
+    if project_id is not None:
+        project_page = get_project_page(project_id)
+        project_page.project_name.hide()
+        project_page.project_status_color.hide()
+        project_page.project_status_title.hide()
+        project_page.all_chapter_count.hide()
+        project_page.success_chapter_count.hide()
+        project_page.fail_chapter_count.hide()
+        project_page.wait_chapter_count.hide()
+        project_page.expansion_chapter_count.hide()
