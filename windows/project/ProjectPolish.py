@@ -437,7 +437,7 @@ def polist_page(self, project_id):
 
     """日志框"""
     log_context = QPlainTextEdit()
-    log_context.setFixedSize(800, 240)
+    log_context.setFixedSize(860, 240)
     log_context.setStyleSheet(line_edit_style_sheet())
     log_context.setReadOnly(True)
     log_context.setMaximumBlockCount(3000)

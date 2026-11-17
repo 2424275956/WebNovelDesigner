@@ -606,14 +606,14 @@ def original_framework_chapter_polish(transmit, for_num=1):
             "heroine": transmit.heroine,
             "target_num": target_num
         }
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文改写-脉络改写开始，尝试次数：{for_num}")
-        result = asyncio.run(generate_stream_polish(original_framework_chain, inputs, old_len, transmit, "原文改写-脉络改写"))
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文改写-脉络改写结束，长度为：{len(result.context)}")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文改写开始，尝试次数：{for_num}")
+        result = asyncio.run(generate_stream_polish(original_framework_chain, inputs, old_len, transmit, "原文改写"))
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文改写结束，长度为：{len(result.context)}")
 
         # 英文含量校验
         is_valid, english_ratio = is_valid_chinese_text(result.context)
         if not is_valid:
-            transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文改写-脉络改写英文占比校验失败，英文占比：{english_ratio * 100}%")
+            transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文改写英文占比校验失败，英文占比：{english_ratio * 100}%")
             if 3 == for_num:
                 update_chapter_status(ChapterStatus.FAIL.value, transmit.chapter_model.id)
                 transmit.chapterParseFail()
@@ -623,7 +623,7 @@ def original_framework_chapter_polish(transmit, for_num=1):
 
         # 长度判断
         if ChapterType.ORIGINAL_POLISH.value == transmit.chapter_model.type and len(result.context) < len(transmit.chapter_model.old_content):
-            transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文改写-脉络生成内容长度低于阈值：{old_len}")
+            transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文改写内容长度低于阈值：{old_len}")
             if 3 == for_num:
                 update_chapter_status(ChapterStatus.FAIL.value, transmit.chapter_model.id)
                 transmit.chapterParseFail()
@@ -643,7 +643,7 @@ def original_framework_chapter_polish(transmit, for_num=1):
             transmit.chapter_model.point = ChapterPoint.SUCCESS.value
             transmit.chapter_model.new_content = result.context
     except Exception as e:
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文改写-脉络生成异常：{e}")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文改写异常：{e}")
         # 退出循环
         if transmit.isStopThread():
             transmit.chapterParseFail()
@@ -666,7 +666,7 @@ def get_family_json(transmit: Transmit):
         for family in family_list:
             role_ids.append(family['id'])
             relation_data.角色数组.append(RelationPromptResult.CharacterResult.model_validate_json(family['role_json']))
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写-场景分析：获取到男主角{len(relation_data.角色数组)}位亲友信息")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外场景分析：获取到男主角{len(relation_data.角色数组)}位亲友信息")
         ## 关系补充
         if role_ids and len(role_ids) > 0:
             names_a = query_family_relation_name_a(transmit.project_id, role_ids)
@@ -679,7 +679,7 @@ def get_family_json(transmit: Transmit):
                 for item in names_b:
                     relation_data.角色关系.append(
                         RelationPromptResult.RelationResult.model_validate_json(item['relation']))
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写-场景分析：获取到男主角亲友{len(relation_data.角色关系)}条关系信息")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外场景分析：获取到男主角亲友{len(relation_data.角色关系)}条关系信息")
     return relation_data.model_dump_json()
 
 def extra_scene_chapter_plish(transmit: Transmit, for_num=1):
@@ -699,7 +699,7 @@ def extra_scene_chapter_plish(transmit: Transmit, for_num=1):
                 }
             ).with_structured_output(ScenePromptResult)
         )
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写-场景分析开始，尝试次数：{for_num}")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外场景分析开始，尝试次数：{for_num}")
         extra_scene = extra_scene_chain.invoke({
                 "extra_scene_prompt_system": transmit.extra_scene_system,
                 "extra_scene_prompt_user": transmit.extra_scene_user,
@@ -714,7 +714,7 @@ def extra_scene_chapter_plish(transmit: Transmit, for_num=1):
                 "session_id": f"extra_scene_{transmit.project_id}"
             }
         })
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写-场景分析结束")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外场景分析结束")
         # 格式校验
         scene = ScenePromptResult.model_validate(extra_scene)
         # 更新信息
@@ -722,7 +722,7 @@ def extra_scene_chapter_plish(transmit: Transmit, for_num=1):
         transmit.chapter_model.scene_content = scene.model_dump_json()
         transmit.chapter_model.point = ChapterPoint.EXTRA_FRAMEWORK.value
     except Exception as e:
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写-场景分析异常：{e}")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外场景分析异常：{e}")
         # 退出循环
         if transmit.isStopThread():
             transmit.chapterParseFail()
@@ -769,14 +769,14 @@ def extra_framework_chapter_polish(transmit, for_num=1):
             "heroine": transmit.heroine,
             "target_num": target_num
         }
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写-脉络生成开始，尝试次数：{for_num}")
-        result = asyncio.run(generate_stream_polish(extra_framework_chain, inputs, old_len, transmit, "番外章节-脉络生成"))
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写-脉络生成结束，长度为：{len(result.context)}")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写开始，尝试次数：{for_num}")
+        result = asyncio.run(generate_stream_polish(extra_framework_chain, inputs, old_len, transmit, "番外撰写"))
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写结束，长度为：{len(result.context)}")
 
         # 英文校验
         is_valid, english_ratio = is_valid_chinese_text(result.context)
         if not is_valid:
-            transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写-脉络生成英文占比校验失败，英文占比：{english_ratio * 100}%")
+            transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写英文占比校验失败，英文占比：{english_ratio * 100}%")
             if 3 == for_num:
                 update_chapter_status(ChapterStatus.FAIL.value, transmit.chapter_model.id)
                 transmit.chapterParseFail()
@@ -786,7 +786,7 @@ def extra_framework_chapter_polish(transmit, for_num=1):
 
         # 长度判断
         if ChapterType.ORIGINAL_POLISH.value == transmit.chapter_model.type and len(result.context) < len(transmit.chapter_model.old_content):
-            transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写-脉络生成内容长度低于阈值：{old_len}")
+            transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写内容长度低于阈值：{old_len}")
             if 3 == for_num:
                 update_chapter_status(ChapterStatus.FAIL.value, transmit.chapter_model.id)
                 transmit.chapterParseFail()
@@ -807,7 +807,7 @@ def extra_framework_chapter_polish(transmit, for_num=1):
             transmit.chapter_model.point = ChapterPoint.SUCCESS.value
 
     except Exception as e:
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写-脉络生成异常：{e}")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写异常：{e}")
         # 退出循环
         if transmit.isStopThread():
             transmit.chapterParseFail()
@@ -841,7 +841,7 @@ def polish_chapter_repetition(transmit, for_num=1):
         len_num = 3500
         if transmit.chapter_model.type == ChapterType.ORIGINAL_POLISH.value:
             len_num = len(transmit.chapter_model.old_content)
-        result = asyncio.run(generate_stream_polish(repetition_chain, inputs, len_num, transmit, "内容重复整理"))
+        result = asyncio.run(generate_stream_polish(repetition_chain, inputs, len_num, transmit, "重复整理"))
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 内容重复整理结束，长度为：{len(result.context)}")
 
         is_valid, english_ratio = is_valid_chinese_text(result.context)
