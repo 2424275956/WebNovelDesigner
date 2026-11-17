@@ -19,6 +19,7 @@ from sqlite.ProjectDB import edit_project_prompt_id, edit_project_role_model_id,
     edit_project_polish_model_id, query_project_by_id, edit_project_status, edit_extra_start_num, \
     edit_project_male_lead, edit_project_heroine
 from sqlite.PromptDB import query_prompt_template, query_all_prompt
+from pojo.table import Chapter
 from utils import paths, LogOut
 from utils.ClearLayoutRecursive import clear_layout
 from utils.StatusDot import StatusDot
@@ -69,60 +70,6 @@ def on_item_clicked(self, item: QListWidgetItem):
     self.chapter_info = chapter
     self.chapter_list_choose_id = chapter.id
 
-def polish_btn_clicked(self):
-    """润色内容按钮触发"""
-    if self.chapter_info is None:
-        return
-    chapter = query_chapter_by_id(self.chapter_list_choose_id)
-    self.text_content.setPlainText(chapter['new_content'])
-    QTimer.singleShot(0, lambda: self.text_content.verticalScrollBar().setValue(0))
-    self.is_stream_btn = False
-
-def framework_btn_clicked(self):
-    """脉络内容按钮触发"""
-    if self.chapter_info is None:
-        return
-    chapter = query_chapter_by_id(self.chapter_list_choose_id)
-    self.text_content.setPlainText(chapter['framework_content'])
-    QTimer.singleShot(0, lambda: self.text_content.verticalScrollBar().setValue(0))
-    self.is_stream_btn = False
-
-def scene_btn_clicked(self):
-    """场景规则按钮触发"""
-    if self.chapter_info is None:
-        return
-    chapter = query_chapter_by_id(self.chapter_list_choose_id)
-    self.text_content.setPlainText(chapter['scene_content'])
-    QTimer.singleShot(0, lambda: self.text_content.verticalScrollBar().setValue(0))
-    self.is_stream_btn = False
-
-def relation_btn_clicked(self):
-    """关系分析按钮触发"""
-    if self.chapter_info is None:
-        return
-    chapter = query_chapter_by_id(self.chapter_list_choose_id)
-    self.text_content.setPlainText(text_json_formatted(chapter['relation_content']))
-    QTimer.singleShot(0, lambda: self.text_content.verticalScrollBar().setValue(0))
-    self.is_stream_btn = False
-
-def process_btn_clicked(self):
-    """流程控制按钮触发"""
-    if self.chapter_info is None:
-        return
-    chapter = query_chapter_by_id(self.chapter_list_choose_id)
-    self.text_content.setPlainText(text_json_formatted(chapter['process_content']))
-    QTimer.singleShot(0, lambda: self.text_content.verticalScrollBar().setValue(0))
-    self.is_stream_btn = False
-
-def role_btn_clicked(self):
-    """角色分析按钮触发"""
-    if self.chapter_info is None:
-        return
-    chapter = query_chapter_by_id(self.chapter_list_choose_id)
-    self.text_content.setPlainText(text_json_formatted(chapter['role_content']))
-    QTimer.singleShot(0, lambda: self.text_content.verticalScrollBar().setValue(0))
-    self.is_stream_btn = False
-
 def stream_btn_clicked(self):
     stream_str = APP_STREAM_OUT.get(self.project_info['id'], None)
     if stream_str:
@@ -131,18 +78,6 @@ def stream_btn_clicked(self):
         self.text_content.setPlainText("")
     self.text_content.moveCursor(QTextCursor.MoveOperation.End)
     self.is_stream_btn = True
-
-def original_btn_clicked(self):
-    """原文按钮触发"""
-    if self.chapter_info is None:
-        return
-    chapter = query_chapter_by_id(self.chapter_list_choose_id)
-    self.text_content.setPlainText("")
-    if chapter['old_content']:
-        for line in chapter['old_content'].split('\\n'):
-            self.text_content.appendPlainText(f"        {line}")
-        QTimer.singleShot(0, lambda: self.text_content.verticalScrollBar().setValue(0))
-    self.is_stream_btn = False
 
 def update_project_prompt_id(self, text):
     """更新索引"""
@@ -230,6 +165,32 @@ def update_project_polish_id(self, combo, text):
     polish_model_id = combo.currentData()
     if polish_model_id:
         edit_project_polish_model_id(polish_model_id, self.project_info['id'])
+
+def text_combo_box_connect(text_content, chapter_list_choose_id, text: str):
+    """更新文本内容"""
+    if chapter_list_choose_id is None:
+        return
+    # 查询信息
+    chapter = query_chapter_by_id(chapter_list_choose_id)
+    if chapter:
+        chapter_model = Chapter.sqliteToChapter(chapter)
+        if "原文内容" == text:
+            text_content.setPlainText("")
+            if chapter_model.old_content:
+                for line in chapter_model.old_content.split('\\n'):
+                    text_content.appendPlainText(f"        {line}")
+        elif "关系分析" == text:
+            text_content.setPlainText(text_json_formatted(chapter_model.relation_content))
+        elif "流程控制" == text:
+            text_content.setPlainText(text_json_formatted(chapter_model.process_content))
+        elif "场景规则" == text:
+            text_content.setPlainText(text_json_formatted(chapter_model.scene_content))
+        elif "结果内容" == text:
+            text_content.setPlainText("")
+            if chapter_model.new_content:
+                for line in chapter_model.new_content.splitlines():
+                    text_content.appendPlainText(f"        {line}")
+        QTimer.singleShot(0, lambda: text_content.verticalScrollBar().setValue(0))
 
 
 def polist_page(self, project_id):
@@ -368,10 +329,22 @@ def polist_page(self, project_id):
     text_layout.addLayout(text_title_layout)
 
     # 文本框标题
-    text_title = QLabel("文本区域（提示词配置 与 阶段内容）")
+    text_title = QLabel("文本区域：")
     text_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     text_title.setStyleSheet(label_style_sheet(font_size=20))
     text_title_layout.addWidget(text_title)
+    # 文本选择框
+    text_combo_box = QComboBox()
+    text_combo_box.addItem("原文内容", 1)
+    text_combo_box.addItem("关系分析", 2)
+    text_combo_box.addItem("流程控制", 3)
+    text_combo_box.addItem("场景规则", 4)
+    text_combo_box.addItem("结果内容", 5)
+    text_combo_box.setFixedSize(200, 30)
+    text_combo_box.setStyleSheet(line_edit_style_sheet())
+    text_combo_box.setCurrentIndex(-1)
+    text_combo_box.setPlaceholderText("请选择...")
+    text_title_layout.addWidget(text_combo_box)
     # 弹开
     text_title_layout.addStretch()
     # 流式输出
@@ -383,68 +356,14 @@ def polist_page(self, project_id):
     stream_btn.clicked.connect(lambda : stream_btn_clicked(self))
     text_title_layout.addWidget(stream_btn)
 
-    """按钮区域"""
-    text_btn_layout = QHBoxLayout()
-    text_btn_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    text_layout.addLayout(text_btn_layout)
-    """原文按钮"""
-    original_btn = QPushButton("原        文")
-    original_btn.setFixedSize(80, 30)
-    original_btn.setStyleSheet(button_style_sheet())
-    original_btn.setToolTip("原文内容")
-    original_btn.clicked.connect(lambda : original_btn_clicked(self))
-    text_btn_layout.addWidget(original_btn)
-    """角色分析按钮"""
-    role_btn = QPushButton("角色分析")
-    role_btn.setFixedSize(80, 30)
-    role_btn.setStyleSheet(button_style_sheet())
-    role_btn.setToolTip("原文中出场角色信息内容")
-    role_btn.clicked.connect(lambda : role_btn_clicked(self))
-    text_btn_layout.addWidget(role_btn)
-    """关系分析按钮"""
-    relation_btn = QPushButton("关系分析")
-    relation_btn.setFixedSize(80, 30)
-    relation_btn.setStyleSheet(button_style_sheet())
-    relation_btn.setToolTip("原文角色之间的关系内容")
-    relation_btn.clicked.connect(lambda : relation_btn_clicked(self))
-    text_btn_layout.addWidget(relation_btn)
-    """流程控制按钮"""
-    process_btn = QPushButton("流程控制")
-    process_btn.setFixedSize(80, 30)
-    process_btn.setStyleSheet(button_style_sheet())
-    process_btn.setToolTip("流程判断结果内容")
-    process_btn.clicked.connect(lambda : process_btn_clicked(self))
-    text_btn_layout.addWidget(process_btn)
-    """场景规则按钮"""
-    scene_btn = QPushButton("场景规则")
-    scene_btn.setFixedSize(80, 30)
-    scene_btn.setStyleSheet(button_style_sheet())
-    scene_btn.setToolTip("原文匹配的全部场景规则进行融合内容")
-    scene_btn.clicked.connect(lambda : scene_btn_clicked(self))
-    text_btn_layout.addWidget(scene_btn)
-    """脉络内容按钮"""
-    framework_btn = QPushButton("脉络内容")
-    framework_btn.setFixedSize(80, 30)
-    framework_btn.setStyleSheet(button_style_sheet())
-    framework_btn.setToolTip("原文润色主体脉络发展内容")
-    framework_btn.clicked.connect(lambda : framework_btn_clicked(self))
-    text_btn_layout.addWidget(framework_btn)
-    """润色内容按钮"""
-    polish_btn = QPushButton("润色内容")
-    polish_btn.setFixedSize(80, 30)
-    polish_btn.setStyleSheet(button_style_sheet())
-    polish_btn.setToolTip("原文最终润色内容")
-    polish_btn.clicked.connect(lambda : polish_btn_clicked(self))
-    text_btn_layout.addWidget(polish_btn)
-
     """文本框"""
     # 文本框索引
     self.text_content = QPlainTextEdit()
-    self.text_content.setFixedSize(590, 450)
+    self.text_content.setFixedSize(590, 480)
     self.text_content.setStyleSheet(line_edit_style_sheet())
     self.text_content.setReadOnly(True)
+    text_combo_box.textActivated.connect(lambda text : text_combo_box_connect(self.text_content, self.chapter_list_choose_id, text))
     text_layout.addWidget(self.text_content)
-
 
     text_layout.addStretch()
 
