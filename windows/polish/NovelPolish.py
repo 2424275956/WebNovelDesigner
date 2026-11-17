@@ -52,6 +52,11 @@ def polish(transmit: Transmit):
         # 更新列表
         transmit.reflushPolishPage()
 
+        # 前述剧情
+        get_before_novel(transmit)
+        # 后续剧情
+        get_after_novel(transmit)
+
         # 循环处理节点数据
         while True:
             # 节点停止判断
@@ -99,7 +104,7 @@ def get_before_novel(transmit):
             # 章节数
             before_len -= 1
             # 转换
-            transmit.temp_model = sqliteToChapter(chapter_before)
+            transmit.temp_model = Chapter.sqliteToChapter(chapter_before)
             # 判断是否最后一个章节
             if before_len < 1 and ChapterType.EXTRA_GENERATE.value == transmit.chapter_model.type:
                 if transmit.temp_model.new_content is None or len(transmit.temp_model.new_content) < 1:
@@ -151,7 +156,7 @@ def get_after_novel(transmit):
         first_chapter = ChapterType.EXTRA_GENERATE.value == transmit.chapter_model.type
         for chapter_after in chapter_after_list:
             # 转换
-            transmit.temp_model = sqliteToChapter(chapter_after)
+            transmit.temp_model = Chapter.sqliteToChapter(chapter_after)
 
             # 首条处理
             if first_chapter:
