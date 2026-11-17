@@ -10,7 +10,7 @@ from overgraph.overgraph import NodeView
 
 from config.GlobalGraphContext import AppContext
 from config.GlobalMap import APP_CHAPTER_SORT_QUEUE
-from pojo.relation.RelationPromptResult import CharacterResult, RelationResult
+from pojo.bo.relation.RelationPromptResult import CharacterResult, RelationResult
 from sqlite.ChapterDB import update_chapter_relation
 
 # 消费队列

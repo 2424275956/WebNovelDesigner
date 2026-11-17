@@ -10,7 +10,10 @@ from config import GlobalHttpClient
 from config.GlobalMap import APP_STATE, APP_FUTURE, APP_STOP_EVENT, APP_STREAM_OUT, APP_PROJECT_CHAPTER_ID, \
     APP_STREAM_CHUNK
 from config.GlobalOverGraphContext import cleanup_project_over_graph
-from pojo.polish import PolishTransmit
+from config.GlobalProjectPageContext import get_project_page
+from pojo.bo.polish import PolishTransmit
+from pojo.bo.project.ProjectPageBO import ProjectPageBO
+from pojo.table import Project
 from sqlite.ModelDB import query_model_by_id
 from sqlite.ProjectDB import query_project_by_id
 from sqlite.PromptDB import query_prompt_template, query_prompt_info_by_id
@@ -99,10 +102,10 @@ def model_connection_check(self, model_id, title, model_map):
         QMessageBox.warning(self, "错误", f"项目{title}模型连接失败")
         return False
 
-def start(self):
+def start(self, project_page: ProjectPageBO):
     """开始处理"""
     transmit = PolishTransmit.Transmit()
-    transmit.project_id = self.project_info['id']
+    transmit.project_id = project_page.project.id
     # 当前项目ID
     if transmit.project_id is None:
         QMessageBox.warning(self, "配置错误", "项目ID为空")
@@ -125,18 +128,19 @@ def start(self):
         # 关闭overGraph
         cleanup_project_over_graph(transmit.project_id)
         # 更新ui
-        update_progress(self, transmit.project_id, chapter_id=APP_PROJECT_CHAPTER_ID[transmit.project_id], is_stop=True)
+        update_progress(transmit.project_id, chapter_id=APP_PROJECT_CHAPTER_ID[transmit.project_id], is_stop=True)
         return True
 
     # 获取最新项目信息
-    self.project_info = query_project_by_id(transmit.project_id)
-    if self.project_info is None:
+    project_info = query_project_by_id(transmit.project_id)
+    if project_info is None:
         QMessageBox.warning(self, "", "项目信息为空")
         return False
+    project_page.project = Project.sqliteToChapter(project_info)
 
     """提示词模版信息"""
     # 获取提示词模版
-    prompt_id = self.project_info['prompt_id']
+    prompt_id = project_page.project.prompt_id
     if prompt_id is None:
         QMessageBox.warning(self, "", "项目提示词模版ID为空")
         return False
@@ -263,27 +267,27 @@ def start(self):
         return False
 
     """章节附带数"""
-    transmit.polish_before_num = self.project_info['polish_before_num']
+    transmit.polish_before_num = project_page.project.polish_before_num
     if transmit.polish_before_num is None:
         QMessageBox.warning(self, "", "改写（撰写）附带前述章节数量为空")
         return False
-    transmit.polish_after_num = self.project_info['polish_after_num']
+    transmit.polish_after_num = project_page.project.polish_after_num
     if transmit.polish_after_num is None:
         QMessageBox.warning(self, "", "改写（撰写）附带后续章节数量为空")
         return False
-    transmit.extra_start_num = self.project_info['extra_start_num']
+    transmit.extra_start_num = project_page.project.extra_start_num
     if transmit.extra_start_num is None:
         QMessageBox.warning(self, "", "番外剧情插入章节数为空")
         return False
 
     """主角团队"""
     # 男主角
-    transmit.male_lead = self.project_info['male_lead']
+    transmit.male_lead = project_page.project.male_lead
     if transmit.male_lead is None:
         QMessageBox.warning(self, "", "男主角团队信息为空")
         return False
     # 女主角
-    transmit.heroine = self.project_info['heroine']
+    transmit.heroine = project_page.project.heroine
     if transmit.heroine is None:
         QMessageBox.warning(self, "", "女主角团队信息为空")
         return False
@@ -291,56 +295,56 @@ def start(self):
     """模型配置"""
     model_map = {}
     # 获取角色分析模型配置信息
-    if not model_connection_check(self, self.project_info['role_model_id'], "角色分析", model_map):
+    if not model_connection_check(self, project_page.project.role_model_id, "角色分析", model_map):
         return False
     # 获取关系分析模型配置信息
-    if not model_connection_check(self, self.project_info['relation_model_id'], "关系分析", model_map):
+    if not model_connection_check(self, project_page.project.relation_model_id, "关系分析", model_map):
         return False
     # 获取流程控制模型配置信息
-    if not model_connection_check(self, self.project_info['process_model_id'], "流程控制", model_map):
+    if not model_connection_check(self, project_page.project.process_model_id, "流程控制", model_map):
         return False
     # 原文改写
     ## 获取场景规则模型配置信息
-    if not model_connection_check(self, self.project_info['scene_model_id'], "原文改写场景规则", model_map):
+    if not model_connection_check(self, project_page.project.scene_model_id, "原文改写场景规则", model_map):
         return False
     ## 获取脉络改写模型配置信息
-    if not model_connection_check(self, self.project_info['framework_model_id'], "原文改写脉络改写", model_map):
+    if not model_connection_check(self, project_page.project.framework_model_id, "原文改写脉络改写", model_map):
         return False
     # 番外撰写
     ## 获取场景规则模型配置信息
-    if not model_connection_check(self, self.project_info['extra_scene_model_id'], "番外撰写场景规则", model_map):
+    if not model_connection_check(self, project_page.project.extra_scene_model_id, "番外撰写场景规则", model_map):
         return False
     ## 获取脉络改写模型配置信息
-    if not model_connection_check(self, self.project_info['extra_framework_model_id'], "番外撰写脉络改写", model_map):
+    if not model_connection_check(self, project_page.project.extra_framework_model_id, "番外撰写脉络改写", model_map):
         return False
     # 获取结果润色模型配置信息
-    if not model_connection_check(self, self.project_info['polish_model_id'], "结果润色", model_map):
+    if not model_connection_check(self, project_page.project.polish_model_id, "结果润色", model_map):
         return False
 
     """模型llm创建"""
     # 角色分析
-    role_model = model_map[self.project_info['role_model_id']]
+    role_model = model_map[project_page.project.role_model_id]
     transmit.role_llm = get_llm_model(role_model, transmit.project_id)
     # 流程控制
-    process_model = model_map[self.project_info['process_model_id']]
+    process_model = model_map[project_page.project.process_model_id]
     transmit.process_llm = get_llm_model(process_model, transmit.project_id)
     # 原文改写-场景分析
-    original_scene_model = model_map[self.project_info['scene_model_id']]
+    original_scene_model = model_map[project_page.project.scene_model_id]
     transmit.original_scene_llm = get_llm_model(original_scene_model, transmit.project_id)
     # 原文改写-脉络改写
-    original_framework_model = model_map[self.project_info['framework_model_id']]
+    original_framework_model = model_map[project_page.project.framework_model_id]
     transmit.original_framework_llm = get_llm_model(original_framework_model, transmit.project_id)
     # 番外生成-场景分析
-    extra_scene_model = model_map[self.project_info['extra_scene_model_id']]
+    extra_scene_model = model_map[project_page.project.extra_scene_model_id]
     transmit.extra_scene_llm = get_llm_model(extra_scene_model, transmit.project_id)
     # 番外生成-脉络生成
-    extra_framework_model = model_map[self.project_info['extra_framework_model_id']]
+    extra_framework_model = model_map[project_page.project.extra_framework_model_id]
     transmit.extra_framework_llm = get_llm_model(extra_framework_model, transmit.project_id)
     # 结果润色
-    polish_model = model_map[self.project_info['polish_model_id']]
+    polish_model = model_map[project_page.project.polish_model_id]
     transmit.polish_llm = get_llm_model(polish_model, transmit.project_id)
     # 关系分析
-    relation_model = model_map[self.project_info['relation_model_id']]
+    relation_model = model_map[project_page.project.relation_model_id]
     transmit.relation_llm = get_llm_model(relation_model, transmit.project_id)
 
     # 处理模型任务
@@ -370,11 +374,10 @@ def start(self):
     # 生成新的停止事件
     APP_STOP_EVENT[transmit.project_id] = threading.Event()
     # 创建新的任务
-    self.pending_updates = []  # 存储待处理的更新
     bridge = PolishBridge()
-    bridge.progress.connect(lambda project_id, chapter_id, is_stop: update_progress(self, project_id, chapter_id=chapter_id, is_stop=is_stop))
+    bridge.progress.connect(lambda project_id, chapter_id, is_stop: update_progress(project_id, chapter_id=chapter_id, is_stop=is_stop))
     bridge.running_log.connect(lambda project_id, log: update_running_log(project_id, log))
-    bridge.stream_out.connect(lambda project_id, chunk, one_chunk: update_stream_out(self, project_id, chunk, one_chunk))
+    bridge.stream_out.connect(lambda project_id, chunk, one_chunk: update_stream_out(project_id, chunk, one_chunk))
     transmit.project_bridge = bridge
     future = self.executor.submit(polish, transmit)
     # 放入全局
@@ -382,37 +385,37 @@ def start(self):
     return True
 
 
-def update_progress(self, project_id, chapter_id=None, is_stop=False):
+def update_progress(project_id, chapter_id=None, is_stop=False):
     """在主线程中执行"""
-    if self.project_info['id'] == project_id:
-        # 判断对象是否销毁
-        if not hasattr(self, 'chapter_list') or not shiboken6.isValid(self.chapter_list):
-            return
-        if not hasattr(self, 'chapter_count1') or not shiboken6.isValid(self.chapter_count1):
-            return
-        if not hasattr(self, 'chapter_count2') or not shiboken6.isValid(self.chapter_count2):
-            return
-        if not hasattr(self, 'chapter_count3') or not shiboken6.isValid(self.chapter_count3):
-            return
-        if not hasattr(self, 'chapter_count4') or not shiboken6.isValid(self.chapter_count4):
-            return
-        if not hasattr(self, 'chapter_count5') or not shiboken6.isValid(self.chapter_count5):
-            return
-        if not hasattr(self, 'project_status_color') or not shiboken6.isValid(self.project_status_color):
-            return
-        if not hasattr(self, 'project_status_title') or not shiboken6.isValid(self.project_status_title):
-            return
-        # 判断是否已停止
-        project_status = APP_STATE.get(project_id)
-        if 2 != project_status and not is_stop:
-            return
-        # 记录项目章节ID
-        if chapter_id is not None:
-            APP_PROJECT_CHAPTER_ID[project_id] = chapter_id
-        # 更新信息
-        novel_chapter(self, self.project_info['id'], chapter_id=chapter_id, is_stop=is_stop)
-        update_chapter_num(self, self.project_info['id'])
-        update_chapter_title(self, self.project_info['id'])
+    project_page = get_project_page(project_id)
+    # 判断对象是否销毁
+    if not shiboken6.isValid(project_page.chapter_list):
+        return
+    if not shiboken6.isValid(project_page.all_chapter_count):
+        return
+    if not shiboken6.isValid(project_page.success_chapter_count):
+        return
+    if not shiboken6.isValid(project_page.fail_chapter_count):
+        return
+    if not shiboken6.isValid(project_page.wait_chapter_count):
+        return
+    if not shiboken6.isValid(project_page.expansion_chapter_count):
+        return
+    if not shiboken6.isValid(project_page.project_status_color):
+        return
+    if not shiboken6.isValid(project_page.project_status_title):
+        return
+    # 判断是否已停止
+    project_status = APP_STATE.get(project_id)
+    if 2 != project_status and not is_stop:
+        return
+    # 记录项目章节ID
+    if chapter_id is not None:
+        APP_PROJECT_CHAPTER_ID[project_id] = chapter_id
+    # 更新信息
+    novel_chapter(project_page, chapter_id=chapter_id, is_stop=is_stop)
+    update_chapter_num(project_page, project_id)
+    update_chapter_title(project_page, project_id)
 
 def update_running_log(project_id, log):
     """在主线程中执行"""
@@ -420,8 +423,9 @@ def update_running_log(project_id, log):
     with open(path, 'a', encoding='utf-8', buffering=1) as f:
         print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {log}", file=f, flush=True)
 
-def update_stream_out(self, project_id, chunk, one_chunk):
+def update_stream_out(project_id, chunk, one_chunk):
     """在主线程中执行"""
+    project_page = get_project_page(project_id)
     if one_chunk:
         APP_STREAM_CHUNK[project_id] = ""
         APP_STREAM_OUT[project_id] = "" + chunk
@@ -433,19 +437,17 @@ def update_stream_out(self, project_id, chunk, one_chunk):
         else:
             APP_STREAM_CHUNK[project_id] = chunk
 
-    if self.project_info['id'] == project_id:
+    if project_page.project.id == project_id:
         if one_chunk:
-            self.text_content.setPlainText(APP_STREAM_OUT[project_id])
-            return
-        if not self.is_stream_btn:
+            project_page.stream_context.setPlainText(APP_STREAM_OUT[project_id])
             return
 
         # 判断是否在底部
-        sb = self.text_content.verticalScrollBar()
+        sb = project_page.stream_context.verticalScrollBar()
         at_bottom = sb.value() >= sb.maximum() - 4
 
         # 用一个临时 cursor 定位到文档末尾，不动全局 textCursor
-        cursor = QTextCursor(self.text_content.document())
+        cursor = QTextCursor(project_page.stream_context.document())
         cursor.movePosition(QTextCursor.MoveOperation.End)
         cursor.insertText(chunk)
 

@@ -3,6 +3,8 @@ import os
 import shiboken6
 from PySide6.QtGui import QTextCursor
 
+from pojo.bo.project.ProjectPageBO import ProjectPageBO
+
 
 def open_file(file_path):
     """打开最新文件"""
@@ -15,8 +17,8 @@ def open_file(file_path):
     log_file.seek(0, os.SEEK_END)  # 从末尾开始（只看新内容）
     return log_file
 
-def read_new(self, log_file, log_path):
-    if not shiboken6.isValid(self.polish_log_content):
+def read_new(project_page: ProjectPageBO, log_file, log_path):
+    if not shiboken6.isValid(project_page.log_context):
         return
     if log_file is None:
         return
@@ -25,27 +27,27 @@ def read_new(self, log_file, log_path):
         if not os.path.exists(log_path):
             return
 
-        log_file.seek(self.log_pos)
+        log_file.seek(project_page.log_pos)
         data = log_file.read()
         if not data:
             return
 
-        self.log_pos = log_file.tell()
+        project_page.log_pos = log_file.tell()
         text = data.decode("utf-8", errors="replace")
 
         # 追加到控件
-        self.polish_log_content.moveCursor(QTextCursor.MoveOperation.End)
-        self.polish_log_content.insertPlainText(text)
+        project_page.log_context.moveCursor(QTextCursor.MoveOperation.End)
+        project_page.log_context.insertPlainText(text)
 
         # 自动滚到底
-        if self._auto_scroll:
-            sb = self.polish_log_content.verticalScrollBar()
+        if project_page.log_auto_scroll:
+            sb = project_page.log_context.verticalScrollBar()
             sb.setValue(sb.maximum())
     except Exception as e:
         # 出错时不要在 UI 里疯狂报错
         print("read log error:", e)
 
-def on_scroll(self, value: int):
-    sb = self.polish_log_content.verticalScrollBar()
+def on_scroll(project_page: ProjectPageBO, value: int):
+    sb = project_page.log_context.verticalScrollBar()
     # 是否贴底（容差 4px）
-    self._auto_scroll = value >= sb.maximum() - 4
+    project_page.log_auto_scroll = value >= sb.maximum() - 4

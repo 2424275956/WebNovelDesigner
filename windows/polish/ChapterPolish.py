@@ -7,11 +7,11 @@ from langchain_core.runnables import RunnableLambda
 from config.GlobalGraphContext import AppContext, embedding_model
 from config.GlobalMap import APP_CHAPTER_SORT_QUEUE
 from config.GlobalOverGraphContext import get_project_over_graph
-from pojo.polish.PolishTransmit import Transmit
-from pojo.process.ProcessPromptResult import ProcessPromptResult
-from pojo.relation import RelationPromptResult
-from pojo.scene.ScenePromptResult import ScenePromptResult
-from pojo.stream.LlmStreamResult import LlmStreamResult
+from pojo.bo.polish.PolishTransmit import Transmit
+from pojo.bo.process.ProcessPromptResult import ProcessPromptResult
+from pojo.bo.relation import RelationPromptResult
+from pojo.bo.scene.ScenePromptResult import ScenePromptResult
+from pojo.bo.stream.LlmStreamResult import LlmStreamResult
 from pojo.table.Chapter import ChapterPoint, ChapterStatus, ChapterType
 from sqlite.ChapterDB import update_chapter_role, update_chapter_status, update_chapter_relation, \
     update_chapter_process, update_chapter_scene, update_chapter_polish, \
@@ -672,11 +672,13 @@ def get_family_json(transmit: Transmit):
             names_a = query_family_relation_name_a(transmit.project_id, role_ids)
             if names_a:
                 for item in names_a:
-                    relation_data.角色关系.append(RelationPromptResult.RelationResult.model_validate_json(item['relation']))
+                    relation_data.角色关系.append(
+                        RelationPromptResult.RelationResult.model_validate_json(item['relation']))
             names_b = query_family_relation_name_b(transmit.project_id, role_ids)
             if names_b:
                 for item in names_b:
-                    relation_data.角色关系.append(RelationPromptResult.RelationResult.model_validate_json(item['relation']))
+                    relation_data.角色关系.append(
+                        RelationPromptResult.RelationResult.model_validate_json(item['relation']))
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写-场景分析：获取到男主角亲友{len(relation_data.角色关系)}条关系信息")
     return relation_data.model_dump_json()
 

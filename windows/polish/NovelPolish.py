@@ -1,7 +1,7 @@
 import time
 
 from config.GlobalMap import APP_STATE
-from pojo.polish.PolishTransmit import Transmit
+from pojo.bo.polish.PolishTransmit import Transmit
 from pojo.table import Chapter
 from pojo.table.Chapter import ChapterPoint, ChapterStatus, ChapterType
 from sqlite.ChapterDB import query_next_wait_polish_chapter, query_before_chapter, \

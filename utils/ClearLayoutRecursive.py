@@ -30,3 +30,15 @@ def clear_layout(layout):
 
     """立即生效"""
     QApplication.processEvents()
+
+def remove_all_from_layout(layout):
+    """仅把元素从布局中剥离，不删除控件"""
+    if layout is not None:
+        while layout.count():
+            item = layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                # 断开与布局的父子关系，控件会变成游离的独立窗口隐藏起来
+                widget.setParent(None)
+            elif item.layout() is not None:
+                pass
