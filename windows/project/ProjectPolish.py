@@ -2,24 +2,23 @@ import json
 import os
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QIntValidator, QTextCursor
+from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QFrame, QListWidget, QPushButton, QPlainTextEdit, \
-    QComboBox, QListWidgetItem, QLineEdit, QMessageBox, QFileDialog, QAbstractItemView
+    QComboBox, QListWidgetItem, QMessageBox, QFileDialog, QAbstractItemView
 
 from config.GlobalMap import APP_STATE, APP_STREAM_OUT, APP_PROJECT_CHAPTER_MAP
+from pojo.table import Chapter
 from pojo.table.Chapter import ChapterBO
 from resources.style.StyleSheet import title_style_sheet, line_edit_style_sheet, button_style_sheet, label_style_sheet, \
     list_widget_style_sheet
 from sqlite.ChapterDB import count_all_chapter_num, count_success_chapter_num, count_fail_chapter_num, \
     count_extra_chapter_num, query_all_polish_chapter, query_chapter_by_id
-from sqlite.ModelDB import query_all_model
 from sqlite.ProjectDB import edit_project_prompt_id, edit_project_role_model_id, edit_polish_before_num, \
     edit_polish_after_num, edit_project_relation_model_id, edit_project_process_model_id, edit_project_scene_model_id, \
     edit_project_extra_scene_model_id, edit_project_framework_model_id, edit_project_extra_framework_model_id, \
     edit_project_polish_model_id, query_project_by_id, edit_project_status, edit_extra_start_num, \
     edit_project_male_lead, edit_project_heroine
 from sqlite.PromptDB import query_prompt_template, query_all_prompt
-from pojo.table import Chapter
 from utils import paths, LogOut
 from utils.ClearLayoutRecursive import clear_layout
 from utils.StatusDot import StatusDot
@@ -291,9 +290,6 @@ def polist_page(self, project_id):
     chapter_title.setStyleSheet(title_style_sheet())
     center_left_layout.addWidget(chapter_title)
 
-    """章节列表筛选框"""
-
-
     """章节列表"""
     self.chapter_list = QListWidget()
     self.chapter_list.setContentsMargins(10, 10, 10, 10)
@@ -318,15 +314,25 @@ def polist_page(self, project_id):
     frame6.setFrameShadow(QFrame.Shadow.Sunken)
     center_layout.addWidget(frame6)
 
-    """文本框区域"""
-    text_layout = QVBoxLayout()
-    text_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_layout.addLayout(text_layout)
+    """右侧布局"""
+    right_layout = QVBoxLayout()
+    right_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    center_layout.addLayout(right_layout)
 
-    # 文本框layout
+    # 第一行布局
+    right_row1_layout = QHBoxLayout()
+    right_row1_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    right_layout.addLayout(right_row1_layout)
+
+    ## 第一列标题
+    text_col1_layout = QVBoxLayout()
+    text_col1_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    right_row1_layout.addLayout(text_col1_layout, 1)
+
+    # 文本框标题layout
     text_title_layout = QHBoxLayout()
     text_title_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    text_layout.addLayout(text_title_layout)
+    text_col1_layout.addLayout(text_title_layout)
 
     # 文本框标题
     text_title = QLabel("文本区域：")
@@ -345,31 +351,45 @@ def polist_page(self, project_id):
     text_combo_box.setCurrentIndex(-1)
     text_combo_box.setPlaceholderText("请选择...")
     text_title_layout.addWidget(text_combo_box)
-    # 弹开
-    text_title_layout.addStretch()
-    # 流式输出
-    self.is_stream_btn = False
-    stream_btn = QPushButton("流式输出")
-    stream_btn.setFixedSize(80, 30)
-    stream_btn.setStyleSheet(button_style_sheet())
-    stream_btn.setToolTip("展示最新脉络改写、脉络生成、结果润色输出")
-    stream_btn.clicked.connect(lambda : stream_btn_clicked(self))
-    text_title_layout.addWidget(stream_btn)
+    # Stream标题
+    stream_title = QLabel("流式输出")
+    stream_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    stream_title.setStyleSheet(label_style_sheet(font_size=20))
+    right_row1_layout.addWidget(stream_title, 1)
 
-    """文本框"""
-    # 文本框索引
+    """文本框区域"""
+    right_row2_layout = QHBoxLayout()
+    right_row2_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    right_layout.addLayout(right_row2_layout)
+
+    # 文本框
     self.text_content = QPlainTextEdit()
     self.text_content.setFixedSize(590, 480)
     self.text_content.setStyleSheet(line_edit_style_sheet())
     self.text_content.setReadOnly(True)
     text_combo_box.textActivated.connect(lambda text : text_combo_box_connect(self.text_content, self.chapter_list_choose_id, text))
-    text_layout.addWidget(self.text_content)
+    right_row2_layout.addWidget(self.text_content)
 
-    text_layout.addStretch()
+    # Stream文本框
+    self.stream_content = QPlainTextEdit()
+    self.stream_content.setFixedSize(590, 480)
+    self.stream_content.setStyleSheet(line_edit_style_sheet())
+    self.stream_content.setReadOnly(True)
+    right_row2_layout.addWidget(self.stream_content)
+
+    # 底部区域
+    low_layout = QHBoxLayout()
+    low_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    right_layout.addLayout(low_layout)
+
+    # 日志区域
+    log_layout = QVBoxLayout()
+    log_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    low_layout.addLayout(log_layout, 3)
 
     log_title_layout = QHBoxLayout()
     log_title_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    text_layout.addLayout(log_title_layout)
+    log_layout.addLayout(log_title_layout)
 
     log_title = QLabel("输出日志")
     log_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
@@ -385,11 +405,11 @@ def polist_page(self, project_id):
 
     """日志框"""
     self.polish_log_content = QPlainTextEdit()
-    self.polish_log_content.setFixedSize(590, 240)
+    self.polish_log_content.setFixedSize(800, 240)
     self.polish_log_content.setStyleSheet(line_edit_style_sheet())
     self.polish_log_content.setReadOnly(True)
     self.polish_log_content.setMaximumBlockCount(3000)
-    text_layout.addWidget(self.polish_log_content)
+    log_layout.addWidget(self.polish_log_content)
 
     # 打开文件
     log_file_path = paths.user_data_path(f"logs/project-{self.project_info['id']}.log")
@@ -406,75 +426,22 @@ def polist_page(self, project_id):
     self.log_timer.timeout.connect(lambda : LogOut.read_new(self, log_file, log_file_path))
     self.log_timer.start(100)
 
-    """垂直分割线"""
-    frame3 = QFrame()
-    frame3.setFrameShape(QFrame.Shape.VLine)
-    frame3.setFrameShadow(QFrame.Shadow.Sunken)
-    center_layout.addWidget(frame3)
-
-    """右侧区域"""
-    center_right_layout = QVBoxLayout()
-    center_right_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_layout.addLayout(center_right_layout)
-
-    """顶部章节统计"""
-    center_right_top_layout = QHBoxLayout()
-    center_right_top_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_layout.addLayout(center_right_top_layout)
-    # 顶部左侧统计
-    """章节信息"""
-    center_right_top_left_layout = QVBoxLayout()
-    center_right_top_left_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_top_layout.addLayout(center_right_top_left_layout)
-    """章节统计1"""
-    all_chapter = (count_all_chapter_num(project_id))[0]
-    self.chapter_count1 = QLabel(f"项目共有 {all_chapter} 章节")
-    self.chapter_count1.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    self.chapter_count1.setStyleSheet(label_style_sheet(font_size=20))
-    center_right_top_left_layout.addWidget(self.chapter_count1)
-    """章节统计2"""
-    success_chapter = (count_success_chapter_num(project_id))[0]
-    self.chapter_count2 = QLabel(f"项目已完成 {success_chapter} 章节")
-    self.chapter_count2.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    self.chapter_count2.setStyleSheet(label_style_sheet(font_size=20))
-    center_right_top_left_layout.addWidget(self.chapter_count2)
-    """章节统计3"""
-    fail_chapter = (count_fail_chapter_num(project_id))[0]
-    self.chapter_count3 = QLabel(f"项目已失败 {fail_chapter} 章节")
-    self.chapter_count3.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    self.chapter_count3.setStyleSheet(label_style_sheet(font_size=20))
-    center_right_top_left_layout.addWidget(self.chapter_count3)
-    """章节统计4"""
-    wait_chapter = all_chapter - success_chapter - fail_chapter
-    self.chapter_count4 = QLabel(f"项目待完成 {wait_chapter} 章节")
-    self.chapter_count4.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    self.chapter_count4.setStyleSheet(label_style_sheet(font_size=20))
-    center_right_top_left_layout.addWidget(self.chapter_count4)
-    """章节统计5"""
-    expansion_num = (count_extra_chapter_num(project_id))[0]
-    self.chapter_count5 = QLabel(f"项目已新增 {expansion_num} 章节")
-    self.chapter_count5.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    self.chapter_count5.setStyleSheet(label_style_sheet(font_size=20))
-    center_right_top_left_layout.addWidget(self.chapter_count5)
-
-    # 弹开
-    center_right_top_layout.addStretch()
-
     # 分割线
-    frame11 = QFrame()
-    frame11.setFrameShape(QFrame.Shape.VLine)
-    frame11.setFrameShadow(QFrame.Shadow.Sunken)
-    center_right_top_layout.addWidget(frame11)
+    frame1 = QFrame()
+    frame1.setFrameShape(QFrame.Shape.VLine)
+    frame1.setFrameShadow(QFrame.Shadow.Sunken)
+    frame1.setFixedHeight(290)
+    low_layout.addWidget(frame1, 1)
 
-    """章节配置"""
-    center_right_top_col2 = QVBoxLayout()
-    center_right_top_col2.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_top_layout.addLayout(center_right_top_col2)
+    # 配置区域
+    conf_layout = QVBoxLayout()
+    conf_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignBottom)
+    low_layout.addLayout(conf_layout, 2)
 
-    """提示词布局"""
+    # 提示词区域
     prompt_low_layout = QHBoxLayout()
-    prompt_low_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_top_col2.addLayout(prompt_low_layout)
+    prompt_low_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignBottom)
+    conf_layout.addLayout(prompt_low_layout, 1)
     """提示词标题"""
     prompt_title = QLabel("项目提示词模版：")
     prompt_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
@@ -496,517 +463,84 @@ def polist_page(self, project_id):
     self.prompt_combo.textActivated.connect(lambda text : update_project_prompt_id(self, text))
     prompt_low_layout.addWidget(self.prompt_combo)
 
-    """分割线"""
-    frame7 = QFrame()
-    frame7.setFrameShape(QFrame.Shape.HLine)
-    frame7.setFrameShadow(QFrame.Shadow.Sunken)
-    center_right_top_col2.addWidget(frame7)
-
-    """章节滑动窗口数"""
-    # 附带当前章节前数量
-    chapter_before_num_layout = QHBoxLayout()
-    chapter_before_num_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_top_col2.addLayout(chapter_before_num_layout)
-    ## 标题1-1
-    chapter_before1_num_title = QLabel("改写（撰写）附带前述")
-    chapter_before1_num_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    chapter_before1_num_title.setStyleSheet(label_style_sheet())
-    chapter_before_num_layout.addWidget(chapter_before1_num_title)
-    ## 编辑框
-    chapter_before_num = QLineEdit()
-    chapter_before_num.setText("5")
-    if self.project_info['polish_before_num']:
-        chapter_before_num.setText(str(self.project_info['polish_before_num']))
-    chapter_before_num.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    chapter_before_num.setStyleSheet(line_edit_style_sheet())
-    int_validator = QIntValidator(0, 9999, self)
-    chapter_before_num.setValidator(int_validator)
-    chapter_before_num.textChanged.connect(lambda : update_polish_before_num(self, chapter_before_num))
-    chapter_before_num_layout.addWidget(chapter_before_num)
-    ## 标题1-2
-    chapter_before2_num_title = QLabel("章节剧情")
-    chapter_before2_num_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    chapter_before2_num_title.setStyleSheet(label_style_sheet())
-    chapter_before_num_layout.addWidget(chapter_before2_num_title)
-
-    # 附带当前章节后数量
-    chapter_after_num_layout = QHBoxLayout()
-    chapter_after_num_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_top_col2.addLayout(chapter_after_num_layout)
-    ## 标题2-1
-    chapter_after1_num_title = QLabel("改写（撰写）附带后续")
-    chapter_after1_num_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    chapter_after1_num_title.setStyleSheet(label_style_sheet())
-    chapter_after_num_layout.addWidget(chapter_after1_num_title)
-    ## 编辑框
-    chapter_after_num = QLineEdit()
-    chapter_after_num.setText("1")
-    if self.project_info['polish_after_num']:
-        chapter_after_num.setText(str(self.project_info['polish_after_num']))
-    chapter_after_num.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    chapter_after_num.setStyleSheet(line_edit_style_sheet())
-    chapter_after_num.setValidator(int_validator)
-    chapter_after_num.textChanged.connect(lambda : update_polish_after_num(self, chapter_after_num))
-    chapter_after_num_layout.addWidget(chapter_after_num)
-    ## 标题2-2
-    chapter_after2_num_title = QLabel("章节剧情")
-    chapter_after2_num_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    chapter_after2_num_title.setStyleSheet(label_style_sheet())
-    chapter_after_num_layout.addWidget(chapter_after2_num_title)
-
-    """分割线"""
-    frame12 = QFrame()
-    frame12.setFrameShape(QFrame.Shape.HLine)
-    frame12.setFrameShadow(QFrame.Shadow.Sunken)
-    center_right_top_col2.addWidget(frame12)
-
-    """番外插入"""
-    # 番外插入开始章节
-    extra_insert_num_layout = QHBoxLayout()
-    extra_insert_num_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_top_col2.addLayout(extra_insert_num_layout)
-    ## 标题2-1
-    extra_insert1_num_title = QLabel("番外剧情插入从")
-    extra_insert1_num_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    extra_insert1_num_title.setStyleSheet(label_style_sheet())
-    extra_insert_num_layout.addWidget(extra_insert1_num_title)
-    ## 编辑框
-    extra_insert_num = QLineEdit()
-    extra_insert_num.setText("5")
-    if self.project_info['extra_start_num']:
-        extra_insert_num.setText(str(self.project_info['extra_start_num']))
-    extra_insert_num.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    extra_insert_num.setStyleSheet(line_edit_style_sheet())
-    extra_insert_num.setValidator(int_validator)
-    extra_insert_num.textChanged.connect(lambda : update_extra_start_num(self, extra_insert_num))
-    extra_insert_num_layout.addWidget(extra_insert_num)
-    ## 标题2-2
-    extra_insert2_num_title = QLabel("章节开始")
-    extra_insert2_num_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    extra_insert2_num_title.setStyleSheet(label_style_sheet())
-    extra_insert_num_layout.addWidget(extra_insert2_num_title)
-
-    """插入分割线"""
-    frame5 = QFrame()
-    frame5.setFrameShape(QFrame.Shape.HLine)
-    frame5.setFrameShadow(QFrame.Shadow.Sunken)
-    center_right_layout.addWidget(frame5)
-
-    """查询全部模型配置"""
-    all_model = query_all_model()
-
-    # 角色分析提示词-配置
-    ## 角色分析提示词-配置-布局
-    role_prompt_conf_layout = QHBoxLayout()
-    role_prompt_conf_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_layout.addLayout(role_prompt_conf_layout)
-    ## 角色分析提示词-配置-布局-标题
-    role_prompt_conf_title = QLabel("1.角色分析提示词/模型配置")
-    role_prompt_conf_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    role_prompt_conf_title.setStyleSheet(label_style_sheet())
-    role_prompt_conf_layout.addWidget(role_prompt_conf_title)
-    ### 角色分析提示词-配置-布局-模型选择
-    role_prompt_conf_model = QComboBox()
-    for model in all_model:
-        role_prompt_conf_model.addItem(model['name'], model['id'])
-    role_prompt_conf_model.setFixedSize(200, 30)
-    role_prompt_conf_model.setStyleSheet(line_edit_style_sheet())
-    if self.project_info['role_model_id']:
-        tool1_model_index = role_prompt_conf_model.findData(self.project_info['role_model_id'])
-        role_prompt_conf_model.setCurrentIndex(tool1_model_index)
-    else:
-        role_prompt_conf_model.setCurrentIndex(-1)
-        role_prompt_conf_model.setPlaceholderText("请选择...")
-    role_prompt_conf_model.textActivated.connect(lambda text : update_project_role_id(self, role_prompt_conf_model, text))
-    role_prompt_conf_layout.addWidget(role_prompt_conf_model)
-    ### 角色分析提示词-配置-布局-系统提示词
-    role_prompt_btn_system = QPushButton("系统提示词")
-    role_prompt_btn_system.setStyleSheet(button_style_sheet())
-    role_prompt_btn_system.setFixedSize(80, 30)
-    role_prompt_btn_system.clicked.connect(lambda : on_prompt_item_clicked(self, 1, 1))
-    role_prompt_conf_layout.addWidget(role_prompt_btn_system)
-    ### 角色分析提示词-配置-布局-用户提示词
-    role_prompt_btn_user = QPushButton("用户提示词")
-    role_prompt_btn_user.setStyleSheet(button_style_sheet())
-    role_prompt_btn_user.setFixedSize(80, 30)
-    role_prompt_btn_user.clicked.connect(lambda : on_prompt_item_clicked(self, 1, 2))
-    role_prompt_conf_layout.addWidget(role_prompt_btn_user)
-
-    # 流程控制提示词-配置
-    ## 流程控制提示词-配置-布局
-    process_prompt_conf_layout = QHBoxLayout()
-    process_prompt_conf_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_layout.addLayout(process_prompt_conf_layout)
-    ## 流程控制提示词-配置-布局-标题
-    process_prompt_conf_title = QLabel("2.流程控制提示词/模型配置")
-    process_prompt_conf_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    process_prompt_conf_title.setStyleSheet(label_style_sheet())
-    process_prompt_conf_layout.addWidget(process_prompt_conf_title)
-    ### 流程控制提示词-配置-布局-模型选择
-    process_prompt_conf_model = QComboBox()
-    for model in all_model:
-        process_prompt_conf_model.addItem(model['name'], model['id'])
-    process_prompt_conf_model.setFixedSize(200, 30)
-    process_prompt_conf_model.setStyleSheet(line_edit_style_sheet())
-    if self.project_info['scene_model_id']:
-        tool3_model_index = process_prompt_conf_model.findData(self.project_info['scene_model_id'])
-        process_prompt_conf_model.setCurrentIndex(tool3_model_index)
-    else:
-        process_prompt_conf_model.setCurrentIndex(-1)
-        process_prompt_conf_model.setPlaceholderText("请选择...")
-    process_prompt_conf_model.textActivated.connect(lambda text : update_project_process_id(self, process_prompt_conf_model, text))
-    process_prompt_conf_layout.addWidget(process_prompt_conf_model)
-    ### 流程控制提示词-配置-布局-系统提示词
-    process_prompt_btn_system = QPushButton("系统提示词")
-    process_prompt_btn_system.setStyleSheet(button_style_sheet())
-    process_prompt_btn_system.setFixedSize(80, 30)
-    process_prompt_btn_system.clicked.connect(lambda : on_prompt_item_clicked(self, 6, 1))
-    process_prompt_conf_layout.addWidget(process_prompt_btn_system)
-    ### 流程控制提示词-配置-布局-用户提示词
-    process_prompt_btn_user = QPushButton("用户提示词")
-    process_prompt_btn_user.setStyleSheet(button_style_sheet())
-    process_prompt_btn_user.setFixedSize(80, 30)
-    process_prompt_btn_user.clicked.connect(lambda : on_prompt_item_clicked(self, 6, 2))
-    process_prompt_conf_layout.addWidget(process_prompt_btn_user)
-    
     # 分割线
-    frame8 = QFrame()
-    frame8.setFrameShape(QFrame.Shape.HLine)
-    frame8.setFrameShadow(QFrame.Shadow.Sunken)
-    center_right_layout.addWidget(frame8)
-    
-    # 原文改写内容
-    original_polish_title = QLabel("原文章节改写提示词/模型配置")
-    original_polish_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    original_polish_title.setStyleSheet(label_style_sheet(font_size=20))
-    center_right_layout.addWidget(original_polish_title)
+    frame3 = QFrame()
+    frame3.setFrameShape(QFrame.Shape.HLine)
+    frame3.setFrameShadow(QFrame.Shadow.Sunken)
+    conf_layout.addWidget(frame3)
 
-    # 场景分析提示词-配置
-    ## 场景分析提示词-配置-布局
-    original_scene_prompt_conf_layout = QHBoxLayout()
-    original_scene_prompt_conf_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_layout.addLayout(original_scene_prompt_conf_layout)
-    ## 场景分析提示词-配置-布局-标题
-    original_scene_prompt_conf_title = QLabel("3.场景分析")
-    original_scene_prompt_conf_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    original_scene_prompt_conf_title.setStyleSheet(label_style_sheet())
-    original_scene_prompt_conf_layout.addWidget(original_scene_prompt_conf_title)
-    ### 场景分析提示词-配置-布局-模型选择
-    original_scene_prompt_conf_model = QComboBox()
-    for model in all_model:
-        original_scene_prompt_conf_model.addItem(model['name'], model['id'])
-    original_scene_prompt_conf_model.setFixedSize(200, 30)
-    original_scene_prompt_conf_model.setStyleSheet(line_edit_style_sheet())
-    if self.project_info['scene_model_id']:
-        tool3_model_index = original_scene_prompt_conf_model.findData(self.project_info['scene_model_id'])
-        original_scene_prompt_conf_model.setCurrentIndex(tool3_model_index)
-    else:
-        original_scene_prompt_conf_model.setCurrentIndex(-1)
-        original_scene_prompt_conf_model.setPlaceholderText("请选择...")
-    original_scene_prompt_conf_model.textActivated.connect(lambda text : update_project_scene_id(self, original_scene_prompt_conf_model, text))
-    original_scene_prompt_conf_layout.addWidget(original_scene_prompt_conf_model)
-    ### 场景分析提示词-配置-布局-系统提示词
-    original_scene_prompt_btn_system = QPushButton("系统提示词")
-    original_scene_prompt_btn_system.setStyleSheet(button_style_sheet())
-    original_scene_prompt_btn_system.setFixedSize(80, 30)
-    original_scene_prompt_btn_system.clicked.connect(lambda : on_prompt_item_clicked(self, 3, 1))
-    original_scene_prompt_conf_layout.addWidget(original_scene_prompt_btn_system)
-    ### 场景分析提示词-配置-布局-用户提示词
-    original_scene_prompt_btn_user = QPushButton("用户提示词")
-    original_scene_prompt_btn_user.setStyleSheet(button_style_sheet())
-    original_scene_prompt_btn_user.setFixedSize(80, 30)
-    original_scene_prompt_btn_user.clicked.connect(lambda : on_prompt_item_clicked(self, 3, 2))
-    original_scene_prompt_conf_layout.addWidget(original_scene_prompt_btn_user)
-    ### 场景分析提示词-配置-布局-场景提示词
-    original_scene_prompt_btn_scene = QPushButton("场景提示词")
-    original_scene_prompt_btn_scene.setStyleSheet(button_style_sheet())
-    original_scene_prompt_btn_scene.setFixedSize(80, 30)
-    original_scene_prompt_btn_scene.clicked.connect(lambda : on_prompt_item_clicked(self, 3, 3))
-    original_scene_prompt_conf_layout.addWidget(original_scene_prompt_btn_scene)
+    # 配置第二行布局
+    conf2_layout = QHBoxLayout()
+    conf2_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignBottom)
+    conf_layout.addLayout(conf2_layout, 4)
 
-    # 脉络改写提示词-配置
-    ## 脉络改写提示词-配置-布局
-    original_framework_prompt_conf_layout = QHBoxLayout()
-    original_framework_prompt_conf_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_layout.addLayout(original_framework_prompt_conf_layout)
-    ## 脉络改写提示词-配置-布局-标题
-    original_framework_prompt_conf_title = QLabel("4.脉络改写提示词/模型配置")
-    original_framework_prompt_conf_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    original_framework_prompt_conf_title.setStyleSheet(label_style_sheet())
-    original_framework_prompt_conf_layout.addWidget(original_framework_prompt_conf_title)
-    ### 脉络改写提示词-配置-布局-模型选择
-    original_framework_prompt_conf_model = QComboBox()
-    for model in all_model:
-        original_framework_prompt_conf_model.addItem(model['name'], model['id'])
-    original_framework_prompt_conf_model.setFixedSize(200, 30)
-    original_framework_prompt_conf_model.setStyleSheet(line_edit_style_sheet())
-    if self.project_info['framework_model_id']:
-        tool4_col1_row1_model_index = original_framework_prompt_conf_model.findData(self.project_info['framework_model_id'])
-        original_framework_prompt_conf_model.setCurrentIndex(tool4_col1_row1_model_index)
-    else:
-        original_framework_prompt_conf_model.setCurrentIndex(-1)
-        original_framework_prompt_conf_model.setPlaceholderText("请选择...")
-    original_framework_prompt_conf_model.textActivated.connect(lambda text : update_project_framework_id(self, original_framework_prompt_conf_model, text))
-    original_framework_prompt_conf_layout.addWidget(original_framework_prompt_conf_model)
-    ### 脉络改写提示词-配置-布局-系统提示词
-    original_framework_prompt_btn_system = QPushButton("系统提示词")
-    original_framework_prompt_btn_system.setStyleSheet(button_style_sheet())
-    original_framework_prompt_btn_system.setFixedSize(80, 30)
-    original_framework_prompt_btn_system.clicked.connect(lambda : on_prompt_item_clicked(self, 4, 1))
-    original_framework_prompt_conf_layout.addWidget(original_framework_prompt_btn_system)
-    ### 脉络改写提示词-配置-布局-用户提示词
-    original_framework_prompt_btn_user = QPushButton("用户提示词")
-    original_framework_prompt_btn_user.setStyleSheet(button_style_sheet())
-    original_framework_prompt_btn_user.setFixedSize(80, 30)
-    original_framework_prompt_btn_user.clicked.connect(lambda : on_prompt_item_clicked(self, 4, 2))
-    original_framework_prompt_conf_layout.addWidget(original_framework_prompt_btn_user)
+    # 统计区域
+    chapter_count_layout = QVBoxLayout()
+    chapter_count_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignBottom)
+    conf2_layout.addLayout(chapter_count_layout, 1)
+
+    """章节统计1"""
+    all_chapter = (count_all_chapter_num(project_id))[0]
+    self.chapter_count1 = QLabel(f"项目共有 {all_chapter} 章节")
+    self.chapter_count1.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    self.chapter_count1.setStyleSheet(label_style_sheet(font_size=20))
+    chapter_count_layout.addWidget(self.chapter_count1)
+    """章节统计2"""
+    success_chapter = (count_success_chapter_num(project_id))[0]
+    self.chapter_count2 = QLabel(f"项目已完成 {success_chapter} 章节")
+    self.chapter_count2.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    self.chapter_count2.setStyleSheet(label_style_sheet(font_size=20))
+    chapter_count_layout.addWidget(self.chapter_count2)
+    """章节统计3"""
+    fail_chapter = (count_fail_chapter_num(project_id))[0]
+    self.chapter_count3 = QLabel(f"项目已失败 {fail_chapter} 章节")
+    self.chapter_count3.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    self.chapter_count3.setStyleSheet(label_style_sheet(font_size=20))
+    chapter_count_layout.addWidget(self.chapter_count3)
+    """章节统计4"""
+    wait_chapter = all_chapter - success_chapter - fail_chapter
+    self.chapter_count4 = QLabel(f"项目待完成 {wait_chapter} 章节")
+    self.chapter_count4.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    self.chapter_count4.setStyleSheet(label_style_sheet(font_size=20))
+    chapter_count_layout.addWidget(self.chapter_count4)
+    """章节统计5"""
+    expansion_num = (count_extra_chapter_num(project_id))[0]
+    self.chapter_count5 = QLabel(f"项目已新增 {expansion_num} 章节")
+    self.chapter_count5.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    self.chapter_count5.setStyleSheet(label_style_sheet(font_size=20))
+    chapter_count_layout.addWidget(self.chapter_count5)
 
     # 分割线
-    frame9 = QFrame()
-    frame9.setFrameShape(QFrame.Shape.HLine)
-    frame9.setFrameShadow(QFrame.Shadow.Sunken)
-    center_right_layout.addWidget(frame9)
+    frame4 = QFrame()
+    frame4.setFrameShape(QFrame.Shape.VLine)
+    frame4.setFrameShadow(QFrame.Shadow.Sunken)
+    conf2_layout.addWidget(frame4)
 
-    # 番外章节撰写
-    extra_write_title = QLabel("番外章节撰写提示词/模型配置")
-    extra_write_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    extra_write_title.setStyleSheet(label_style_sheet(font_size=20))
-    center_right_layout.addWidget(extra_write_title)
-
-    # 场景分析提示词-配置
-    ## 场景分析提示词-配置-布局
-    extra_scene_prompt_conf_layout = QHBoxLayout()
-    extra_scene_prompt_conf_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_layout.addLayout(extra_scene_prompt_conf_layout)
-    ## 场景分析提示词-配置-布局-标题
-    extra_scene_prompt_conf_title = QLabel("3.场景分析")
-    extra_scene_prompt_conf_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    extra_scene_prompt_conf_title.setStyleSheet(label_style_sheet())
-    extra_scene_prompt_conf_layout.addWidget(extra_scene_prompt_conf_title)
-    ### 场景分析提示词-配置-布局-模型选择
-    extra_scene_prompt_conf_model = QComboBox()
-    for model in all_model:
-        extra_scene_prompt_conf_model.addItem(model['name'], model['id'])
-    extra_scene_prompt_conf_model.setFixedSize(200, 30)
-    extra_scene_prompt_conf_model.setStyleSheet(line_edit_style_sheet())
-    if self.project_info['scene_model_id']:
-        tool3_model_index = extra_scene_prompt_conf_model.findData(self.project_info['scene_model_id'])
-        extra_scene_prompt_conf_model.setCurrentIndex(tool3_model_index)
-    else:
-        extra_scene_prompt_conf_model.setCurrentIndex(-1)
-        extra_scene_prompt_conf_model.setPlaceholderText("请选择...")
-    extra_scene_prompt_conf_model.textActivated.connect(lambda text : update_project_extra_scene_id(self, extra_scene_prompt_conf_model, text))
-    extra_scene_prompt_conf_layout.addWidget(extra_scene_prompt_conf_model)
-    ### 场景分析提示词-配置-布局-系统提示词
-    extra_scene_prompt_btn_system = QPushButton("系统提示词")
-    extra_scene_prompt_btn_system.setStyleSheet(button_style_sheet())
-    extra_scene_prompt_btn_system.setFixedSize(80, 30)
-    extra_scene_prompt_btn_system.clicked.connect(lambda : on_prompt_item_clicked(self, 7, 1))
-    extra_scene_prompt_conf_layout.addWidget(extra_scene_prompt_btn_system)
-    ### 场景分析提示词-配置-布局-用户提示词
-    extra_scene_prompt_btn_user = QPushButton("用户提示词")
-    extra_scene_prompt_btn_user.setStyleSheet(button_style_sheet())
-    extra_scene_prompt_btn_user.setFixedSize(80, 30)
-    extra_scene_prompt_btn_user.clicked.connect(lambda : on_prompt_item_clicked(self, 7, 2))
-    extra_scene_prompt_conf_layout.addWidget(extra_scene_prompt_btn_user)
-    ### 场景分析提示词-配置-布局-场景提示词
-    extra_scene_prompt_btn_scene = QPushButton("场景提示词")
-    extra_scene_prompt_btn_scene.setStyleSheet(button_style_sheet())
-    extra_scene_prompt_btn_scene.setFixedSize(80, 30)
-    extra_scene_prompt_btn_scene.clicked.connect(lambda : on_prompt_item_clicked(self, 7, 3))
-    extra_scene_prompt_conf_layout.addWidget(extra_scene_prompt_btn_scene)
-
-    # 脉络生成提示词-配置
-    ## 脉络生成提示词-配置-布局
-    extra_framework_prompt_conf_layout = QHBoxLayout()
-    extra_framework_prompt_conf_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_layout.addLayout(extra_framework_prompt_conf_layout)
-    ## 脉络生成提示词-配置-布局-标题
-    extra_framework_prompt_conf_title = QLabel("4.脉络生成提示词/模型配置")
-    extra_framework_prompt_conf_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    extra_framework_prompt_conf_title.setStyleSheet(label_style_sheet())
-    extra_framework_prompt_conf_layout.addWidget(extra_framework_prompt_conf_title)
-    ### 脉络生成提示词-配置-布局-模型选择
-    extra_framework_prompt_conf_model = QComboBox()
-    for model in all_model:
-        extra_framework_prompt_conf_model.addItem(model['name'], model['id'])
-    extra_framework_prompt_conf_model.setFixedSize(200, 30)
-    extra_framework_prompt_conf_model.setStyleSheet(line_edit_style_sheet())
-    if self.project_info['extra_framework_model_id']:
-        tool4_col1_row1_model_index = extra_framework_prompt_conf_model.findData(self.project_info['extra_framework_model_id'])
-        extra_framework_prompt_conf_model.setCurrentIndex(tool4_col1_row1_model_index)
-    else:
-        extra_framework_prompt_conf_model.setCurrentIndex(-1)
-        extra_framework_prompt_conf_model.setPlaceholderText("请选择...")
-    extra_framework_prompt_conf_model.textActivated.connect(lambda text : update_project_extra_framework_id(self, extra_framework_prompt_conf_model, text))
-    extra_framework_prompt_conf_layout.addWidget(extra_framework_prompt_conf_model)
-    ### 脉络生成提示词-配置-布局-系统提示词
-    extra_framework_prompt_btn_system = QPushButton("系统提示词")
-    extra_framework_prompt_btn_system.setStyleSheet(button_style_sheet())
-    extra_framework_prompt_btn_system.setFixedSize(80, 30)
-    extra_framework_prompt_btn_system.clicked.connect(lambda : on_prompt_item_clicked(self, 8, 1))
-    extra_framework_prompt_conf_layout.addWidget(extra_framework_prompt_btn_system)
-    ### 脉络生成提示词-配置-布局-用户提示词
-    extra_framework_prompt_btn_user = QPushButton("用户提示词")
-    extra_framework_prompt_btn_user.setStyleSheet(button_style_sheet())
-    extra_framework_prompt_btn_user.setFixedSize(80, 30)
-    extra_framework_prompt_btn_user.clicked.connect(lambda : on_prompt_item_clicked(self, 8, 2))
-    extra_framework_prompt_conf_layout.addWidget(extra_framework_prompt_btn_user)
-
-    # 分割线
-    frame10 = QFrame()
-    frame10.setFrameShape(QFrame.Shape.HLine)
-    frame10.setFrameShadow(QFrame.Shadow.Sunken)
-    center_right_layout.addWidget(frame10)
-    
-    # 结果润色提示词-配置
-    ## 结果润色提示词-配置-布局
-    polish_prompt_conf_layout = QHBoxLayout()
-    polish_prompt_conf_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_layout.addLayout(polish_prompt_conf_layout)
-    ## 结果润色提示词-配置-布局-标题
-    polish_prompt_conf_title = QLabel("5.结果润色提示词/模型配置")
-    polish_prompt_conf_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    polish_prompt_conf_title.setStyleSheet(label_style_sheet())
-    polish_prompt_conf_layout.addWidget(polish_prompt_conf_title)
-    ### 结果润色提示词-配置-布局-模型选择
-    polish_prompt_conf_model = QComboBox()
-    for model in all_model:
-        polish_prompt_conf_model.addItem(model['name'], model['id'])
-    polish_prompt_conf_model.setFixedSize(200, 30)
-    polish_prompt_conf_model.setStyleSheet(line_edit_style_sheet())
-    if self.project_info['polish_model_id']:
-        tool4_col1_row2_model_index = polish_prompt_conf_model.findData(self.project_info['polish_model_id'])
-        polish_prompt_conf_model.setCurrentIndex(tool4_col1_row2_model_index)
-    else:
-        polish_prompt_conf_model.setCurrentIndex(-1)
-        polish_prompt_conf_model.setPlaceholderText("请选择...")
-    polish_prompt_conf_model.textActivated.connect(lambda text : update_project_polish_id(self, polish_prompt_conf_model, text))
-    polish_prompt_conf_layout.addWidget(polish_prompt_conf_model)
-    ### 结果润色提示词-配置-布局-系统提示词
-    polish_prompt_btn_system = QPushButton("系统提示词")
-    polish_prompt_btn_system.setStyleSheet(button_style_sheet())
-    polish_prompt_btn_system.setFixedSize(80, 30)
-    polish_prompt_btn_system.clicked.connect(lambda : on_prompt_item_clicked(self, 5, 1))
-    polish_prompt_conf_layout.addWidget(polish_prompt_btn_system)
-    ### 结果润色提示词-配置-布局-用户提示词
-    polish_prompt_btn_user = QPushButton("用户提示词")
-    polish_prompt_btn_user.setStyleSheet(button_style_sheet())
-    polish_prompt_btn_user.setFixedSize(80, 30)
-    polish_prompt_btn_user.clicked.connect(lambda : on_prompt_item_clicked(self, 5, 2))
-    polish_prompt_conf_layout.addWidget(polish_prompt_btn_user)
-
-    # 分割线
-    frame13 = QFrame()
-    frame13.setFrameShape(QFrame.Shape.HLine)
-    frame13.setFrameShadow(QFrame.Shadow.Sunken)
-    center_right_layout.addWidget(frame13)
-
-    # 关系分析提示词-配置
-    ## 关系分析提示词-配置-布局
-    relation_prompt_conf_layout = QHBoxLayout()
-    relation_prompt_conf_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_layout.addLayout(relation_prompt_conf_layout)
-    ## 关系分析提示词-配置-布局-标题
-    relation_prompt_conf_title = QLabel("6.关系分析提示词/模型配置")
-    relation_prompt_conf_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    relation_prompt_conf_title.setStyleSheet(label_style_sheet())
-    relation_prompt_conf_layout.addWidget(relation_prompt_conf_title)
-    ### 关系分析提示词-配置-布局-模型选择
-    relation_prompt_btn_model = QComboBox()
-    for model in all_model:
-        relation_prompt_btn_model.addItem(model['name'], model['id'])
-    relation_prompt_btn_model.setFixedSize(200, 30)
-    relation_prompt_btn_model.setStyleSheet(line_edit_style_sheet())
-    if self.project_info['relation_model_id']:
-        tool2_model_index = relation_prompt_btn_model.findData(self.project_info['relation_model_id'])
-        relation_prompt_btn_model.setCurrentIndex(tool2_model_index)
-    else:
-        relation_prompt_btn_model.setCurrentIndex(-1)
-        relation_prompt_btn_model.setPlaceholderText("请选择...")
-    relation_prompt_btn_model.textActivated.connect(lambda text : update_project_relation_id(self, relation_prompt_btn_model, text))
-    relation_prompt_conf_layout.addWidget(relation_prompt_btn_model)
-    ### 关系分析提示词-配置-布局-系统提示词
-    tool2_system = QPushButton("系统提示词")
-    tool2_system.setStyleSheet(button_style_sheet())
-    tool2_system.setFixedSize(80, 30)
-    tool2_system.clicked.connect(lambda : on_prompt_item_clicked(self, 2, 1))
-    relation_prompt_conf_layout.addWidget(tool2_system)
-    ### 关系分析提示词-配置-布局-用户提示词
-    tool2_user = QPushButton("用户提示词")
-    tool2_user.setStyleSheet(button_style_sheet())
-    tool2_user.setFixedSize(80, 30)
-    tool2_user.clicked.connect(lambda : on_prompt_item_clicked(self, 2, 2))
-    relation_prompt_conf_layout.addWidget(tool2_user)
-
-    # 分割线
-    frame14 = QFrame()
-    frame14.setFrameShape(QFrame.Shape.HLine)
-    frame14.setFrameShadow(QFrame.Shadow.Sunken)
-    center_right_layout.addWidget(frame14)
-
-    """底部区域"""
-    start_stop_layout = QHBoxLayout()
-    start_stop_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    center_right_layout.addLayout(start_stop_layout)
-
-    """男主角团队"""
-    man_layout = QVBoxLayout()
-    man_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    start_stop_layout.addLayout(man_layout)
-    # 男主角团队-标题
-    man_title = QLabel("男主角团队")
-    man_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    man_title.setStyleSheet(label_style_sheet())
-    man_layout.addWidget(man_title)
-    # 男主角团队-输入框
-    man_edit = QLineEdit()
-    man_edit.setText(self.project_info['male_lead'])
-    man_edit.setFixedSize(220, 40)
-    man_edit.setStyleSheet(line_edit_style_sheet())
-    man_edit.setAlignment(Qt.AlignmentFlag.AlignLeft)
-    man_edit.textChanged.connect(lambda : update_project_male_lead(self, man_edit))
-    man_layout.addWidget(man_edit)
-
-    """女主角团队"""
-    women_layout = QVBoxLayout()
-    women_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    start_stop_layout.addLayout(women_layout)
-    # 女主角团队-标题
-    women_title = QLabel("女主角团队")
-    women_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    women_title.setStyleSheet(label_style_sheet())
-    women_layout.addWidget(women_title)
-    # 女主角团队-输入框
-    women_edit = QLineEdit()
-    women_edit.setText(self.project_info['heroine'])
-    women_edit.setFixedSize(220, 40)
-    women_edit.setStyleSheet(line_edit_style_sheet())
-    women_edit.setAlignment(Qt.AlignmentFlag.AlignLeft)
-    women_edit.textChanged.connect(lambda : update_project_heroine(self, women_edit))
-    women_layout.addWidget(women_edit)
-
-    # 弹开
-    start_stop_layout.addStretch()
     # 按钮
+    btn_layout = QVBoxLayout()
+    btn_layout.setAlignment(Qt.AlignmentFlag.AlignBottom)
+    conf2_layout.addLayout(btn_layout)
+
+    # 提示词预览
+    self.project_prompt_btn = QPushButton()
+    self.project_prompt_btn.setFixedSize(80, 40)
+    self.project_prompt_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
+    self.project_prompt_btn.setText("提示词预览")
+    btn_layout.addWidget(self.project_prompt_btn)
+
+    # 配置按钮
+    self.project_conf_btn = QPushButton()
+    self.project_conf_btn.setFixedSize(80, 40)
+    self.project_conf_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
+    self.project_conf_btn.setText("配  置")
+    btn_layout.addWidget(self.project_conf_btn)
+
+    # 开始/停止/导出按钮
     self.start_stop_btn = QPushButton()
     self.start_stop_btn.setFixedSize(80, 80)
     self.start_stop_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
-    self.start_stop_btn.clicked.connect(lambda : start_stop_clicked(self,
-                                                                    role_prompt_conf_model,
-                                                                    relation_prompt_btn_model,
-                                                                    process_prompt_conf_model,
-                                                                    original_scene_prompt_conf_model,
-                                                                    original_framework_prompt_conf_model,
-                                                                    extra_scene_prompt_conf_model,
-                                                                    extra_framework_prompt_conf_model,
-                                                                    polish_prompt_conf_model,
-                                                                    chapter_before_num,
-                                                                    chapter_after_num,
-                                                                    extra_insert_num,
-                                                                    man_edit,
-                                                                    women_edit))
-    start_stop_layout.addWidget(self.start_stop_btn)
+    self.start_stop_btn.clicked.connect(lambda : start_stop_clicked(self))
+    btn_layout.addWidget(self.start_stop_btn)
     """开始按钮控制"""
     if 1 == project_status:
         self.start_stop_btn.setText("开始")
@@ -1021,35 +555,9 @@ def polist_page(self, project_id):
 
     """可选框初始化"""
     disable_enable_prompt_model_conf(self.project_info['id'],
-                                     self.prompt_combo,
-                                     role_prompt_conf_model,
-                                     relation_prompt_btn_model,
-                                     process_prompt_conf_model,
-                                     original_scene_prompt_conf_model,
-                                     original_framework_prompt_conf_model,
-                                     extra_scene_prompt_conf_model,
-                                     extra_framework_prompt_conf_model,
-                                     polish_prompt_conf_model,
-                                     chapter_before_num,
-                                     chapter_after_num,
-                                     extra_insert_num,
-                                     man_edit,
-                                     women_edit)
+                                     self.prompt_combo)
 
-def start_stop_clicked(self,
-                       role_prompt_conf_model,
-                       relation_prompt_btn_model,
-                       process_prompt_conf_model,
-                       original_scene_prompt_conf_model,
-                       original_framework_prompt_conf_model,
-                       extra_scene_prompt_conf_model,
-                       extra_framework_prompt_conf_model,
-                       polish_prompt_conf_model,
-                       chapter_before_num,
-                       chapter_after_num,
-                       extra_insert_num,
-                       man_edit,
-                       women_edit):
+def start_stop_clicked(self):
     # 获取状态
     old_project_status = APP_STATE.get(self.project_info['id'])
     if 1 == old_project_status:
@@ -1111,70 +619,17 @@ def start_stop_clicked(self,
 
     # 更新按钮状态
     disable_enable_prompt_model_conf(self.project_info['id'],
-                                     self.prompt_combo,
-                                     role_prompt_conf_model,
-                                     relation_prompt_btn_model,
-                                     process_prompt_conf_model,
-                                     original_scene_prompt_conf_model,
-                                     original_framework_prompt_conf_model,
-                                     extra_scene_prompt_conf_model,
-                                     extra_framework_prompt_conf_model,
-                                     polish_prompt_conf_model,
-                                     chapter_before_num,
-                                     chapter_after_num,
-                                     extra_insert_num,
-                                     man_edit,
-                                     women_edit)
+                                     self.prompt_combo)
     return True
 
 
-
 def disable_enable_prompt_model_conf(project_id,
-                                     prompt_combo,
-                                     role_prompt_conf_model,
-                                     relation_prompt_btn_model,
-                                     process_prompt_conf_model,
-                                     original_scene_prompt_conf_model,
-                                     original_framework_prompt_conf_model,
-                                     extra_scene_prompt_conf_model,
-                                     extra_framework_prompt_conf_model,
-                                     polish_prompt_conf_model,
-                                     chapter_before_num,
-                                     chapter_after_num,
-                                     extra_insert_num,
-                                     man_edit,
-                                     women_edit):
+                                     prompt_combo):
     # 获取状态
     project_status = APP_STATE.get(project_id)
     if 1 == project_status:
         # 可选
         prompt_combo.setEnabled(True)
-        role_prompt_conf_model.setEnabled(True)
-        relation_prompt_btn_model.setEnabled(True)
-        process_prompt_conf_model.setEnabled(True)
-        original_scene_prompt_conf_model.setEnabled(True)
-        original_framework_prompt_conf_model.setEnabled(True)
-        extra_scene_prompt_conf_model.setEnabled(True)
-        extra_framework_prompt_conf_model.setEnabled(True)
-        polish_prompt_conf_model.setEnabled(True)
-        chapter_before_num.setEnabled(True)
-        chapter_after_num.setEnabled(True)
-        extra_insert_num.setEnabled(True)
-        man_edit.setEnabled(True)
-        women_edit.setEnabled(True)
     else:
         # 不可选
         prompt_combo.setEnabled(False)
-        role_prompt_conf_model.setEnabled(False)
-        relation_prompt_btn_model.setEnabled(False)
-        process_prompt_conf_model.setEnabled(False)
-        original_scene_prompt_conf_model.setEnabled(False)
-        original_framework_prompt_conf_model.setEnabled(False)
-        extra_scene_prompt_conf_model.setEnabled(False)
-        extra_framework_prompt_conf_model.setEnabled(False)
-        polish_prompt_conf_model.setEnabled(False)
-        chapter_before_num.setEnabled(False)
-        chapter_after_num.setEnabled(False)
-        extra_insert_num.setEnabled(False)
-        man_edit.setEnabled(False)
-        women_edit.setEnabled(False)
