@@ -63,7 +63,8 @@ def text_json_formatted(content: str):
         formatted_json = json.dumps(json_obj, indent=4, ensure_ascii=False)
 
         return formatted_json
-    except:
+    except Exception as e:
+        print(f"Json转换失败：{e}")
         return content
 
 
@@ -81,7 +82,7 @@ def stream_btn_clicked(self):
     self.text_content.moveCursor(QTextCursor.MoveOperation.End)
     self.is_stream_btn = True
 
-def update_project_prompt_id(project_page: ProjectPageBO, text):
+def update_project_prompt_id(project_page: ProjectPageBO):
     """更新索引"""
     prompt_id = project_page.prompt_combo_box.currentData()
     if prompt_id:
@@ -99,7 +100,7 @@ def update_project_heroine(self, heroine):
     if heroine_str:
         edit_project_heroine(heroine_str, self.project_info['id'])
 
-def update_project_role_id(self, combo, text):
+def update_project_role_id(self, combo):
     """更新索引"""
     role_model_id = combo.currentData()
     if role_model_id:
@@ -126,43 +127,43 @@ def update_extra_start_num(self, extra_start_num):
         num = int(extra_start_num.text())
     edit_extra_start_num(num, self.project_info['id'])
 
-def update_project_relation_id(self, combo, text):
+def update_project_relation_id(self, combo):
     """更新索引"""
     relation_model_id = combo.currentData()
     if relation_model_id:
         edit_project_relation_model_id(relation_model_id, self.project_info['id'])
 
-def update_project_process_id(self, combo, text):
+def update_project_process_id(self, combo):
     """更新索引"""
     process_id = combo.currentData()
     if process_id:
         edit_project_process_model_id(process_id, self.project_info['id'])
 
-def update_project_scene_id(self, combo, text):
+def update_project_scene_id(self, combo):
     """更新索引"""
     scene_model_id = combo.currentData()
     if scene_model_id:
         edit_project_scene_model_id(scene_model_id, self.project_info['id'])
 
-def update_project_extra_scene_id(self, combo, text):
+def update_project_extra_scene_id(self, combo):
     """更新索引"""
     extra_scene_id = combo.currentData()
     if extra_scene_id:
         edit_project_extra_scene_model_id(extra_scene_id, self.project_info['id'])
 
-def update_project_framework_id(self, combo, text):
+def update_project_framework_id(self, combo):
     """更新索引"""
     framework_model_id = combo.currentData()
     if framework_model_id:
         edit_project_framework_model_id(framework_model_id, self.project_info['id'])
 
-def update_project_extra_framework_id(self, combo, text):
+def update_project_extra_framework_id(self, combo):
     """更新索引"""
     extra_framework_id = combo.currentData()
     if extra_framework_id:
         edit_project_extra_framework_model_id(extra_framework_id, self.project_info['id'])
 
-def update_project_polish_id(self, combo, text):
+def update_project_polish_id(self, combo):
     """更新索引"""
     polish_model_id = combo.currentData()
     if polish_model_id:
@@ -480,7 +481,7 @@ def polist_page(self, project_id):
     else:
         prompt_combo.setCurrentIndex(-1)
         prompt_combo.setPlaceholderText("请选择...")
-    prompt_combo.textActivated.connect(lambda text : update_project_prompt_id(project_page, text))
+    prompt_combo.textActivated.connect(lambda text : update_project_prompt_id(project_page))
     prompt_low_layout.addWidget(prompt_combo)
     project_page.prompt_combo_box = prompt_combo
 
