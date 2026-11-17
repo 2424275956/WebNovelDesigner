@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushBu
 
 from resources.style.StyleSheet import button_style_sheet
 from sqlite.ProjectDB import query_all_project
-from utils.ClearLayoutRecursive import clear_layout
+from utils.ClearLayoutRecursive import remove_all_from_layout, clear_layout
 from utils.paths import resource_path
 from windows.project import ClickableFrame
 from windows.project import ImportNovel
@@ -37,8 +37,12 @@ def project_open_windows(self):
 def review_page(self):
     # 存在数据则销毁
     if self.project_win_layout:
-        clear_layout(self.project_win_layout)
+        if self.super_project_page:
+            remove_all_from_layout(self.project_win_layout)
+        else:
+            clear_layout(self.project_win_layout)
 
+    self.super_project_page = False
     """顶部标题栏"""
     header_layout = QHBoxLayout()
     """我的项目文案"""

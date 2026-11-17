@@ -22,7 +22,7 @@ from sqlite.ProjectDB import edit_project_prompt_id, edit_project_role_model_id,
     edit_project_male_lead, edit_project_heroine
 from sqlite.PromptDB import query_prompt_template, query_all_prompt
 from utils import paths, LogOut
-from utils.ClearLayoutRecursive import remove_all_from_layout
+from utils.ClearLayoutRecursive import clear_layout
 from utils.StatusDot import StatusDot
 from windows.project import NovelChapterList
 from windows.project import ProjectStartPolish
@@ -201,16 +201,17 @@ def polist_page(self, project_id):
     项目润色页面
     """
 
+    self.super_project_page = True
     # 存在数据则销毁
     if self.project_win_layout:
-        remove_all_from_layout(self.project_win_layout)
+        clear_layout(self.project_win_layout)
 
     # 获取页面对象
     project_page: ProjectPageBO = get_project_page(project_id)
     if not project_page.is_data_none:
         """存在页面"""
         self.project_win_layout.addLayout(project_page.header_layout)
-        self.project_win_layout.addWidget(project_page.fream)
+        self.project_win_layout.addWidget(project_page.frame)
         self.project_win_layout.addLayout(project_page.center_layout)
         return
 

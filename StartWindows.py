@@ -74,6 +74,9 @@ class MainWindows(QMainWindow):
         """宽度1080，高度800"""
         self.setFixedSize(1600, 960)
 
+        """上次是项目页面"""
+        self.super_project_page = False
+
         """全局线程池"""
         self.executor = get_executor()
 
