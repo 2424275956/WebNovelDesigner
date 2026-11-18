@@ -73,9 +73,11 @@ def polish(transmit: Transmit):
             if not transmit.isChapterPolishFail():
                 # 执行数据
                 start_time = time.perf_counter()
-                transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理{GLOBAL_POINT_NAME.get(transmit.chapter_model.point)}节点")
+                # 当前节点
+                this_point = GLOBAL_POINT_NAME.get(transmit.chapter_model.point)
+                transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理{this_point}节点")
                 GLOBAL_POLISH_FUNC.get(transmit.chapter_model.point)(transmit)
-                transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成{GLOBAL_POINT_NAME.get(transmit.chapter_model.point)}节点，耗时：{time.perf_counter() - start_time:.6f}秒")
+                transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成{this_point}节点，耗时：{time.perf_counter() - start_time:.6f}秒")
                 transmit.reflushPolishPage(transmit.chapter_is_stop)
             else:
                 transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理失败")
