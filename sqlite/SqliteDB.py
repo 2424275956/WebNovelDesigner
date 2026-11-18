@@ -129,50 +129,6 @@ class SqliteDB:
                     CREATE INDEX IF NOT EXISTS idx_prompt_id ON prompt_rules(prompt_id);
                 """)
 
-        # 角色模型
-        if not db_exists or cls._is_database_empty("role_model", _conn):
-            with closing(_conn.cursor()) as cursor:
-                cursor.executescript("""
-                    CREATE TABLE IF NOT EXISTS role_model (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,           -- 角色模型ID
-                        project_id INTEGER NOT NULL,                    -- 项目ID
-                        role_name TEXT NOT NULL,                        -- 角色名称
-                        protagonist_family INTEGER NOT NULL DEFAULT 2,  -- 是否主角女性亲友(1-是 2-否)
-                        role_json TEXT DEFAULT NULL                     -- 角色信息
-                    );
-                    CREATE INDEX IF NOT EXISTS idx_project_id ON role_model(project_id);
-                    CREATE INDEX IF NOT EXISTS idx_role_name ON role_model(role_name);
-                """)
-
-        # 角色标签
-        if not db_exists or cls._is_database_empty("role_target", _conn):
-            with closing(_conn.cursor()) as cursor:
-                cursor.executescript("""
-                    CREATE TABLE IF NOT EXISTS role_target (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        role_id INTEGER NOT NULL,
-                        target TEXT NOT NULL
-                    );
-                    CREATE INDEX IF NOT EXISTS idx_role_target_role_id ON role_target(role_id);
-                    CREATE INDEX IF NOT EXISTS idx_role_target_target ON role_target(target);
-                """)
-
-        # 角色关联
-        if not db_exists or cls._is_database_empty("role_relation", _conn):
-            with closing(_conn.cursor()) as cursor:
-                cursor.executescript("""
-                    CREATE TABLE IF NOT EXISTS role_relation (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,           -- 角色关联ID
-                        project_id INTEGER NOT NULL,                    -- 项目ID
-                        role_a_id INTEGER NOT NULL,                        -- 角色A ID
-                        role_b_id INTEGER NOT NULL,                        -- 角色B ID
-                        relation TEXT DEFAULT NULL                      -- 角色关联关系
-                    );
-                    CREATE INDEX idx_role_relation_project_id ON role_relation(project_id);
-                    CREATE INDEX idx_role_relation_role_id ON role_relation(role_a_id, role_b_id);
-                """)
-
-
 
     @classmethod
     def _is_database_empty(cls, table, _conn):

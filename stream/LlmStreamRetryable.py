@@ -7,6 +7,8 @@ from pojo.bo.polish.PolishTransmit import Transmit
 from pojo.bo.stream.LlmStreamResult import LlmStreamResult
 from stream.LlmRejectTemplate import is_refusal
 from stream.LlmStreamValidator import StreamingValidator
+from utils.ChapterContextParseUtil import chapter_after_check, chapter_around_check, chapter_last_check, \
+    chapter_before_check
 from utils.ChineseValid import is_valid_chinese_text
 
 
@@ -147,14 +149,29 @@ class RetryableStreamChain:
                     res_str = self.get_this_text(validator)
                     # 判断文本长度是否满足
                     if len(res_str) < old_len:
-                        # 是否需要拼接提示词
-                        self.on_retry(f"第{attempt}/{self.transmit.max_retries}词输出，阈值未达标，输出内容长度为：{len(res_str)}")
+                        # 是否需要拼接提示次
+                        self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，阈值未达标，输出内容长度为：{len(res_str)}")
                         attempt += 1
                         continue
                     # 对结果进行处理
                     if len(res_str) > 0:
-                        pattern = re.compile(r'^\[S\d+\]\s*', re.MULTILINE)
+                        pattern = re.compile(r'^(?:\[S\d+\]|<S\d+>|"S\d+"|\'S\d+\')\s*', re.MULTILINE)
                         res_str = pattern.sub('', res_str)
+                    # 判断是否丢失尾部内容与包含前文
+                    if not chapter_last_check(res_str, self.transmit.chapter_model.old_content):
+                        self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，输出结果丢失原文内容")
+                        attempt += 1
+                        continue
+                    # 判断结果内容是否越界到前述内容
+                    if chapter_before_check(res_str, self.transmit.chapter_model.before_content):
+                        self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，输出结果越界到前述内容")
+                        attempt += 1
+                        continue
+                    # 是否越界到后续内容
+                    if chapter_after_check(res_str, self.transmit.chapter_model.after_content):
+                        self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，输出结果越界到后续内容")
+                        attempt += 1
+                        continue
                     # 正常完成（没有 break）
                     result = LlmStreamResult(context=res_str, repetition_num=repetition_num)
                     result.is_repetition(self.transmit.repetition_check_num)
@@ -163,7 +180,7 @@ class RetryableStreamChain:
             except Exception as e:
                 last_error = str(e)
                 if self.on_retry:
-                    self.on_retry(f"第{attempt}/{self.transmit.max_retries}词输出，异常：{e}")
+                    self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，异常：{e}")
                 attempt += 1
                 continue
             finally:

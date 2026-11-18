@@ -9,16 +9,13 @@ from config.GlobalMap import APP_CHAPTER_SORT_QUEUE
 from config.GlobalOverGraphContext import get_project_over_graph
 from pojo.bo.polish.PolishTransmit import Transmit
 from pojo.bo.process.ProcessPromptResult import ProcessPromptResult
-from pojo.bo.relation import RelationPromptResult
 from pojo.bo.scene.ScenePromptResult import ScenePromptResult
 from pojo.bo.stream.LlmStreamResult import LlmStreamResult
 from pojo.table.Chapter import ChapterPoint, ChapterStatus, ChapterType
-from sqlite.ChapterDB import update_chapter_role, update_chapter_status, update_chapter_relation, \
-    update_chapter_process, update_chapter_scene, update_chapter_polish, \
+from sqlite.ChapterDB import update_chapter_role, update_chapter_status, update_chapter_process, update_chapter_scene, \
+    update_chapter_polish, \
     update_chapter_repetition, \
     update_chapter_scene_not_polish, query_chapter_by_id, insert_extra_chapter
-from sqlite.RoleRelationDB import \
-    query_family_role, query_family_relation_name_a, query_family_relation_name_b
 from stream.LlmStreamRetryable import RetryableStreamChain
 from stream.LlmStreamValidator import StreamingValidator
 from tools.RoleReActTools import query_role_by_name, query_role_by_vector_name, query_role_by_link_name, \
@@ -656,39 +653,10 @@ def original_framework_chapter_polish(transmit, for_num=1):
             original_framework_chapter_polish(transmit, for_num + 1)
             return
 
-def get_family_json(transmit: Transmit):
-    relation_data = RelationPromptResult.RelationPromptResult(角色关系=[], 角色数组=[])
-    # 获取主角女性亲友信息
-    family_list = query_family_role(transmit.project_id)
-    if family_list:
-        ## 循环处理
-        role_ids = []
-        for family in family_list:
-            role_ids.append(family['id'])
-            relation_data.角色数组.append(RelationPromptResult.CharacterResult.model_validate_json(family['role_json']))
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外场景分析：获取到男主角{len(relation_data.角色数组)}位亲友信息")
-        ## 关系补充
-        if role_ids and len(role_ids) > 0:
-            names_a = query_family_relation_name_a(transmit.project_id, role_ids)
-            if names_a:
-                for item in names_a:
-                    relation_data.角色关系.append(
-                        RelationPromptResult.RelationResult.model_validate_json(item['relation']))
-            names_b = query_family_relation_name_b(transmit.project_id, role_ids)
-            if names_b:
-                for item in names_b:
-                    relation_data.角色关系.append(
-                        RelationPromptResult.RelationResult.model_validate_json(item['relation']))
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外场景分析：获取到男主角亲友{len(relation_data.角色关系)}条关系信息")
-    return relation_data.model_dump_json()
-
 def extra_scene_chapter_plish(transmit: Transmit, for_num=1):
     try:
         """番外章节-场景分析"""
-        relation_json = get_family_json(transmit)
-        # 更新relation
-        update_chapter_relation(relation_json, transmit.chapter_model.id)
-        transmit.chapter_model.relation_content = relation_json
+        transmit.chapter_model.relation_content = "{}"
         extra_scene_chain = (
             RunnableLambda(get_extra_scene_prompt_template) |
             transmit.extra_scene_llm.bind(
