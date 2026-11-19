@@ -50,7 +50,7 @@ def parse_role_item(item: NodeView) -> str:
     """将数据对象转换为Json数据"""
 
     res_dict = {'名称': item.props.get("name"), '代称': json.loads(item.props.get("pronoun")),
-                '性别': item.props.get("sex"), '身份': json.loads(item.props.get("identity")),
+                '性别': item.props.get("sex"),
                 '种族': item.props.get("race"), '身高': item.props.get("height"), '身材': item.props.get("figure"),
                 '肤色': item.props.get("skin_tone"), '主角女性亲友': item.props.get("female_relatives"),
                 '面对敌人性格': json.loads(item.props.get("enemy_personality")),
@@ -69,7 +69,7 @@ def parse_role_dict_item(item) -> str:
     """将数据对象转换为Json数据"""
 
     res_dict = {'名称': item.get("name"), '代称': json.loads(item.get("pronoun")),
-                '性别': item.get("sex"), '身份': json.loads(item.get("identity")),
+                '性别': item.get("sex"),
                 '种族': item.get("race"), '身高': item.get("height"), '身材': item.get("figure"),
                 '肤色': item.get("skin_tone"), '主角女性亲友': item.get("female_relatives"),
                 '面对敌人性格': json.loads(item.get("enemy_personality")),
@@ -248,7 +248,7 @@ def upsert_role_archives(name: str, old_name: str, json_result: str, runtime: To
             json_vector = query_text_vector(runtime.context.embedding, json_result)
 
             props = {'name': name, 'real_name': name, 'pronoun': json.dumps(result.代称, ensure_ascii=False), 'sex': result.性别,
-                    'identity': json.dumps(result.身份, ensure_ascii=False), 'race': result.种族, 'height': result.身高, 'figure': result.身材,
+                    'race': result.种族, 'height': result.身高, 'figure': result.身材,
                     'skin_tone': result.肤色, 'female_relatives': result.主角女性亲友,
                     'enemy_personality': json.dumps(result.面对敌人性格, ensure_ascii=False),
                     'stranger_personality': json.dumps(result.面对陌生人性格, ensure_ascii=False),

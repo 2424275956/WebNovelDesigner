@@ -13,7 +13,6 @@ class CharacterResult(BaseModel):
     名称: str = Field(description="角色标准名称")
     代称: Optional[CommonStrList] = Field(default=[], description="角色日常代称")
     性别: str | None = Field(description="角色性别")
-    身份: Optional[CommonStrList] = Field(default=[], description="角色身份")
     种族: str | None = Field(default=None, description="角色种族")
     身高: str | None = Field(default=None, description="角色身高")
     身材: str | None = Field(default=None, description="角色身材")
