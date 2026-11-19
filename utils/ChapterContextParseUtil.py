@@ -1,3 +1,5 @@
+from stream.LlmStreamValidator import PUNCT_RE, StreamingValidator
+
 
 def parse_context(context: str) -> str:
     """分割内容"""
@@ -43,31 +45,44 @@ def content_to_line_filter_short(content):
     res_lines = []
     for line in lines:
         if len(line) > 9:
-            res_lines.append(line.strip())
+            line = line.strip()
+            line = PUNCT_RE.sub('', line)
+            res_lines.append(line)
     return res_lines
 
 
-def chapter_last_check(new_content, old_content) -> bool:
+def chapter_last_check(new_content, old_content, transmit) -> bool:
     """章节尾部内容校验"""
 
     # 判断是否为空
     if new_content is None or old_content is None:
-        return False
+        return True
     if len(new_content) < 1 or len(old_content) < 1:
-        return False
+        return True
 
+    # 校验对象
+    validator = StreamingValidator(
+        window_size=transmit.repetition_windows_size,
+        similarity_threshold=transmit.repetition_windows_threshold,
+        onomatopoeia_threshold=transmit.onomatopoeia_threshold
+    )
+
+    # 切割处理
     new_lines = content_to_line_filter_short(new_content)
+    for line in new_lines:
+        validator.lines.append(line)
     old_lines = content_to_line_filter_short(old_content)
     last_lines = old_lines[-3:]
     # 是否存在
     is_exist = False
-    for line in new_lines:
-        if line in last_lines:
+    for line in last_lines:
+        repeat_streak, result = validator.feed(line+"\n")
+        if repeat_streak > 0:
             is_exist = True
             break
     return is_exist
 
-def chapter_before_check(new_content, before_content) -> bool:
+def chapter_before_check(new_content, before_content, transmit) -> bool:
     """章节尾部内容是否越界到前述内容"""
 
     if new_content is None or before_content is None:
@@ -75,18 +90,28 @@ def chapter_before_check(new_content, before_content) -> bool:
     if len(new_content) < 1 or len(before_content) < 1:
         return False
 
+    # 校验对象
+    validator = StreamingValidator(
+        window_size=transmit.repetition_windows_size,
+        similarity_threshold=transmit.repetition_windows_threshold,
+        onomatopoeia_threshold=transmit.onomatopoeia_threshold
+    )
+
     new_lines = content_to_line_filter_short(new_content)
     new_last_lines = new_lines[-3:]
     before_lines = content_to_line_filter_short(before_content)
+    for line in before_lines:
+        validator.lines.append(line)
     # 是否存在
     is_exist = False
-    for line in before_lines:
-        if line in new_last_lines:
+    for line in new_last_lines:
+        repeat_streak, result = validator.feed(line+"\n")
+        if repeat_streak > 0:
             is_exist = True
             break
     return is_exist
 
-def chapter_after_check(new_content, after_content) -> bool:
+def chapter_after_check(new_content, after_content, transmit) -> bool:
     """章节内容是否越界到后续内容"""
 
     if new_content is None or after_content is None:
@@ -94,13 +119,23 @@ def chapter_after_check(new_content, after_content) -> bool:
     if len(new_content) < 1 or len(after_content) < 1:
         return False
 
+    # 校验对象
+    validator = StreamingValidator(
+        window_size=transmit.repetition_windows_size,
+        similarity_threshold=transmit.repetition_windows_threshold,
+        onomatopoeia_threshold=transmit.onomatopoeia_threshold
+    )
+
     new_lines = content_to_line_filter_short(new_content)
+    for line in new_lines:
+        validator.lines.append(line)
     after_lines = content_to_line_filter_short(after_content)
     after_last_lines = after_lines[:5]
     # 是否存在
     is_exist = False
-    for line in new_lines:
-        if line in after_last_lines:
+    for line in after_last_lines:
+        repeat_streak, result = validator.feed(line+"\n")
+        if repeat_streak > 0:
             is_exist = True
             break
     return is_exist

@@ -127,7 +127,6 @@ class StreamingValidator:
                 self.lines.append(line)
                 # 输出内容
                 self.total_valid_text += line + "\n"
-                print(line + "\n")
                 continue
 
             # 🔴 重复检测
@@ -137,11 +136,9 @@ class StreamingValidator:
                 self.total_valid_text += line + "\n"
                 # 重复次数+1
                 self.repeat_streak += 1
-                print("重复：  " + line + "\n")
                 continue
 
             # 🔴 循环模式检测
-            print(line + "\n")
             self.lines.append(line)
             self.total_valid_text += line + "\n"
 
