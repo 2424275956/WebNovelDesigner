@@ -22,6 +22,7 @@ from sqlite.ProjectDB import edit_project_prompt_id, edit_project_role_model_id,
     edit_project_male_lead, edit_project_heroine
 from sqlite.PromptDB import query_prompt_template, query_all_prompt
 from utils import paths, LogOut
+from utils.ChapterContextParseUtil import content_to_line_list
 from utils.ClearLayoutRecursive import clear_layout
 from utils.StatusDot import StatusDot
 from windows.project import NovelChapterList
@@ -180,7 +181,7 @@ def text_combo_box_connect(project_page, text: str):
         if "原文内容" == text:
             project_page.text_context.setPlainText("")
             if chapter_model.old_content:
-                for line in chapter_model.old_content.split('\\n'):
+                for line in content_to_line_list(chapter_model.old_content):
                     project_page.text_context.appendPlainText(f"        {line}")
         elif "关系分析" == text:
             project_page.text_context.setPlainText(text_json_formatted(chapter_model.relation_content))
@@ -191,7 +192,7 @@ def text_combo_box_connect(project_page, text: str):
         elif "结果内容" == text:
             project_page.text_context.setPlainText("")
             if chapter_model.new_content:
-                for line in chapter_model.new_content.splitlines():
+                for line in content_to_line_list(chapter_model.new_content):
                     project_page.text_context.appendPlainText(f"        {line}")
         QTimer.singleShot(0, lambda: project_page.text_context.verticalScrollBar().setValue(0))
 

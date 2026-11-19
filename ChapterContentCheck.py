@@ -15,7 +15,7 @@ bridge = PolishBridge()
 transmit.project_bridge = bridge
 
 while True:
-    chapter_list = SqliteDB.query_execute_batch("SELECT * FROM chapter WHERE status = 3 and project_id = ? and sort > ? ORDER BY sort LIMIT 1", (transmit.project_id, transmit.chapter_sort))
+    chapter_list = SqliteDB.query_execute_batch("SELECT * FROM chapter WHERE status = 2 and point = 310 and project_id = ? and sort > ? ORDER BY sort LIMIT 1", (transmit.project_id, transmit.chapter_sort))
     if chapter_list is None or len(chapter_list) <= 0:
         break
     transmit.chapter_model = Chapter.sqliteToChapter(chapter_list[0])
@@ -34,16 +34,16 @@ while True:
     # 判断是否丢失尾部内容与包含前文
     if not chapter_last_check(res_str, transmit.chapter_model.old_content, transmit):
         print(f"last_check：{transmit.chapter_model.id}")
-        SqliteDB.execute("UPDATE chapter SET status = 2, point = 310 WHERE id = ?", (transmit.chapter_model.id,))
+        # SqliteDB.execute("UPDATE chapter SET status = 2, point = 310 WHERE id = ?", (transmit.chapter_model.id,))
         continue
     # 判断结果内容是否越界到前述内容
     if chapter_before_check(res_str, transmit.chapter_model.before_content, transmit):
         print(f"before_check：{transmit.chapter_model.id}")
-        SqliteDB.execute("UPDATE chapter SET status = 2, point = 310 WHERE id = ?", (transmit.chapter_model.id,))
+        # SqliteDB.execute("UPDATE chapter SET status = 2, point = 310 WHERE id = ?", (transmit.chapter_model.id,))
         continue
     # 是否越界到后续内容
     if chapter_after_check(res_str, transmit.chapter_model.after_content, transmit):
         print(f"after_check：{transmit.chapter_model.id}")
-        SqliteDB.execute("UPDATE chapter SET status = 2, point = 310 WHERE id = ?", (transmit.chapter_model.id,))
+        # SqliteDB.execute("UPDATE chapter SET status = 2, point = 310 WHERE id = ?", (transmit.chapter_model.id,))
         continue
-    SqliteDB.execute("UPDATE chapter SET new_content = ?, new_len = ? WHERE id = ?", (res_str, len(res_str), transmit.chapter_model.id))
+    # SqliteDB.execute("UPDATE chapter SET new_content = ?, new_len = ? WHERE id = ?", (res_str, len(res_str), transmit.chapter_model.id))
