@@ -5,6 +5,7 @@ from typing import Callable, Optional
 from config.GlobalMap import APP_STATE
 from pojo.bo.polish.PolishTransmit import Transmit
 from pojo.bo.stream.LlmStreamResult import LlmStreamResult
+from pojo.table.Chapter import ChapterType
 from stream.LlmRejectTemplate import is_refusal
 from stream.LlmStreamValidator import StreamingValidator
 from utils.ChapterContextParseUtil import chapter_after_check, chapter_last_check, chapter_before_check
@@ -167,7 +168,7 @@ class RetryableStreamChain:
                         attempt += 1
                         continue
                     # 是否越界到后续内容
-                    if chapter_after_check(res_str, self.transmit.chapter_model.after_content, self.transmit):
+                    if ChapterType.EXTRA_GENERATE.value == self.transmit.chapter_model.type and chapter_after_check(res_str, self.transmit.chapter_model.after_content, self.transmit):
                         self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，输出结果越界到后续内容")
                         attempt += 1
                         continue
