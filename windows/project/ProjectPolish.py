@@ -215,6 +215,13 @@ def polist_page(self, project_id):
         self.project_win_layout.addLayout(project_page.header_layout)
         self.project_win_layout.addWidget(project_page.frame)
         self.project_win_layout.addLayout(project_page.center_layout)
+        project_page.frame.show()
+        project_page.frame1.show()
+        project_page.frame3.show()
+        project_page.frame4.show()
+        project_page.frame6.show()
+        project_page.chapter_title.show()
+        project_page.chapter_list.show()
         project_page.project_name.show()
         project_page.project_status_color.show()
         project_page.project_status_title.show()
@@ -223,6 +230,18 @@ def polist_page(self, project_id):
         project_page.fail_chapter_count.show()
         project_page.wait_chapter_count.show()
         project_page.expansion_chapter_count.show()
+        project_page.text_title.show()
+        project_page.stream_title.show()
+        project_page.text_combo_box.show()
+        project_page.text_context.show()
+        project_page.stream_context.show()
+        project_page.log_context.show()
+        project_page.log_title.show()
+        project_page.log_clear_btn.show()
+        project_page.prompt_title.show()
+        project_page.prompt_combo_box.show()
+        project_page.project_prompt_btn.show()
+        project_page.project_conf_btn.show()
         return
 
     # 项目处理
@@ -318,6 +337,7 @@ def polist_page(self, project_id):
     chapter_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     chapter_title.setStyleSheet(title_style_sheet())
     center_left_layout.addWidget(chapter_title)
+    project_page.chapter_title = chapter_title
 
     """章节列表"""
     chapter_list = QListWidget()
@@ -344,6 +364,7 @@ def polist_page(self, project_id):
     frame6.setFrameShape(QFrame.Shape.VLine)
     frame6.setFrameShadow(QFrame.Shadow.Sunken)
     center_layout.addWidget(frame6)
+    project_page.frame6 = frame6
 
     """右侧布局"""
     right_layout = QVBoxLayout()
@@ -370,6 +391,8 @@ def polist_page(self, project_id):
     text_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     text_title.setStyleSheet(label_style_sheet(font_size=20))
     text_title_layout.addWidget(text_title)
+    project_page.text_title = text_title
+
     # 文本选择框
     text_combo_box = QComboBox()
     text_combo_box.addItem("原文内容", 1)
@@ -382,11 +405,14 @@ def polist_page(self, project_id):
     text_combo_box.setCurrentIndex(-1)
     text_combo_box.setPlaceholderText("请选择...")
     text_title_layout.addWidget(text_combo_box)
+    project_page.text_combo_box = text_combo_box
+
     # Stream标题
     stream_title = QLabel("流式输出")
     stream_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     stream_title.setStyleSheet(label_style_sheet(font_size=20))
     right_row1_layout.addWidget(stream_title, 1)
+    project_page.stream_title = stream_title
 
     """文本框区域"""
     right_row2_layout = QHBoxLayout()
@@ -428,6 +454,7 @@ def polist_page(self, project_id):
     log_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     log_title.setStyleSheet(label_style_sheet(font_size=20))
     log_title_layout.addWidget(log_title)
+    project_page.log_title = log_title
 
     log_title_layout.addStretch()
 
@@ -435,6 +462,7 @@ def polist_page(self, project_id):
     log_clear_btn = QPushButton("清空日志")
     log_clear_btn.clicked.connect(lambda : project_page.log_context.clear())
     log_title_layout.addWidget(log_clear_btn)
+    project_page.log_clear_btn = log_clear_btn
 
     """日志框"""
     log_context = QPlainTextEdit()
@@ -465,6 +493,7 @@ def polist_page(self, project_id):
     frame1.setFrameShadow(QFrame.Shadow.Sunken)
     frame1.setFixedHeight(290)
     low_layout.addWidget(frame1, 1)
+    project_page.frame1 = frame1
 
     # 配置区域
     conf_layout = QVBoxLayout()
@@ -479,6 +508,7 @@ def polist_page(self, project_id):
     prompt_title = QLabel("项目提示词模版：")
     prompt_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     prompt_low_layout.addWidget(prompt_title)
+    project_page.prompt_title = prompt_title
     """查询全部提示词模版"""
     all_prompt = query_all_prompt()
     """提示词选择列表"""
@@ -502,6 +532,7 @@ def polist_page(self, project_id):
     frame3.setFrameShape(QFrame.Shape.HLine)
     frame3.setFrameShadow(QFrame.Shadow.Sunken)
     conf_layout.addWidget(frame3)
+    project_page.frame3 = frame3
 
     # 配置第二行布局
     conf2_layout = QHBoxLayout()
@@ -558,6 +589,7 @@ def polist_page(self, project_id):
     frame4.setFrameShape(QFrame.Shape.VLine)
     frame4.setFrameShadow(QFrame.Shadow.Sunken)
     conf2_layout.addWidget(frame4)
+    project_page.frame4 = frame4
 
     # 按钮
     btn_layout = QVBoxLayout()
@@ -570,6 +602,7 @@ def polist_page(self, project_id):
     project_prompt_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
     project_prompt_btn.setText("提示词预览")
     btn_layout.addWidget(project_prompt_btn)
+    project_page.project_prompt_btn = project_prompt_btn
 
     # 配置按钮
     project_conf_btn = QPushButton()
@@ -577,6 +610,7 @@ def polist_page(self, project_id):
     project_conf_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
     project_conf_btn.setText("配  置")
     btn_layout.addWidget(project_conf_btn)
+    project_page.project_conf_btn = project_conf_btn
 
     # 开始/停止/导出按钮
     start_stop_btn = QPushButton()

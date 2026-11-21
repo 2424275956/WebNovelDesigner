@@ -158,7 +158,7 @@ class RetryableStreamChain:
                         pattern = re.compile(r'^(?:\[S\d+\]|<S\d+>|"S\d+"|\'S\d+\')\s*', re.MULTILINE)
                         res_str = pattern.sub('', res_str)
                     # 判断是否丢失尾部内容与包含前文
-                    if not chapter_last_check(res_str, self.transmit.chapter_model.old_content, self.transmit):
+                    if ChapterType.ORIGINAL_POLISH.value == self.transmit.chapter_model.type and not chapter_last_check(res_str, self.transmit.chapter_model.old_content, self.transmit):
                         self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，输出结果丢失原文内容")
                         attempt += 1
                         continue

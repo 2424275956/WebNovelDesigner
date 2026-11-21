@@ -107,6 +107,7 @@ def chapter_before_check(new_content, before_content, transmit) -> bool:
     for line in new_last_lines:
         repeat_streak, result = validator.feed(line+"\n")
         if repeat_streak > 0:
+            print(f"before检验失败：{line}")
             is_exist = True
             break
     return is_exist
@@ -136,6 +137,7 @@ def chapter_after_check(new_content, after_content, transmit) -> bool:
     for line in after_last_lines:
         repeat_streak, result = validator.feed(line+"\n")
         if repeat_streak > 0:
+            print(f"after检验失败：{line}")
             is_exist = True
             break
     return is_exist
