@@ -242,6 +242,7 @@ def polist_page(self, project_id):
         project_page.prompt_combo_box.show()
         project_page.project_prompt_btn.show()
         project_page.project_conf_btn.show()
+        project_page.start_stop_btn.show()
         return
 
     # 项目处理

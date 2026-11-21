@@ -74,3 +74,4 @@ def remove_all_from_layout(layout, project_id):
         project_page.prompt_combo_box.hide()
         project_page.project_prompt_btn.hide()
         project_page.project_conf_btn.hide()
+        project_page.start_stop_btn.hide()
