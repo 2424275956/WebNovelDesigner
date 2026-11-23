@@ -3,15 +3,18 @@ import queue
 import time
 import uuid
 from contextlib import contextmanager
+from itertools import combinations
+from xmlrpc.client import Fault
 
 from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
 from overgraph.overgraph import NodeView
 
 from config.GlobalGraphContext import AppContext
-from config.GlobalMap import APP_CHAPTER_SORT_QUEUE
+from config.GlobalMap import APP_CHAPTER_SORT_QUEUE, APP_CHAPTER_CONFIRM_USER_MAP
 from pojo.bo.relation.RelationPromptResult import CharacterResult, RelationResult
 from sqlite.ChapterDB import update_chapter_relation
+from utils.PeerRoleGroupUtil import get_group_result
 
 # 消费队列
 task_queue = queue.Queue()
@@ -89,24 +92,186 @@ def query_text_vector(model, text):
     return embeddings
 
 @tool
-def query_role_by_name(name: list[str], runtime: ToolRuntime[AppContext]) -> str:
-    """根据角色名称或分词片段查询角色的档案信息"""
-    print(f"query_role_by_name：{name}")
+def remove_peer_role_edges(name: str, runtime: ToolRuntime[AppContext]) -> str:
+    """移除同行角色档案信息"""
+    print(f"remove_peer_role_edges：{name}")
 
     with chapter_sort_lock(runtime.context.chapter_id, json.dumps(name, ensure_ascii=False)):
-        # 精确匹配
-        res_str = query_role_by_eq_name(name, runtime)
-        if res_str:
-            print(f"query_role_by_name End")
-            return res_str
+        runtime.context.overgraph.execute_gql("""
+            MATCH (a)-[r:PEER_ROLE]->(b)
+            WHERE a.name = $role_name or b.name = $role_name
+            DELETE r
+        """, params={"role_name": name})
 
-        # 向量查询
-        res_str = query_role_by_vector_name(name, runtime)
+        print(f"remove_peer_role_edges end")
+        return "操作成功"
+
+@tool
+def upsert_peer_role_edges(names: list[str], runtime: ToolRuntime[AppContext]) -> str:
+    """新增或更新团队信息"""
+    print(f"upsert_peer_role_edges：{names}")
+
+    with chapter_sort_lock(runtime.context.chapter_id, json.dumps(names, ensure_ascii=False)):
+        # 获取已有关联信息
+        result = runtime.context.overgraph.execute_gql("""
+            MATCH (a)-[r:PEER_ROLE]->(b)
+            WHERE a.name IN $role_names or b.name IN $role_names
+            RETURN id(a) AS a_id, id(b) AS b_id
+        """, params={"role_names": names})
+        rows = result.get('rows', [])
+        node_ids = set()
+        for row in rows:
+            node_ids.add(row['a_id'])
+            node_ids.add(row['b_id'])
+        # 判断是否存在团队
+        if len(node_ids) > 0:
+            """存在信息先清空"""
+            runtime.context.overgraph.execute_gql("""
+                MATCH (a)-[r:PEER_ROLE]->(b)
+                WHERE id(a) IN $role_ids or id(b) IN $role_ids
+                DELETE r
+            """, params={"role_ids": list(node_ids)})
+        # 查询角色
+        role_result = runtime.context.overgraph.execute_gql("""
+            MATCH (r:role_model)
+            WHERE r.name IN $role_names
+            RETURN id(r) AS role_id
+        """, params={"role_names": names})
+        role_rows = role_result.get('rows', [])
+        for row in role_rows:
+            node_ids.add(row['role_id'])
+
+        # 判断团队大于1人
+        if len(node_ids) > 1:
+            pairs = list(combinations(list(node_ids), 2))
+            for left, right in pairs:
+                runtime.context.overgraph.upsert_edge(left, right, "PEER_ROLE")
+
+    return "操作成功"
+
+
+@tool
+def query_role_by_name(names: list[list[str]], runtime: ToolRuntime[AppContext]) -> str:
+    """根据角色名称或分词片段查询角色的档案信息"""
+    print(f"query_role_by_name：{names}")
+
+    with chapter_sort_lock(runtime.context.chapter_id, json.dumps(names, ensure_ascii=False)):
+        res_all_list = []
+        # 循环处理
+        for name in names:
+            # 精确匹配
+            is_exits, res_list = query_role_by_eq_name(name, runtime)
+            if is_exits:
+                for res in res_list:
+                    res_all_list.append(res)
+                continue
+
+            # 向量查询
+            vector_exits, res = query_role_by_vector_name(name, runtime)
+            if not vector_exits:
+                """未查到信息"""
+                continue
+            if res:
+                res_all_list.append(res)
+
+        # 同行查询
+        peer_list, peer_dict = query_peer_role(runtime)
+        for item in peer_list:
+            res_all_list.append(item)
+
+        # 同区域查询
+        same_region_list, res_name_list = query_same_region_role(runtime)
+        for item in same_region_list:
+            res_all_list.append(item)
+
         print(f"query_role_by_name End")
-        return res_str
-   
+        res_dict = {
+            "角色数组": res_all_list,
+            "分组同行角色": peer_dict,
+            "区域其他角色": res_name_list
+        }
+        return json.dumps(res_dict, ensure_ascii=False)
 
-def query_role_by_eq_name(name: list[str], runtime: ToolRuntime[AppContext]) -> str:
+def query_same_region_role(runtime: ToolRuntime[AppContext]):
+    """查询同区域的人员档案"""
+
+    # 获取最新章节角色档案信息
+    confirm_user_list = APP_CHAPTER_CONFIRM_USER_MAP.get(runtime.context.chapter_id, [])
+    if len(confirm_user_list) > 0:
+        result = runtime.context.overgraph.execute_gql("""
+            MATCH (r:role_model)
+            WHERE id(r) IN $role_ids
+            RETURN r.name
+        """, params={"role_ids": confirm_user_list})
+        rows = result.get('rows', [])
+        if not rows:
+            return [], []
+        else:
+            query_vector = query_text_vector(runtime.context.embedding, f"与 {json.dumps(rows, ensure_ascii=False)} 在同一区域的其他角色档案")
+            # 向量查询
+            hits = runtime.context.overgraph.vector_search("dense", k=1, dense_query=query_vector.flatten().tolist(), label_filter={"labels": ["role_model"], "mode": "all"})
+
+            # 通过ID获取完整数据
+            if hits:
+                """存在相似数据"""
+                res_list = []
+                res_name_list = []
+                for hit in hits:
+                    if hit.node_id in confirm_user_list:
+                        continue
+                    # 获取node
+                    node = runtime.context.overgraph.get_node(hit.node_id)
+                    res_list.append(parse_role_item(node))
+                    res_name_list.append(node.props.get("name"))
+                    confirm_user_list.append(node.id)
+                return res_list, res_name_list
+        return [], []
+    else:
+        return [], []
+
+
+def query_peer_role(runtime: ToolRuntime[AppContext]):
+    """查询同行人员档案"""
+
+    # 获取最新章节角色档案信息
+    confirm_user_list = APP_CHAPTER_CONFIRM_USER_MAP.get(runtime.context.chapter_id, [])
+    if len(confirm_user_list) > 0:
+        # 查询同行信息
+        result = runtime.context.overgraph.execute_gql("""
+            MATCH (a)-[r:PEER_ROLE]->(b)
+            WHERE id(a) IN $role_ids or id(b) IN $role_ids
+            RETURN id(a) AS a_id, a, id(b) AS b_id, b
+        """, params={"role_ids": confirm_user_list})
+        rows = result.get('rows', [])
+        if not rows:
+            return [], {}
+        else:
+            res_str = []
+
+            edges = []
+            nodes = []
+            for row in rows:
+                node_a_id = row['a_id']
+                if node_a_id and node_a_id not in confirm_user_list:
+                    res_str.append(parse_role_dict_item(row['a']))
+                    confirm_user_list.append(node_a_id)
+
+                node_b_id = row['b_id']
+                if node_b_id and node_b_id not in confirm_user_list:
+                    res_str.append(parse_role_dict_item(row['b']))
+                    confirm_user_list.append(node_b_id)
+                edges.append((node_a_id, node_b_id))
+                nodes.append(node_a_id)
+                nodes.append(node_b_id)
+
+            groups = get_group_result(edges, nodes)
+            res_dict = {}
+            for i, group in enumerate(groups):
+                res_dict[f"同行队伍{i + 1}"] = group
+            return res_str, res_dict
+    return [], {}
+
+def query_role_by_eq_name(name: list[str], runtime: ToolRuntime[AppContext]):
     """精准查询匹配"""
     db = runtime.context.overgraph
     prop_filter = {
@@ -118,7 +283,7 @@ def query_role_by_eq_name(name: list[str], runtime: ToolRuntime[AppContext]) -> 
 
     # 是否查到数据
     if len(name_list) < 1:
-        return None
+        return False, None
 
     # 查询真实数据
     page2 = db.query_nodes({
@@ -130,15 +295,23 @@ def query_role_by_eq_name(name: list[str], runtime: ToolRuntime[AppContext]) -> 
         "limit": 10
     })
 
+    # 获取最新章节角色信息
+    confirm_user_list = APP_CHAPTER_CONFIRM_USER_MAP.get(runtime.context.chapter_id, [])
+
     # 循环处理
     res_list = []
     for item in page2.items:
+        if item.id in confirm_user_list:
+            continue
         res_list.append(parse_role_item(item))
+        confirm_user_list.append(item.id)
 
-    return json.dumps(res_list, ensure_ascii=False)
+    # 存储最新角色信息
+    APP_CHAPTER_CONFIRM_USER_MAP[runtime.context.chapter_id] = confirm_user_list
+    return True, res_list
 
 
-def query_role_by_vector_name(name: list[str], runtime: ToolRuntime[AppContext]) -> str:
+def query_role_by_vector_name(name: list[str], runtime: ToolRuntime[AppContext]):
     """根据角色名称与分词片段进行向量查询"""
     
     db = runtime.context.overgraph
@@ -157,11 +330,21 @@ def query_role_by_vector_name(name: list[str], runtime: ToolRuntime[AppContext])
         # 获取信息
         node = db.get_node(node_id)
 
+        # 获取最新章节角色信息
+        confirm_user_list = APP_CHAPTER_CONFIRM_USER_MAP.get(runtime.context.chapter_id, [])
+
+        res = None
+        if node.id not in confirm_user_list:
+            res = parse_role_item(node)
+            confirm_user_list.append(node.id)
+            # 存储最新角色信息
+            APP_CHAPTER_CONFIRM_USER_MAP[runtime.context.chapter_id] = confirm_user_list
+
         # 数据处理
-        return parse_role_item(node)
+        return True, res
     else:
         """没有相似数据"""
-        return "None"
+        return False, None
 
 @tool
 def query_role_by_link_name(query_name: str, link_name: list[str], runtime: ToolRuntime[AppContext]) -> str:

@@ -26,3 +26,6 @@ APP_PROJECT_STOP_CHAPTER_MAP = {}
 
 """全局章节顺序消费队列 key-章节ID value-name"""
 APP_CHAPTER_SORT_QUEUE = CASDict({})
+
+"""全局章节已确认角色信息数组 key-章节ID value-数组"""
+APP_CHAPTER_CONFIRM_USER_MAP = {}
