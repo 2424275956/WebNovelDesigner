@@ -128,13 +128,12 @@ ActionInput: `{"name_a":"宁长久","name_b":"宁小龄"}`
 
 **9. update_chapter_relation_archives**
 - **用途**：保存用于后续改写润色使用的角色信息
-- **入参JSON**：`{"chapter_id": 0, "relation_json": ""}`
+- **入参JSON**：`{"relation_json": ""}`
 - **字段说明**：
-  - chapter_id：必填, 当前章节的数据ID
   - relation_json：必填, 需要用到的数据格式
 - **调用格式**：
 Action: code_executor
-ActionInput: `{"chapter_id":1234,"relation_json":"{}"}`
+ActionInput: `{"relation_json":"{}"}`
 
 **10. remove_peer_role_edges**
 - **用途**：角色脱离队伍时进行更新同行信息
@@ -352,9 +351,6 @@ ActionInput: `{"names":["宁小龄", "宁长久"]}`
 4. **数据一致性**：更新档案时保持信息一致
 5. **特征过滤**：严格执行“个人特征”字段的限制规则，过滤一切非生理交互属性的内容。
 6. **Q12-Q18强制校验**：在输出或保存任何档案前，必须进行自我校验。对于符合性别要求的角色（女性/双性校验Q12-Q17，男性/双性/女性校验Q18），这些字段必须包含基于原文提取或基于身材肤色推理出的具体描述值，绝不允留空或填写“未知”。
-
-## 章节ID
-{chapter_id}
         """
         sys_prompt = sys_prompt.replace("{male_lead}", transmit.male_lead).replace("{heroine}", transmit.heroine).replace("{chapter_id}", str(transmit.chapter_model.id))
 
@@ -362,6 +358,7 @@ ActionInput: `{"names":["宁小龄", "宁长久"]}`
         # db_path = user_data_path(f"resources/db/checkpointer_{transmit.chapter_model.project_id}.db")
         # with SqliteSaver.from_conn_string(db_path) as checkpointer:
         APP_CHAPTER_SORT_QUEUE[transmit.chapter_model.id] = None
+        APP_CHAPTER_CONFIRM_USER_MAP[transmit.chapter_model.id] = []
         # 创建ReAct链
         role_agent = create_agent(
             model=transmit.role_llm,
@@ -673,7 +670,6 @@ def original_framework_chapter_polish(transmit, for_num=1):
 def extra_scene_chapter_plish(transmit: Transmit, for_num=1):
     try:
         """番外章节-场景分析"""
-        transmit.chapter_model.relation_content = "{}"
         extra_scene_chain = (
             RunnableLambda(get_extra_scene_prompt_template) |
             transmit.extra_scene_llm.bind(

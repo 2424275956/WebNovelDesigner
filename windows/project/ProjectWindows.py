@@ -89,7 +89,7 @@ def review_page(self):
         for i, proj in enumerate(projects):
             card = create_project_card(self, proj['title'], proj['id'])
             # 每行放3个 (列, 行)
-            grid_layout.addWidget(card, i // 3, i % 3)
+            grid_layout.addWidget(card, i // 7, i % 7)
 
         scroll_area.setWidget(grid_widget)
         self.project_win_layout.addWidget(scroll_area)

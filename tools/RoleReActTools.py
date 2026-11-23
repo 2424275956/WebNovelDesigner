@@ -730,13 +730,13 @@ def remove_relation_archives(name_a: str, name_b: str, runtime: ToolRuntime[AppC
             return "操作失败"
 
 @tool
-def update_chapter_relation_archives(chapter_id: int, relation_json: str, runtime: ToolRuntime[AppContext]) -> str:
+def update_chapter_relation_archives(relation_json: str, runtime: ToolRuntime[AppContext]) -> str:
     """更新后续使用的json数据"""
-    print(f"update_chapter_relation_archives：{chapter_id}, {relation_json}")
+    print(f"update_chapter_relation_archives：{runtime.context.chapter_id}, {relation_json}")
 
-    with chapter_sort_lock(runtime.context.chapter_id, str(chapter_id)):
+    with chapter_sort_lock(runtime.context.chapter_id, str(runtime.context.chapter_id)):
         try:
-            update_chapter_relation(relation_json, chapter_id)
+            update_chapter_relation(relation_json, runtime.context.chapter_id)
             print(f"update_chapter_relation_archives End")
             return "操作成功"
         except Exception as e:
