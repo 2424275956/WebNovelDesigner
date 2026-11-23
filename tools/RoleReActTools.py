@@ -185,8 +185,8 @@ def query_role_by_name(names: list[list[str]], runtime: ToolRuntime[AppContext])
         print(f"query_role_by_name End")
         res_dict = {
             "角色数组": res_all_list,
-            "分组同行角色": peer_dict,
-            "区域其他角色": res_name_list
+            "队伍角色": peer_dict,
+            "区域角色": res_name_list
         }
         return json.dumps(res_dict, ensure_ascii=False)
 
