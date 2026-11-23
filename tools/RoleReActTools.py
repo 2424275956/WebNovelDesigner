@@ -59,12 +59,11 @@ def parse_role_item(item: NodeView) -> str:
                 '面对敌人性格': json.loads(item.props.get("enemy_personality")),
                 '面对陌生人性格': json.loads(item.props.get("stranger_personality")),
                 '面对亲友性格': json.loads(item.props.get("relatives_personality")),
-                '胸部形状': item.props.get("chest_shape"),
-                '胸部大小': item.props.get("chest_size"), '乳头特征': item.props.get("nipple_shape"),
+                '胸部形状': item.props.get("chest_shape"), '乳头特征': item.props.get("nipple_shape"),
                 '乳头乳晕颜色': item.props.get("nipple_tone"), '阴部外观': item.props.get("genitals_shape"),
                 '阴部毛发': item.props.get("genitals_hair"), '阴部颜色': item.props.get("genitals_tone"),
-                '阴茎特征': item.props.get("penis_shape"), '阴茎长短': item.props.get("penis_length"),
-                '阴茎粗细': item.props.get("penis_thickness"), '个人特征': item.props.get("personal_characteristics"),
+                '阴茎特征': item.props.get("penis_shape"), '所在区域': item.props.get("this_region"),
+                '个人特征': item.props.get("personal_characteristics"),
                 '最近动作': item.props.get("recent_actions")}
     return json.dumps(res_dict, ensure_ascii=False)
 
@@ -78,12 +77,11 @@ def parse_role_dict_item(item) -> str:
                 '面对敌人性格': json.loads(item.get("enemy_personality")),
                 '面对陌生人性格': json.loads(item.get("stranger_personality")),
                 '面对亲友性格': json.loads(item.get("relatives_personality")),
-                '胸部形状': item.get("chest_shape"),
-                '胸部大小': item.get("chest_size"), '乳头特征': item.get("nipple_shape"),
+                '胸部形状': item.get("chest_shape"), '乳头特征': item.get("nipple_shape"),
                 '乳头乳晕颜色': item.get("nipple_tone"), '阴部外观': item.get("genitals_shape"),
                 '阴部毛发': item.get("genitals_hair"), '阴部颜色': item.get("genitals_tone"),
-                '阴茎特征': item.get("penis_shape"), '阴茎长短': item.get("penis_length"),
-                '阴茎粗细': item.get("penis_thickness"), '个人特征': item.get("personal_characteristics"),
+                '阴茎特征': item.get("penis_shape"), '所在区域': item.get("this_region"),
+                '个人特征': item.get("personal_characteristics"),
                 '最近动作': item.get("recent_actions")}
     return json.dumps(res_dict, ensure_ascii=False)
 
@@ -436,9 +434,9 @@ def upsert_role_archives(name: str, old_name: str, json_result: str, runtime: To
                     'enemy_personality': json.dumps(result.面对敌人性格, ensure_ascii=False),
                     'stranger_personality': json.dumps(result.面对陌生人性格, ensure_ascii=False),
                     'relatives_personality': json.dumps(result.面对亲友性格, ensure_ascii=False), 'chest_shape': result.胸部形状,
-                    'chest_size': result.胸部大小, 'nipple_shape': result.乳头特征, 'nipple_tone': result.乳头乳晕颜色,
+                    'nipple_shape': result.乳头特征, 'nipple_tone': result.乳头乳晕颜色,
                     'genitals_shape': result.阴部外观, 'genitals_hair': result.阴部毛发, 'genitals_tone': result.阴部颜色,
-                    'penis_shape': result.阴茎特征, 'penis_length': result.阴茎长短, 'penis_thickness': result.阴茎粗细,
+                    'penis_shape': result.阴茎特征, 'this_region': result.所在区域,
                     'personal_characteristics': result.个人特征, 'recent_actions': result.最近动作}
 
             # 更新角色档案信息
