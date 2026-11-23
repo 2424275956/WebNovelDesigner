@@ -129,6 +129,7 @@ class Transmit(BaseModel):
     # 刷新润色项目页面
     def reflushPolishPage(self, is_stop = False):
         self.project_bridge.progress.emit(self.project_id, self.chapter_model.id, is_stop)
+        self.chapter_is_stop = False
 
     # 定义当前章节处理失败
     def chapterParseFail(self):
