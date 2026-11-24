@@ -105,6 +105,8 @@ def delete_prompt(self):
     # 渲染左侧列表
     self.all_prompt = review_prompt_list(self.prompt_list)
     if len(self.all_prompt) > 0:
+        self.prompt_id = self.all_prompt[0]['id']
+        self.prompt_list.setCurrentRow(0)
         prompt_page_info(self, self.all_prompt[0])
 
 """导入配置校验"""
