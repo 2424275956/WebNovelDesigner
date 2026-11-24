@@ -1,7 +1,7 @@
 import json as std_json
 import os
 
-from PySide6.QtCore import Qt, QSize
+from PySide6.QtCore import Qt, QSize, QTimer
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFrame, QListWidget, \
     QListWidgetItem, QDialog, QPlainTextEdit, QScrollArea, QLineEdit, QFileDialog, QMessageBox, QButtonGroup
 
@@ -971,21 +971,13 @@ def user_prompt_count(self):
 
 
 """删除卡片"""
-def remove_scene_prompt(scene_prompt_list, item):
-    if item is None:
-        return
+def remove_scene_prompt(scene_prompt_list, scene_list, row_index):
+    # 剔除列表对象
+    scene_list.pop(row_index)
 
-    # 1. 获取该 item 在列表中的行号
-    row = scene_prompt_list.row(item)
-
-    # 2. 从列表中移除该 item（takeItem 会解除它与列表的绑定）
-    taken_item = scene_prompt_list.takeItem(row)
-
-    # 3. 【关键】手动删除 item 释放内存（takeItem 不会自动释放内存）
-    if taken_item:
-        del taken_item
-    # 重排序
-    sort_scene_rules(scene_prompt_list)
+    scene_prompt_list.clear()
+    # 把重建推迟 0 毫秒
+    review_scene_prompt_list(scene_prompt_list, scene_list)
 
 
 """场景规则重排序"""
@@ -1011,27 +1003,17 @@ def sort_scene_rules(scene_prompt_list):
 def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
     """场景规则渲染列表"""
 
-    model_list.setFixedHeight(max(500, len(scene_list) * 200))
     # 场景规则处理
     for row, prompt in enumerate(scene_list):
         # 创建item占位
         model_item = QListWidgetItem()
         # 设置高度（宽度由列表控制）
-        model_item.setSizeHint(QSize(1200, 200))
+        model_item.setSizeHint(QSize(1190, 200))
         model_list.addItem(model_item)
-
-        # ===== 关键：创建一个居中容器 =====
-        container = QWidget()
-        container.setFixedSize(1200, 200)
-
-        # 容器内部使用水平布局，让卡片居中
-        container_layout = QHBoxLayout(container)
-        container_layout.setContentsMargins(10, 10, 10, 10)  # 上下各10px边距
-        container_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         # 创建卡片
         model_frame = QFrame()
-        model_frame.setFixedSize(1180, 200)
+        model_frame.setFixedHeight(200)
         model_frame.setStyleSheet("""
                 QFrame {
                     background-color: #2D3436;
@@ -1112,7 +1094,7 @@ def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
         scene_delete = QPushButton("🗑️删除")
         scene_delete.setFixedSize(80, 30)
         scene_delete.setStyleSheet(button_style_sheet())
-        scene_delete.clicked.connect(lambda : remove_scene_prompt(model_list, model_item))
+        scene_delete.clicked.connect(lambda checked=False, row_index=row: remove_scene_prompt(model_list, scene_list, row_index))
         frame_right_layout.addWidget(scene_delete)
         # 序号
         sort = QLabel(f"序号：{row + 1}")
@@ -1122,11 +1104,11 @@ def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
         ## 弹开
         frame_right_layout.addStretch()
 
-        # 将卡片添加到容器（居中）
-        container_layout.addWidget(model_frame)
-
         # 将容器设置为列表项
-        model_list.setItemWidget(model_item, container)
+        model_list.setItemWidget(model_item, model_frame)
+
+    # 更新高度
+    model_list.setFixedHeight(max(500, len(scene_list) * 200))
 
 
 """更新模型列表"""
