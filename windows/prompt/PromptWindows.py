@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushBu
 
 from config.GlobalProjectPageContext import get_prompt_page
 from enums import PromptEnum
-from pojo.bo.view_page.PromptPageBO import PromptSceneBO
+from pojo.bo.view_page.PromptPageBO import PromptSceneBO, PromptPageBO
 from resources.style.StyleSheet import button_style_sheet, title_style_sheet, line_edit_style_sheet, \
     list_widget_style_sheet, choose_button_style_sheet, label_style_sheet
 from sqlite.PromptDB import query_prompt_template, remove_prompt, import_prompt_template, save_prompt_info, \
@@ -130,108 +130,32 @@ def import_prompt(self):
                 QMessageBox.warning(self, "错误", "❌ json数据解析为空")
                 return False
             # 名称
-            if not import_prompt_check(self, json_data['prompt_name'], "❌ 提示词模版名称为空"):
+            if not import_prompt_check(self, json_data['name'], "❌ 提示词模版名称为空"):
                 return False
-            """角色分析"""
-            if not import_prompt_check(self, json_data['role_system'], "❌ 角色分析系统提示词规则为空"):
-                return False
-            if not import_prompt_check(self, json_data['role_user'], "❌ 角色分析用户提示词规则为空"):
-                return False
-            """关系分析"""
-            if not import_prompt_check(self, json_data['relation_system'], "❌ 关系分析系统提示词规则为空"):
-                return False
-            if not import_prompt_check(self, json_data['relation_user'], "❌ 关系分析用户提示词规则为空"):
-                return False
-            """章节流程控制"""
-            if not import_prompt_check(self, json_data['process_system'], "❌ 章节流程控制系统提示词规则为空"):
-                return False
-            if not import_prompt_check(self, json_data['process_user'], "❌ 章节流程控制用户提示词规则为空"):
-                return False
-            """改写-场景分析"""
-            if not import_prompt_check(self, json_data['scene_system'], "❌ 改写-场景分析系统提示词规则为空"):
-                return False
-            if not import_prompt_check(self, json_data['scene_user'], "❌ 改写-场景分析用户提示词规则为空"):
-                return False
-            # 场景提示词
-            scene = json_data['scene']
-            if len(scene) <= 0:
-                QMessageBox.warning(self, "错误", f"❌ 改写-场景提示词规则为空")
-                return False
-            for i, item in enumerate(scene):
-                scene_name = item['scene_name']
-                if len(scene_name) <= 0:
-                    QMessageBox.warning(self, "错误", f"❌ 第{i + 1}条，改写-场景提示词场景名称为空")
-                    return False
-                scene_identify = item['scene_identify']
-                if len(scene_identify) <= 0:
-                    QMessageBox.warning(self, "错误", f"❌ 第{i + 1}条，改写-场景提示词识别规则为空")
-                    return False
-                scene_rules = item['scene_rules']
-                if len(scene_rules) <= 0:
-                    QMessageBox.warning(self, "错误", f"❌ 第{i + 1}条，改写-场景提示词改写规则为空")
-                    return False
-            """改写-脉络改写"""
-            if not import_prompt_check(self, json_data['framework_system'], "❌ 改写-脉络改写系统提示词规则为空"):
-                return False
-            if not import_prompt_check(self, json_data['framework_user'], "❌ 改写-脉络改写用户提示词规则为空"):
-                return False
-            """番外-场景分析"""
-            if not import_prompt_check(self, json_data['extra_scene_system'], "❌ 番外-场景分析系统提示词规则为空"):
-                return False
-            if not import_prompt_check(self, json_data['extra_scene_user'], "❌ 番外-场景分析用户提示词规则为空"):
-                return False
-            # 场景提示词
-            extra_scene = json_data['extra_scene']
-            if len(extra_scene) <= 0:
-                QMessageBox.warning(self, "错误", f"❌ 番外-场景提示词规则为空")
-                return False
-            for i, item in enumerate(extra_scene):
-                scene_name = item['scene_name']
-                if len(scene_name) <= 0:
-                    QMessageBox.warning(self, "错误", f"❌ 第{i + 1}条，番外-场景提示词场景名称为空")
-                    return False
-                scene_identify = item['scene_identify']
-                if len(scene_identify) <= 0:
-                    QMessageBox.warning(self, "错误", f"❌ 第{i + 1}条，番外-场景提示词识别规则为空")
-                    return False
-                scene_rules = item['scene_rules']
-                if len(scene_rules) <= 0:
-                    QMessageBox.warning(self, "错误", f"❌ 第{i + 1}条，番外-场景提示词改写规则为空")
-                    return False
-            """番外-脉络生成"""
-            if not import_prompt_check(self, json_data['extra_framework_system'], "❌ 番外-脉络生成系统提示词规则为空"):
-                return False
-            if not import_prompt_check(self, json_data['extra_framework_user'], "❌ 番外-脉络生成用户提示词规则为空"):
-                return False
-            """结果润色"""
-            if not import_prompt_check(self, json_data['polish_system'], "❌ 结果润色系统提示词规则为空"):
-                return False
-            if not import_prompt_check(self, json_data['polish_user'], "❌ 结果润色用户提示词规则为空"):
-                return False
-            # 请求组装
-            req_json = {
-                "name": json_data['prompt_name'],
-                "role_system": json_data['role_system'],
-                "role_user": json_data['role_user'],
-                "relation_system": json_data['relation_system'],
-                "relation_user": json_data['relation_user'],
-                "process_system": json_data['process_system'],
-                "process_user": json_data['process_user'],
-                "scene_system": json_data['scene_system'],
-                "scene_user": json_data['scene_user'],
-                "scene": json_data['scene'],
-                "framework_system": json_data['framework_system'],
-                "framework_user": json_data['framework_user'],
-                "extra_scene_system": json_data['extra_scene_system'],
-                "extra_scene_user": json_data['extra_scene_user'],
-                "extra_scene": json_data['extra_scene'],
-                "extra_framework_system": json_data['extra_framework_system'],
-                "extra_framework_user": json_data['extra_framework_user'],
-                "polish_system": json_data['polish_system'],
-                "polish_user": json_data['polish_user']
-            }
+            req_bo = PromptPageBO()
+            req_bo.name = json_data['name']
+            req_bo.process_system = json_data['process_system']
+            req_bo.process_user = json_data['process_user']
+            req_bo.original_scene_system = json_data['original_scene_system']
+            req_bo.original_scene_user = json_data['original_scene_user']
+            original_scene_list = json_data['original_scene_list']
+            if original_scene_list and len(original_scene_list) > 0:
+                for item in original_scene_list:
+                    req_bo.original_scene_list.append(PromptSceneBO(scene_name=item['scene_name'], scene_identify=item['scene_identify'], scene_rule=item['scene_rule']))
+            req_bo.original_framework_system = json_data['original_framework_system']
+            req_bo.original_framework_user = json_data['original_framework_user']
+            req_bo.extra_scene_system = json_data['extra_scene_system']
+            req_bo.extra_scene_user = json_data['extra_scene_user']
+            extra_scene_list = json_data['extra_scene_list']
+            if extra_scene_list and len(extra_scene_list) > 0:
+                for item in extra_scene_list:
+                    req_bo.extra_scene_list.append(PromptSceneBO(scene_name=item['scene_name'], scene_identify=item['scene_identify'], scene_rule=item['scene_rule']))
+            req_bo.extra_framework_system = json_data['extra_framework_system']
+            req_bo.extra_framework_user = json_data['extra_framework_user']
+            req_bo.repetition_system = json_data['repetition_system']
+            req_bo.repetition_user = json_data['repetition_user']
             # 保存
-            import_prompt_template(req_json)
+            import_prompt_template(req_bo)
             # 渲染左侧列表
             self.all_prompt = review_prompt_list(self.prompt_list)
             QMessageBox.warning(self, "错误", f"✅ 导入模版成功")
@@ -320,6 +244,10 @@ def export_prompt(self):
                 "scene_rule": item.scene_rule
             })
         export_json['original_scene_list'] = data_list
+    if str_exits_check(prompt_page.original_framework_system):
+        export_json['original_framework_system'] = prompt_page.original_framework_system
+    if str_exits_check(prompt_page.original_framework_user):
+        export_json['original_framework_user'] = prompt_page.original_framework_user
     if str_exits_check(prompt_page.extra_scene_system):
         export_json['extra_scene_system'] = prompt_page.extra_scene_system
     if str_exits_check(prompt_page.extra_scene_user):

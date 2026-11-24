@@ -69,11 +69,10 @@ def save_prompt(prompt_id, prompt_context, point_type, point):
     SqliteDB.execute("INSERT INTO prompt_rules (prompt_id, context, point_type, type) VALUES (?, ?, ?, ?)", (prompt_id, prompt_context, point_type, point))
 
 # 导入提示词信息
-def import_prompt_template(req_json):
+def import_prompt_template(prompt_page: PromptPageBO):
     # 获取名称
-    prompt_id = insert_prompt_conf(req_json['name'])
-    req_json['id'] = prompt_id
-    save_prompt_info(req_json)
+    prompt_id = insert_prompt_conf(prompt_page.name)
+    save_prompt_info(prompt_page, prompt_id)
 
 # 删除提示词模版
 def remove_prompt(prompt_id):
