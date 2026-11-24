@@ -762,25 +762,6 @@ def remove_scene_prompt(scene_prompt_list, scene_list, row_index):
     review_scene_prompt_list(scene_prompt_list, scene_list)
 
 
-"""场景规则重排序"""
-def sort_scene_rules(scene_prompt_list):
-    # 重新排序
-    for index in range(scene_prompt_list.count()):
-        # 获取到item并循环处理
-        item = scene_prompt_list.item(index)
-
-        # item不可以为空
-        if item:
-            # 通过 QListWidget 的 itemWidget() 方法，取出绑定到该 item 上的真实 QWidget
-            custom_widget = scene_prompt_list.itemWidget(item)
-
-            # 容器不为空
-            if custom_widget:
-                # 场景名称
-                sort = custom_widget.findChild(QLabel, "sort")
-                if sort:
-                    sort.setText(f"序号：{index + 1}")
-
 def scene_name_clicked(prompt: PromptSceneBO, scene_name: QLineEdit):
     """场景名称触发"""
     prompt.scene_name = scene_name.text()
@@ -845,7 +826,7 @@ def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
         scene_name.setFixedSize(300, 30)
         scene_name.setAlignment(Qt.AlignmentFlag.AlignLeft)
         scene_name.setStyleSheet(line_edit_style_sheet(15))
-        scene_name.textChanged.connect(lambda : scene_name_clicked(prompt, scene_name))
+        scene_name.textChanged.connect(lambda checked=False, prompt_item=prompt, item=scene_name: scene_name_clicked(prompt_item, item))
         frame_left_row1_layout.addWidget(scene_name)
 
         ## 左部分-第二行
@@ -864,7 +845,7 @@ def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
         identify_text.setPlainText(prompt.scene_identify)
         identify_text.setFixedSize(350, 140)
         identify_text.setStyleSheet(line_edit_style_sheet())
-        identify_text.textChanged.connect(lambda : scene_identify_clicked(prompt, identify_text))
+        identify_text.textChanged.connect(lambda checked=False, prompt_item=prompt, item=identify_text: scene_identify_clicked(prompt_item, item))
         frame_left_row2_layout.addWidget(identify_text)
 
         # 规则框标题
@@ -879,7 +860,7 @@ def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
         rules_text.setPlainText(prompt.scene_rule)
         rules_text.setFixedSize(640, 180)
         rules_text.setStyleSheet(line_edit_style_sheet())
-        rules_text.textChanged.connect(lambda : scene_rule_clicked(prompt, rules_text))
+        rules_text.textChanged.connect(lambda checked=False, prompt_item=prompt, item=rules_text: scene_rule_clicked(prompt_item, item))
         frame_layout.addWidget(rules_text, alignment=Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
 
         # 右部分
