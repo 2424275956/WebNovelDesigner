@@ -255,191 +255,17 @@ def prompt_check(self, prompt, msg):
 
 def save_prompt_conf(self):
     """保存模版"""
-    """模版ID"""
+
+    # 模版ID
     if self.prompt_id is None:
         QMessageBox.warning(self, "错误", f"❌ 未选择提示词模版")
         return False
-    """角色分析"""
-    # 系统提示词
-    if not prompt_check(self, self.role_system_prompt, "角色分析系统"):
+    # 对象判断
+    prompt_page = get_prompt_page(self.prompt_id)
+    if prompt_page is None:
+        QMessageBox.warning(self, "错误", f"❌ 未获取到提示词信息")
         return False
-    # 用户提示词
-    if not prompt_check(self, self.role_user_prompt, "角色分析用户"):
-        return False
-    """关系分析"""
-    # 系统提示词
-    if not prompt_check(self, self.relation_system_prompt, "关系分析系统"):
-        return False
-    # 用户提示词
-    if not prompt_check(self, self.relation_user_prompt, "关系分析用户"):
-        return False
-    """章节流程控制"""
-    # 系统提示词
-    if not prompt_check(self, self.process_system_prompt, "章节流程控制系统"):
-        return False
-    # 用户提示词
-    if not prompt_check(self, self.process_user_prompt, "章节流程控制用户"):
-        return False
-    """改写-场景分析"""
-    # 系统提示词
-    if not prompt_check(self, self.scene_system_prompt, "改写-场景分析系统"):
-        return False
-    # 用户提示词
-    if not prompt_check(self, self.scene_user_prompt, "改写-场景分析用户"):
-        return False
-    # 场景规则 循环获取
-    if self.scene_prompt_list.count() <= 0:
-        QMessageBox.warning(self, "错误", f"❌ 改写-场景提示词模版为空")
-        return False
-    scene = []
-    for index in range(self.scene_prompt_list.count()):
-        # 获取到item并循环处理
-        item = self.scene_prompt_list.item(index)
-
-        # item不可以为空
-        if item:
-            # 通过 QListWidget 的 itemWidget() 方法，取出绑定到该 item 上的真实 QWidget
-            custom_widget = self.scene_prompt_list.itemWidget(item)
-
-            # 容器不为空
-            if custom_widget:
-                # 场景名称
-                scene_name = custom_widget.findChild(QLineEdit, "scene_name")
-                if scene_name is None:
-                    QMessageBox.warning(self, "错误", f"❌ 序号：{index + 1} ,改写-场景名称对象获取失败")
-                    return False
-                else:
-                    if len(scene_name.text()) <= 0:
-                        QMessageBox.warning(self, "错误", f"❌ 序号：{index + 1} ,改写-场景名称为空")
-                        return False
-                # 识别点
-                identify_text = custom_widget.findChild(QPlainTextEdit, "identify_text")
-                if identify_text is None:
-                    QMessageBox.warning(self, "错误", f"❌ 序号：{index + 1} ,改写-场景识别规则对象获取失败")
-                    return False
-                else:
-                    if len(identify_text.toPlainText()) <= 0:
-                        QMessageBox.warning(self, "错误", f"❌ 序号：{index + 1} ,改写-场景识别规则为空")
-                        return False
-
-                # 改写规则
-                rules_text = custom_widget.findChild(QPlainTextEdit, "rules_text")
-                if rules_text is None:
-                    QMessageBox.warning(self, "错误", f"❌ 序号：{index + 1} ,改写-场景改写规则对象获取失败")
-                    return False
-                else:
-                    if len(rules_text.toPlainText()) <= 0:
-                        QMessageBox.warning(self, "错误", f"❌ 序号：{index + 1} ,改写-场景改写规则为空")
-                        return False
-                # json组装
-                scene.append({
-                    "scene_name": scene_name.text(),
-                    "scene_identify": identify_text.toPlainText(),
-                    "scene_rules": rules_text.toPlainText()
-                })
-    """改写-脉络改写"""
-    # 系统提示词
-    if not prompt_check(self, self.framework_system_prompt, "改写-脉络改写系统"):
-        return False
-    # 用户提示词
-    if not prompt_check(self, self.framework_user_prompt, "改写-脉络改写用户"):
-        return False
-    """番外-场景分析"""
-    # 系统提示词
-    if not prompt_check(self, self.extra_scene_system_prompt, "番外-场景分析系统"):
-        return False
-    # 用户提示词
-    if not prompt_check(self, self.extra_scene_user_prompt, "番外-场景分析用户"):
-        return False
-    # 场景规则 循环获取
-    if self.extra_scene_prompt_list.count() <= 0:
-        QMessageBox.warning(self, "错误", f"❌ 番外-场景提示词模版为空")
-        return False
-    extra_scene = []
-    for index in range(self.extra_scene_prompt_list.count()):
-        # 获取到item并循环处理
-        item = self.extra_scene_prompt_list.item(index)
-
-        # item不可以为空
-        if item:
-            # 通过 QListWidget 的 itemWidget() 方法，取出绑定到该 item 上的真实 QWidget
-            custom_widget = self.extra_scene_prompt_list.itemWidget(item)
-
-            # 容器不为空
-            if custom_widget:
-                # 场景名称
-                scene_name = custom_widget.findChild(QLineEdit, "scene_name")
-                if scene_name is None:
-                    QMessageBox.warning(self, "错误", f"❌ 序号：{index + 1} ,改写-场景名称对象获取失败")
-                    return False
-                else:
-                    if len(scene_name.text()) <= 0:
-                        QMessageBox.warning(self, "错误", f"❌ 序号：{index + 1} ,改写-场景名称为空")
-                        return False
-                # 识别点
-                identify_text = custom_widget.findChild(QPlainTextEdit, "identify_text")
-                if identify_text is None:
-                    QMessageBox.warning(self, "错误", f"❌ 序号：{index + 1} ,改写-场景识别规则对象获取失败")
-                    return False
-                else:
-                    if len(identify_text.toPlainText()) <= 0:
-                        QMessageBox.warning(self, "错误", f"❌ 序号：{index + 1} ,改写-场景识别规则为空")
-                        return False
-
-                # 改写规则
-                rules_text = custom_widget.findChild(QPlainTextEdit, "rules_text")
-                if rules_text is None:
-                    QMessageBox.warning(self, "错误", f"❌ 序号：{index + 1} ,改写-场景改写规则对象获取失败")
-                    return False
-                else:
-                    if len(rules_text.toPlainText()) <= 0:
-                        QMessageBox.warning(self, "错误", f"❌ 序号：{index + 1} ,改写-场景改写规则为空")
-                        return False
-                # json组装
-                extra_scene.append({
-                    "scene_name": scene_name.text(),
-                    "scene_identify": identify_text.toPlainText(),
-                    "scene_rules": rules_text.toPlainText()
-                })
-    """番外-脉络生成"""
-    # 系统提示词
-    if not prompt_check(self, self.extra_framework_system_prompt, "番外-脉络生成系统"):
-        return False
-    # 用户提示词
-    if not prompt_check(self, self.extra_framework_user_prompt, "番外-脉络生成用户"):
-        return False
-    """结果润色"""
-    # 系统提示词
-    if not prompt_check(self, self.polish_system_prompt, "关系分析系统"):
-        return False
-    # 用户提示词
-    if not prompt_check(self, self.polish_user_prompt, "关系分析用户"):
-        return False
-
-    # 请求组装
-    req_json = {
-        "id": self.prompt_id,
-        "role_system": self.role_system_prompt.toPlainText(),
-        "role_user": self.role_user_prompt.toPlainText(),
-        "relation_system": self.relation_system_prompt.toPlainText(),
-        "relation_user": self.relation_user_prompt.toPlainText(),
-        "process_system": self.process_system_prompt.toPlainText(),
-        "process_user": self.process_user_prompt.toPlainText(),
-        "scene_system": self.scene_system_prompt.toPlainText(),
-        "scene_user": self.scene_user_prompt.toPlainText(),
-        "scene":scene,
-        "framework_system": self.framework_system_prompt.toPlainText(),
-        "framework_user": self.framework_user_prompt.toPlainText(),
-        "extra_scene_system": self.extra_scene_system_prompt.toPlainText(),
-        "extra_scene_user": self.extra_scene_user_prompt.toPlainText(),
-        "extra_scene": extra_scene,
-        "extra_framework_system": self.extra_framework_system_prompt.toPlainText(),
-        "extra_framework_user": self.extra_framework_user_prompt.toPlainText(),
-        "polish_system": self.polish_system_prompt.toPlainText(),
-        "polish_user": self.polish_user_prompt.toPlainText()
-    }
-    # 新增
-    save_prompt_info(req_json)
+    save_prompt_info(prompt_page, self.prompt_id)
     QMessageBox.warning(self, "错误", f"✅ 提示词模版保存成功")
     return True
 
@@ -455,91 +281,72 @@ def export_prompt_check(self, prompt_id, point_type, prompt_type, title, export_
     export_json[key] = prompt[0]['context']
     return True
 
+def str_exits_check(check_str):
+    """校验是否存在"""
+    if check_str is None:
+        return False
+    if check_str and len(check_str) > 0:
+        return True
+    return False
+
 """导出模版"""
 def export_prompt(self):
     if self.prompt_id is None:
         QMessageBox.warning(self, "错误", f"❌ 提示词模版ID获取失败")
         return False
-    model = query_prompt_info_by_id(self.prompt_id)
-    if len(model) <= 0:
-        QMessageBox.warning(self, "错误", f"❌ 提示词模版信息获取失败")
+    # 对象判断
+    prompt_page = get_prompt_page(self.prompt_id)
+    if prompt_page is None:
+        QMessageBox.warning(self, "错误", f"❌ 未获取到提示词信息")
         return False
-    # 组装
-    export_json = {'prompt_name': model[0]['name']}
-    """角色分析"""
-    if not export_prompt_check(self, model[0]['id'], 1, 1, "角色分析", export_json, 'role_system'):
-        return False
-    if not export_prompt_check(self, model[0]['id'], 1, 2, "角色分析", export_json, 'role_user'):
-        return False
-    """关系分析"""
-    if not export_prompt_check(self, model[0]['id'], 2, 1, "关系分析", export_json, 'relation_system'):
-        return False
-    if not export_prompt_check(self, model[0]['id'], 2, 2, "关系分析", export_json, 'relation_user'):
-        return False
-    """章节流程控制"""
-    if not export_prompt_check(self, model[0]['id'], 6, 1, "章节流程控制", export_json, 'process_system'):
-        return False
-    if not export_prompt_check(self, model[0]['id'], 6, 2, "章节流程控制", export_json, 'process_user'):
-        return False
-    """改写-场景分析"""
-    if not export_prompt_check(self, model[0]['id'], 3, 1, "改写-场景分析", export_json, 'scene_system'):
-        return False
-    if not export_prompt_check(self, model[0]['id'], 3, 2, "改写-场景分析", export_json, 'scene_user'):
-        return False
-    # 场景规则查询
-    all_scene_prompt = query_prompt_template(self.prompt_id, 3, 3)
-    if len(all_scene_prompt) <= 0:
-        QMessageBox.warning(self, "错误", f"❌ 改写-场景提示词规则为空")
-        return False
-    # 场景提示词组装
-    scene_data = []
-    for scene in all_scene_prompt:
-        scene_data.append({
-            "scene_name": scene['scene_name'],
-            "scene_identify": scene['scene_identify'],
-            "scene_rules": scene['context']
-        })
-    export_json['scene'] = scene_data
-    """改写-脉络改写"""
-    if not export_prompt_check(self, model[0]['id'], 4, 1, "改写-脉络改写", export_json, 'framework_system'):
-        return False
-    if not export_prompt_check(self, model[0]['id'], 4, 2, "改写-脉络改写", export_json, 'framework_user'):
-        return False
-    """番外-场景分析"""
-    if not export_prompt_check(self, model[0]['id'], 7, 1, "番外-场景分析", export_json, 'extra_scene_system'):
-        return False
-    if not export_prompt_check(self, model[0]['id'], 7, 2, "番外-场景分析", export_json, 'extra_scene_user'):
-        return False
-    # 场景规则查询
-    all_extra_scene_prompt = query_prompt_template(self.prompt_id, 7, 3)
-    if len(all_extra_scene_prompt) <= 0:
-        QMessageBox.warning(self, "错误", f"❌ 番外-场景提示词规则为空")
-        return False
-    # 场景提示词组装
-    extra_scene_data = []
-    for scene in all_extra_scene_prompt:
-        extra_scene_data.append({
-            "scene_name": scene['scene_name'],
-            "scene_identify": scene['scene_identify'],
-            "scene_rules": scene['context']
-        })
-    export_json['extra_scene'] = extra_scene_data
-    """番外-脉络生成"""
-    if not export_prompt_check(self, model[0]['id'], 8, 1, "番外-脉络生成", export_json, 'extra_framework_system'):
-        return False
-    if not export_prompt_check(self, model[0]['id'], 8, 2, "番外-脉络生成", export_json, 'extra_framework_user'):
-        return False
-    """结果润色"""
-    if not export_prompt_check(self, model[0]['id'], 5, 1, "结果润色", export_json, 'polish_system'):
-        return False
-    if not export_prompt_check(self, model[0]['id'], 5, 2, "结果润色", export_json, 'polish_user'):
-        return False
+    # export
+    export_json = {}
+    if str_exits_check(prompt_page.name):
+        export_json['name'] = prompt_page.name
+    if str_exits_check(prompt_page.process_system):
+        export_json['process_system'] = prompt_page.process_system
+    if str_exits_check(prompt_page.process_user):
+        export_json['process_user'] = prompt_page.process_user
+    if str_exits_check(prompt_page.original_scene_system):
+        export_json['original_scene_system'] = prompt_page.original_scene_system
+    if str_exits_check(prompt_page.original_scene_user):
+        export_json['original_scene_user'] = prompt_page.original_scene_user
+    if len(prompt_page.original_scene_list) > 0:
+        data_list = []
+        for item in prompt_page.original_scene_list:
+            data_list.append({
+                "scene_name": item.scene_name,
+                "scene_identify": item.scene_identify,
+                "scene_rule": item.scene_rule
+            })
+        export_json['original_scene_list'] = data_list
+    if str_exits_check(prompt_page.extra_scene_system):
+        export_json['extra_scene_system'] = prompt_page.extra_scene_system
+    if str_exits_check(prompt_page.extra_scene_user):
+        export_json['extra_scene_user'] = prompt_page.extra_scene_user
+    if len(prompt_page.extra_scene_list) > 0:
+        data_list = []
+        for item in prompt_page.extra_scene_list:
+            data_list.append({
+                "scene_name": item.scene_name,
+                "scene_identify": item.scene_identify,
+                "scene_rule": item.scene_rule
+            })
+        export_json['extra_scene_list'] = data_list
+    if str_exits_check(prompt_page.extra_framework_system):
+        export_json['extra_framework_system'] = prompt_page.extra_framework_system
+    if str_exits_check(prompt_page.extra_framework_user):
+        export_json['extra_framework_user'] = prompt_page.extra_framework_user
+    if str_exits_check(prompt_page.repetition_system):
+        export_json['repetition_system'] = prompt_page.repetition_system
+    if str_exits_check(prompt_page.repetition_user):
+        export_json['repetition_user'] = prompt_page.repetition_user
     # 弹出文件夹选择对话框，让用户选择保存位置
     folder_path = QFileDialog.getExistingDirectory(self, "请选择导出文件夹")
     # 4. 检查用户是否选择了文件夹（防止用户直接点击取消）
     if folder_path:
         # 拼接完整的文件路径
-        file_path = os.path.join(folder_path, f"{model[0]['name']}.json")
+        file_path = os.path.join(folder_path, f"{prompt_page.name}.json")
 
         # 5. 将数据写入 JSON 文件
         try:
@@ -1121,26 +928,17 @@ def review_prompt_list(model_list):
     model_list.clear()
 
     # 模型配置查询
-    all_model = query_all_prompt()
+    all_prompt = query_all_prompt()
     # 模型配置非空
-    if all_model is not None:
-        for index, model in enumerate(all_model):
+    if all_prompt is not None:
+        for index, prompt in enumerate(all_prompt):
 
             # 创建item占位
             model_item = QListWidgetItem()
             # 设置高度（宽度由列表控制）
             model_item.setSizeHint(QSize(200, 80))  # 高度比卡片稍高
-            model_item.setData(Qt.ItemDataRole.UserRole, model)
+            model_item.setData(Qt.ItemDataRole.UserRole, prompt)
             model_list.addItem(model_item)
-
-            # ===== 关键：创建一个居中容器 =====
-            container = QWidget()
-            container.setFixedWidth(200)  # 与列表宽度一致
-
-            # 容器内部使用水平布局，让卡片居中
-            container_layout = QHBoxLayout(container)
-            container_layout.setContentsMargins(0, 0, 0, 0)  # 上下各0px边距
-            container_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
             # 创建卡片
             model_frame = QFrame()
@@ -1163,14 +961,11 @@ def review_prompt_list(model_list):
             frame_layout.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
 
             # 模型名称
-            label = QLabel(model['name'])
+            label = QLabel(prompt['name'])
             label.setStyleSheet("color: white;border: none; padding: 0; margin: 0; background: transparent;")
             frame_layout.addWidget(label)
 
-            # 将卡片添加到容器（居中）
-            container_layout.addWidget(model_frame)
-
             # 将容器设置为列表项
-            model_list.setItemWidget(model_item, container)
+            model_list.setItemWidget(model_item, model_frame)
 
-    return all_model
+    return all_prompt
