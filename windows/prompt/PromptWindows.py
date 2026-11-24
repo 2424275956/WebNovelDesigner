@@ -55,7 +55,6 @@ def prompt_scene_review_info(prompt_id, point_type):
 """页面信息"""
 def prompt_page_info(self, model):
     prompt_id = model['id']
-    self.this_prompt_id = prompt_id
     prompt_page = get_prompt_page(prompt_id)
     if prompt_page.is_data_none:
         """提示词为空"""
@@ -590,7 +589,7 @@ def button_group_parse(prompt_btn_group, prompt_type: int):
 
 def prompt_btn_clicked(self, prompt_type: int):
     """章节流程控制按钮触发"""
-    prompt_page = get_prompt_page(self.this_prompt_id)
+    prompt_page = get_prompt_page(self.prompt_id)
     # 提示词处理
     if PromptEnum.PromptType.PROCESS.value == prompt_type:
         self.global_system_prompt.setPlainText(prompt_page.process_system)
@@ -851,7 +850,7 @@ def review_page(self):
     self.scene_prompt_list.setItemAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
     self.scene_prompt_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     self.scene_prompt_list.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-    insert_scene_prompt_btn.clicked.connect(lambda : create_scene_prompt_text(self.scene_prompt_list))
+    insert_scene_prompt_btn.clicked.connect(lambda : create_original_scene_prompt(self, self.scene_prompt_list))
     # 渲染列表
     original_scene_layout.addWidget(self.scene_prompt_list)
 
@@ -887,7 +886,7 @@ def review_page(self):
     self.extra_scene_prompt_list.setItemAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
     self.extra_scene_prompt_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     self.extra_scene_prompt_list.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-    extra_insert_scene_prompt_btn.clicked.connect(lambda : create_scene_prompt_text(self.extra_scene_prompt_list))
+    extra_insert_scene_prompt_btn.clicked.connect(lambda : create_extra_scene_prompt(self, self.extra_scene_prompt_list))
     extra_scene_layout.addWidget(self.extra_scene_prompt_list)
 
     # 渲染默认页面
@@ -934,120 +933,27 @@ def prompt_text_slide(plain: QPlainTextEdit, title, layout, height):
     fream.setFrameShadow(QFrame.Shadow.Sunken)
     layout.addWidget(fream)
 
+def create_original_scene_prompt(self, scene_prompt_list):
+    """增加原文场景规则"""
+
+    prompt_page = get_prompt_page(self.prompt_id)
+    prompt_page.original_scene_list.insert(0, PromptSceneBO())
+    # 清空场景提示词
+    scene_prompt_list.clear()
+    # 渲染
+    review_scene_prompt_list(scene_prompt_list, prompt_page.original_scene_list)
+
+
 """增加场景规则"""
-def create_scene_prompt_text(scene_prompt_list):
-    # 新创卡片
-    model_item = QListWidgetItem()
-    # 设置高度（宽度由列表控制）
-    model_item.setSizeHint(QSize(1200, 200))
-    scene_prompt_list.insertItem(0, model_item)
+def create_extra_scene_prompt(self, scene_prompt_list):
+    """增加番外场景规则"""
 
-    # ===== 关键：创建一个居中容器 =====
-    container = QWidget()
-    container.setFixedSize(1200, 200)
-
-    # 容器内部使用水平布局，让卡片居中
-    container_layout = QHBoxLayout(container)
-    container_layout.setContentsMargins(10, 10, 10, 10)
-    container_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-    # 创建卡片
-    model_frame = QFrame()
-    model_frame.setFixedSize(1190, 200)
-    model_frame.setStyleSheet("""
-                QFrame {
-                    background-color: #2D3436;
-                    border-radius: 12px;
-                    border: 1px solid #3D4447;
-                }
-                QFrame:hover {
-                    border: 1px solid #4A90D9;
-                    background-color: #353D3F;
-                }
-            """)
-
-    # 卡片内部布局
-    frame_layout = QHBoxLayout(model_frame)
-    frame_layout.setContentsMargins(10, 5, 10, 5)
-    frame_layout.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-
-    ## 左部分
-    frame_left_you = QVBoxLayout()
-    frame_left_you.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-    frame_layout.addLayout(frame_left_you)
-    ## 左部分-第一行
-    frame_left_row1_layout = QHBoxLayout()
-    frame_left_row1_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    frame_left_you.addLayout(frame_left_row1_layout)
-    ### 场景名称
-    scene_name_title = QLabel("场景名称：")
-    scene_name_title.setFixedSize(80, 30)
-    scene_name_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    scene_name_title.setStyleSheet(title_style_sheet(color='white'))
-    frame_left_row1_layout.addWidget(scene_name_title)
-    ### 场景名称修改
-    scene_name = QLineEdit()
-    scene_name.setObjectName("scene_name")
-    scene_name.setFixedSize(300, 30)
-    scene_name.setAlignment(Qt.AlignmentFlag.AlignLeft)
-    scene_name.setStyleSheet(line_edit_style_sheet(15))
-    frame_left_row1_layout.addWidget(scene_name)
-
-    ## 左部分-第二行
-    frame_left_row2_layout = QHBoxLayout()
-    frame_left_row2_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    frame_left_you.addLayout(frame_left_row2_layout)
-    ### 识别框标题
-    identify_title = QLabel("<br>".join("场景识别匹配规则"))
-    identify_title.setFixedHeight(80)
-    identify_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    identify_title.setStyleSheet(title_style_sheet(color='white'))
-    frame_left_row2_layout.addWidget(identify_title, alignment=Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    ### 识别框
-    identify_text = QPlainTextEdit()
-    identify_text.setObjectName("identify_text")
-    identify_text.setFixedSize(350, 140)
-    identify_text.setStyleSheet(line_edit_style_sheet())
-    frame_left_row2_layout.addWidget(identify_text)
-
-    # 规则框标题
-    rules_title = QLabel("<br>".join("场景改写规则"))
-    rules_title.setFixedHeight(80)
-    rules_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    rules_title.setStyleSheet(title_style_sheet(color='white'))
-    frame_layout.addWidget(rules_title)
-    # 规则框
-    rules_text = QPlainTextEdit()
-    rules_text.setObjectName("rules_text")
-    rules_text.setFixedSize(640, 180)
-    rules_text.setStyleSheet(line_edit_style_sheet())
-    frame_layout.addWidget(rules_text, alignment=Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-
-    # 右部分
-    frame_right_layout = QVBoxLayout()
-    frame_right_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    frame_layout.addLayout(frame_right_layout)
-    # 按钮
-    scene_delete = QPushButton("🗑️删除")
-    scene_delete.setFixedSize(80, 30)
-    scene_delete.setStyleSheet(button_style_sheet())
-    scene_delete.clicked.connect(lambda : remove_scene_prompt(scene_prompt_list, model_item))
-    frame_right_layout.addWidget(scene_delete)
-    # 序号
-    sort = QLabel("序号：1")
-    sort.setObjectName("sort")
-    sort.setStyleSheet(title_style_sheet(color='white'))
-    frame_right_layout.addWidget(sort)
-    ## 弹开
-    frame_right_layout.addStretch()
-
-    # 将卡片添加到容器（居中）
-    container_layout.addWidget(model_frame)
-
-    # 将容器设置为列表项
-    scene_prompt_list.setItemWidget(model_item, container)
-    # 重排序
-    sort_scene_rules(scene_prompt_list)
+    prompt_page = get_prompt_page(self.prompt_id)
+    prompt_page.extra_scene_list.insert(0, PromptSceneBO())
+    # 清空场景提示词
+    scene_prompt_list.clear()
+    # 渲染
+    review_scene_prompt_list(scene_prompt_list, prompt_page.extra_scene_list)
 
 """用户提示词计数"""
 def system_prompt_count(title, prompt_title, prompt):
