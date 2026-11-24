@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushBu
 
 from config.GlobalProjectPageContext import get_prompt_page
 from enums import PromptEnum
+from pojo.bo.view_page.PromptPageBO import PromptSceneBO
 from resources.style.StyleSheet import button_style_sheet, title_style_sheet, line_edit_style_sheet, \
     list_widget_style_sheet, choose_button_style_sheet
 from sqlite.PromptDB import query_prompt_template, remove_prompt, import_prompt_template, save_prompt_info, \
@@ -14,15 +15,17 @@ from sqlite.PromptDB import query_prompt_template, remove_prompt, import_prompt_
 from utils.ClearLayoutRecursive import clear_layout
 from windows.prompt.InsertPrompt import InsertModel
 
-"""触发事件"""
 def on_item_clicked(self, item: QListWidgetItem):
+    """触发事件"""
+
     model = item.data(Qt.ItemDataRole.UserRole)
     # 设置配置ID
     self.prompt_id = model['id']
     prompt_page_info(self, model)
 
-"""提示词处理"""
 def prompt_page_review_info(prompt_id, point_type):
+    """提示词处理"""
+
     # 系统提示词
     system = query_prompt_template(prompt_id, point_type, PromptEnum.PromptPoint.SYSTEM.value)
     res_system = ""
@@ -34,6 +37,20 @@ def prompt_page_review_info(prompt_id, point_type):
     if user:
         res_user = user[0]['context']
     return res_system, res_user
+
+def prompt_scene_review_info(prompt_id, point_type):
+    """提示词场景规则"""
+
+    scene_list = query_prompt_template(prompt_id, point_type, PromptEnum.PromptPoint.SCENE.value)
+    res_list = []
+    if scene_list and len(scene_list) > 0:
+        for scene in scene_list:
+            item = PromptSceneBO()
+            item.scene_name = scene['scene_name']
+            item.scene_identify = scene['scene_identify']
+            item.scene_rule = scene['context']
+            res_list.append(item)
+    return res_list
 
 """页面信息"""
 def prompt_page_info(self, model):
@@ -62,6 +79,10 @@ def prompt_page_info(self, model):
         prompt_page.extra_framework_system, prompt_page.extra_framework_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.EXTRA_FRAMEWORK.value)
         prompt_page.repetition_system, prompt_page.repetition_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.REPETITION.value)
 
+        # 获取章节场景分析规则
+        prompt_page.original_scene_list = prompt_scene_review_info(prompt_id, PromptEnum.PromptType.ORIGINAL_SCENE.value)
+        prompt_page.extra_scene_list = prompt_scene_review_info(prompt_id, PromptEnum.PromptType.EXTRA_SCENE.value)
+
     # 标题
     self.conf_page_model_name.setText(prompt_page.name)
 
@@ -71,11 +92,11 @@ def prompt_page_info(self, model):
     # 清空场景提示词
     self.scene_prompt_list.clear()
     # 渲染
-    review_scene_prompt_list(self.scene_prompt_list, prompt_id, 3, 3)
+    review_scene_prompt_list(self.scene_prompt_list, prompt_page.original_scene_list)
     # 清空场景提示词
     self.extra_scene_prompt_list.clear()
     # 渲染
-    review_scene_prompt_list(self.extra_scene_prompt_list, prompt_id, 7, 3)
+    review_scene_prompt_list(self.extra_scene_prompt_list, prompt_page.extra_scene_list)
 
 """删除提示词模版"""
 def delete_prompt(self):
@@ -831,7 +852,6 @@ def review_page(self):
     self.scene_prompt_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     insert_scene_prompt_btn.clicked.connect(lambda : create_scene_prompt_text(self.scene_prompt_list))
     # 渲染列表
-    review_scene_prompt_list(self.scene_prompt_list, self.prompt_id, 3, 3)
     original_scene_layout.addWidget(self.scene_prompt_list)
 
     # 番外场景分析容器
@@ -866,8 +886,6 @@ def review_page(self):
     self.extra_scene_prompt_list.setItemAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
     self.extra_scene_prompt_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     extra_insert_scene_prompt_btn.clicked.connect(lambda : create_scene_prompt_text(self.extra_scene_prompt_list))
-    # 渲染列表
-    review_scene_prompt_list(self.extra_scene_prompt_list, self.prompt_id, 7, 3)
     extra_scene_layout.addWidget(self.extra_scene_prompt_list)
 
     # 渲染默认页面
@@ -1081,32 +1099,31 @@ def sort_scene_rules(scene_prompt_list):
                 if sort:
                     sort.setText(f"序号：{index + 1}")
 
-"""场景规则渲染列表"""
-def review_scene_prompt_list(model_list, prompt_id, point_type, prompt_type):
-    # 场景规则查询
-    all_scene_prompt = query_prompt_template(prompt_id, point_type, prompt_type)
-    # 内容不为空
-    if all_scene_prompt:
-        for row, prompt in enumerate(all_scene_prompt):
-            # 创建item占位
-            model_item = QListWidgetItem()
-            # 设置高度（宽度由列表控制）
-            model_item.setSizeHint(QSize(1200, 200))
-            model_list.addItem(model_item)
 
-            # ===== 关键：创建一个居中容器 =====
-            container = QWidget()
-            container.setFixedSize(1200, 200)
+def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
+    """场景规则渲染列表"""
 
-            # 容器内部使用水平布局，让卡片居中
-            container_layout = QHBoxLayout(container)
-            container_layout.setContentsMargins(10, 10, 10, 10)  # 上下各10px边距
-            container_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    # 场景规则处理
+    for row, prompt in enumerate(scene_list):
+        # 创建item占位
+        model_item = QListWidgetItem()
+        # 设置高度（宽度由列表控制）
+        model_item.setSizeHint(QSize(1200, 200))
+        model_list.addItem(model_item)
 
-            # 创建卡片
-            model_frame = QFrame()
-            model_frame.setFixedSize(1190, 200)
-            model_frame.setStyleSheet("""
+        # ===== 关键：创建一个居中容器 =====
+        container = QWidget()
+        container.setFixedSize(1200, 200)
+
+        # 容器内部使用水平布局，让卡片居中
+        container_layout = QHBoxLayout(container)
+        container_layout.setContentsMargins(10, 10, 10, 10)  # 上下各10px边距
+        container_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        # 创建卡片
+        model_frame = QFrame()
+        model_frame.setFixedSize(1190, 200)
+        model_frame.setStyleSheet("""
                 QFrame {
                     background-color: #2D3436;
                     border-radius: 12px;
@@ -1118,89 +1135,89 @@ def review_scene_prompt_list(model_list, prompt_id, point_type, prompt_type):
                 }
             """)
 
-            # 卡片内部布局
-            frame_layout = QHBoxLayout(model_frame)
-            frame_layout.setContentsMargins(10, 5, 10, 5)
-            frame_layout.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        # 卡片内部布局
+        frame_layout = QHBoxLayout(model_frame)
+        frame_layout.setContentsMargins(10, 5, 10, 5)
+        frame_layout.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
 
-            ## 左部分
-            frame_left_you = QVBoxLayout()
-            frame_left_you.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-            frame_layout.addLayout(frame_left_you)
-            ## 左部分-第一行
-            frame_left_row1_layout = QHBoxLayout()
-            frame_left_row1_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-            frame_left_you.addLayout(frame_left_row1_layout)
-            ### 场景名称
-            scene_name_title = QLabel("场景名称：")
-            scene_name_title.setFixedSize(80, 30)
-            scene_name_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-            scene_name_title.setStyleSheet(title_style_sheet(color='white'))
-            frame_left_row1_layout.addWidget(scene_name_title)
-            ### 场景名称修改
-            scene_name = QLineEdit()
-            scene_name.setObjectName("scene_name")
-            scene_name.setText(prompt['scene_name'])
-            scene_name.setFixedSize(300, 30)
-            scene_name.setAlignment(Qt.AlignmentFlag.AlignLeft)
-            scene_name.setStyleSheet(line_edit_style_sheet(15))
-            frame_left_row1_layout.addWidget(scene_name)
+        ## 左部分
+        frame_left_you = QVBoxLayout()
+        frame_left_you.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        frame_layout.addLayout(frame_left_you)
+        ## 左部分-第一行
+        frame_left_row1_layout = QHBoxLayout()
+        frame_left_row1_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        frame_left_you.addLayout(frame_left_row1_layout)
+        ### 场景名称
+        scene_name_title = QLabel("场景名称：")
+        scene_name_title.setFixedSize(80, 30)
+        scene_name_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        scene_name_title.setStyleSheet(title_style_sheet(color='white'))
+        frame_left_row1_layout.addWidget(scene_name_title)
+        ### 场景名称修改
+        scene_name = QLineEdit()
+        scene_name.setObjectName("scene_name")
+        scene_name.setText(prompt.scene_name)
+        scene_name.setFixedSize(300, 30)
+        scene_name.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        scene_name.setStyleSheet(line_edit_style_sheet(15))
+        frame_left_row1_layout.addWidget(scene_name)
 
-            ## 左部分-第二行
-            frame_left_row2_layout = QHBoxLayout()
-            frame_left_row2_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-            frame_left_you.addLayout(frame_left_row2_layout)
-            ### 识别框标题
-            identify_title = QLabel("<br>".join("场景识别匹配规则"))
-            identify_title.setFixedHeight(80)
-            identify_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-            identify_title.setStyleSheet(title_style_sheet(color='white'))
-            frame_left_row2_layout.addWidget(identify_title, alignment=Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-            ### 识别框
-            identify_text = QPlainTextEdit()
-            identify_text.setObjectName("identify_text")
-            identify_text.setPlainText(prompt['scene_identify'])
-            identify_text.setFixedSize(350, 140)
-            identify_text.setStyleSheet(line_edit_style_sheet())
-            frame_left_row2_layout.addWidget(identify_text)
+        ## 左部分-第二行
+        frame_left_row2_layout = QHBoxLayout()
+        frame_left_row2_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        frame_left_you.addLayout(frame_left_row2_layout)
+        ### 识别框标题
+        identify_title = QLabel("<br>".join("场景识别匹配规则"))
+        identify_title.setFixedHeight(80)
+        identify_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        identify_title.setStyleSheet(title_style_sheet(color='white'))
+        frame_left_row2_layout.addWidget(identify_title, alignment=Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        ### 识别框
+        identify_text = QPlainTextEdit()
+        identify_text.setObjectName("identify_text")
+        identify_text.setPlainText(prompt.scene_identify)
+        identify_text.setFixedSize(350, 140)
+        identify_text.setStyleSheet(line_edit_style_sheet())
+        frame_left_row2_layout.addWidget(identify_text)
 
-            # 规则框标题
-            rules_title = QLabel("<br>".join("场景改写规则"))
-            rules_title.setFixedHeight(80)
-            rules_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-            rules_title.setStyleSheet(title_style_sheet(color='white'))
-            frame_layout.addWidget(rules_title)
-            # 规则框
-            rules_text = QPlainTextEdit()
-            rules_text.setObjectName("rules_text")
-            rules_text.setPlainText(prompt['context'])
-            rules_text.setFixedSize(640, 180)
-            rules_text.setStyleSheet(line_edit_style_sheet())
-            frame_layout.addWidget(rules_text, alignment=Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        # 规则框标题
+        rules_title = QLabel("<br>".join("场景改写规则"))
+        rules_title.setFixedHeight(80)
+        rules_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        rules_title.setStyleSheet(title_style_sheet(color='white'))
+        frame_layout.addWidget(rules_title)
+        # 规则框
+        rules_text = QPlainTextEdit()
+        rules_text.setObjectName("rules_text")
+        rules_text.setPlainText(prompt.scene_rule)
+        rules_text.setFixedSize(640, 180)
+        rules_text.setStyleSheet(line_edit_style_sheet())
+        frame_layout.addWidget(rules_text, alignment=Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
 
-            # 右部分
-            frame_right_layout = QVBoxLayout()
-            frame_right_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-            frame_layout.addLayout(frame_right_layout)
-            # 按钮
-            scene_delete = QPushButton("🗑️删除")
-            scene_delete.setFixedSize(80, 30)
-            scene_delete.setStyleSheet(button_style_sheet())
-            scene_delete.clicked.connect(lambda : remove_scene_prompt(model_list, model_item))
-            frame_right_layout.addWidget(scene_delete)
-            # 序号
-            sort = QLabel("序号：1")
-            sort.setObjectName("sort")
-            sort.setStyleSheet(title_style_sheet(color='white'))
-            frame_right_layout.addWidget(sort)
-            ## 弹开
-            frame_right_layout.addStretch()
+        # 右部分
+        frame_right_layout = QVBoxLayout()
+        frame_right_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        frame_layout.addLayout(frame_right_layout)
+        # 按钮
+        scene_delete = QPushButton("🗑️删除")
+        scene_delete.setFixedSize(80, 30)
+        scene_delete.setStyleSheet(button_style_sheet())
+        scene_delete.clicked.connect(lambda : remove_scene_prompt(model_list, model_item))
+        frame_right_layout.addWidget(scene_delete)
+        # 序号
+        sort = QLabel(f"序号：{row + 1}")
+        sort.setObjectName("sort")
+        sort.setStyleSheet(title_style_sheet(color='white'))
+        frame_right_layout.addWidget(sort)
+        ## 弹开
+        frame_right_layout.addStretch()
 
-            # 将卡片添加到容器（居中）
-            container_layout.addWidget(model_frame)
+        # 将卡片添加到容器（居中）
+        container_layout.addWidget(model_frame)
 
-            # 将容器设置为列表项
-            model_list.setItemWidget(model_item, container)
+        # 将容器设置为列表项
+        model_list.setItemWidget(model_item, container)
 
 
 """更新模型列表"""
