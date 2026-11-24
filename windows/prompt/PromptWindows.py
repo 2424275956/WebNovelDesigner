@@ -623,8 +623,8 @@ def prompt_btn_clicked(self, prompt_type: int):
         self.original_scene_container.hide()
         self.extra_scene_container.hide()
     # 文本框扩容
-    auto_plain_size(self.global_system_prompt, self.global_system_prompt.document().documentLayout().documentSize())
-    auto_plain_size(self.global_user_prompt, self.global_user_prompt.document().documentLayout().documentSize())
+    auto_plain_size(self.global_system_prompt, self.global_system_prompt.document().documentLayout().documentSize(), self.global_system_prompt.document().blockCount())
+    auto_plain_size(self.global_user_prompt, self.global_user_prompt.document().documentLayout().documentSize(), self.global_user_prompt.document().blockCount())
     # 按钮组处理
     button_group_parse(prompt_page.prompt_btn_group, prompt_type)
 
@@ -898,11 +898,11 @@ def review_page(self):
     self.prompt_win_layout.addLayout(self.model_lower_layout)
 
 
-def auto_plain_size(plain: QPlainTextEdit, new_size):
+def auto_plain_size(plain: QPlainTextEdit, new_size, row_count):
     """更新文本框高度"""
     if not new_size.isValid():
         return
-    content_h = int(new_size.height() + 0.5) + 2 * plain.frameWidth()
+    content_h = int(new_size.height() + 0.5) + 1 * plain.frameWidth() * row_count
     target = max(300, content_h)
     if abs(plain.height() - target) > 1:
         plain.setFixedHeight(target)
@@ -923,7 +923,7 @@ def prompt_text_slide(plain: QPlainTextEdit, title, layout, height):
     # 高度
     plain.setFixedHeight(height)
     # 自动高度
-    plain.document().documentLayout().documentSizeChanged.connect(lambda : auto_plain_size(plain, plain.document().documentLayout().documentSize()))
+    plain.document().documentLayout().documentSizeChanged.connect(lambda : auto_plain_size(plain, plain.document().documentLayout().documentSize(), plain.document().blockCount()))
     plain.textChanged.connect(lambda : system_prompt_count(title, label, plain))
     layout.addWidget(plain)
     # 分割线
