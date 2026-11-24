@@ -12,7 +12,7 @@ from pojo.bo.view_page.PromptPageBO import PromptSceneBO, PromptPageBO
 from resources.style.StyleSheet import button_style_sheet, title_style_sheet, line_edit_style_sheet, \
     list_widget_style_sheet, choose_button_style_sheet, label_style_sheet
 from sqlite.PromptDB import query_prompt_template, remove_prompt, import_prompt_template, save_prompt_info, \
-    query_prompt_info_by_id, query_all_prompt
+     query_all_prompt
 from utils.ClearLayoutRecursive import clear_layout
 from windows.prompt.InsertPrompt import InsertModel
 
@@ -164,19 +164,6 @@ def import_prompt(self):
         QMessageBox.warning(self, "错误", f"❌ 未获取到文件地址")
         return False
 
-"""提示词校验"""
-def prompt_check(self, prompt, msg):
-    # 系统提示词
-    if prompt is None:
-        QMessageBox.warning(self, "错误", f"❌ 未获取到{msg}提示词模版")
-        return False
-    else:
-        if len(prompt.toPlainText()) <= 0:
-            QMessageBox.warning(self, "错误", f"❌ {msg}提示词规则为空")
-            return False
-    return True
-
-
 def save_prompt_conf(self):
     """保存模版"""
 
@@ -193,8 +180,10 @@ def save_prompt_conf(self):
     QMessageBox.warning(self, "错误", f"✅ 提示词模版保存成功")
     return True
 
-"""提示词校验"""
+
 def export_prompt_check(self, prompt_id, point_type, prompt_type, title, export_json, key):
+    """提示词校验"""
+
     prompt = query_prompt_template(prompt_id, point_type, prompt_type)
     if not prompt:
         QMessageBox.warning(self, "错误", f"❌ {title}提示词信息为空")
@@ -207,6 +196,7 @@ def export_prompt_check(self, prompt_id, point_type, prompt_type, title, export_
 
 def str_exits_check(check_str):
     """校验是否存在"""
+
     if check_str is None:
         return False
     if check_str and len(check_str) > 0:
@@ -549,11 +539,13 @@ def review_page(self):
 
     # 系统提示词
     self.global_system_prompt = QPlainTextEdit()
-    prompt_text_slide(self.global_system_prompt, "系统提示词", prompt_inner_layout, 400)
+    self.global_system_prompt.setObjectName("global_system_prompt")
+    prompt_text_slide(self, self.global_system_prompt, "系统提示词", prompt_inner_layout, 400)
 
     # 用户提示词
     self.global_user_prompt = QPlainTextEdit()
-    prompt_text_slide(self.global_user_prompt, "用户提示词", prompt_inner_layout, 400)
+    self.global_user_prompt.setObjectName("global_user_prompt")
+    prompt_text_slide(self, self.global_user_prompt, "用户提示词", prompt_inner_layout, 400)
 
     # 原文场景分析容器
     self.original_scene_container = QWidget()
@@ -645,7 +637,7 @@ def auto_plain_size(plain: QPlainTextEdit, new_size, row_count):
         plain.setFixedHeight(target)
 
 
-def prompt_text_slide(plain: QPlainTextEdit, title, layout, height):
+def prompt_text_slide(self, plain: QPlainTextEdit, title, layout, height):
     """系统提示词滑动窗口"""
 
     label = QLabel(f"{title},已输入：0 字符")
@@ -661,7 +653,7 @@ def prompt_text_slide(plain: QPlainTextEdit, title, layout, height):
     plain.setFixedHeight(height)
     # 自动高度
     plain.document().documentLayout().documentSizeChanged.connect(lambda : auto_plain_size(plain, plain.document().documentLayout().documentSize(), plain.document().blockCount()))
-    plain.textChanged.connect(lambda : system_prompt_count(title, label, plain))
+    plain.textChanged.connect(lambda checked=False, prompt_id=self.prompt_id : system_prompt_count(prompt_id, title, label, plain))
     layout.addWidget(plain)
     # 分割线
     fream = QFrame()
@@ -692,11 +684,44 @@ def create_extra_scene_prompt(self, scene_prompt_list):
     review_scene_prompt_list(scene_prompt_list, prompt_page.extra_scene_list)
 
 """用户提示词计数"""
-def system_prompt_count(title, prompt_title, prompt):
+def system_prompt_count(prompt_id, title, prompt_title, prompt):
     # 获取文字
     text = prompt.toPlainText()
     char_count = len(text)
     prompt_title.setText(f"{title},已输入：{char_count} 字符")
+    # 获取page
+    prompt_page = get_prompt_page(prompt_id)
+    is_system = "global_system_prompt" == prompt.objectName()
+    if prompt_page.this_point_btn == PromptEnum.PromptType.PROCESS.value:
+        if is_system:
+            prompt_page.process_system = text
+        else:
+            prompt_page.process_user = text
+    elif prompt_page.this_point_btn == PromptEnum.PromptType.ORIGINAL_SCENE.value:
+        if is_system:
+            prompt_page.original_scene_system = text
+        else:
+            prompt_page.original_scene_user = text
+    elif prompt_page.this_point_btn == PromptEnum.PromptType.ORIGINAL_FRAMEWORK.value:
+        if is_system:
+            prompt_page.original_framework_system = text
+        else:
+            prompt_page.original_framework_user = text
+    elif prompt_page.this_point_btn == PromptEnum.PromptType.EXTRA_SCENE.value:
+        if is_system:
+            prompt_page.extra_scene_system = text
+        else:
+            prompt_page.extra_scene_user = text
+    elif prompt_page.this_point_btn == PromptEnum.PromptType.EXTRA_FRAMEWORK.value:
+        if is_system:
+            prompt_page.extra_framework_system = text
+        else:
+            prompt_page.extra_framework_user = text
+    elif prompt_page.this_point_btn == PromptEnum.PromptType.REPETITION.value:
+        if is_system:
+            prompt_page.repetition_system = text
+        else:
+            prompt_page.repetition_user = text
 
 """用户提示词计数"""
 def user_prompt_count(self):
@@ -738,6 +763,17 @@ def sort_scene_rules(scene_prompt_list):
                 if sort:
                     sort.setText(f"序号：{index + 1}")
 
+def scene_name_clicked(prompt: PromptSceneBO, scene_name: QLineEdit):
+    """场景名称触发"""
+    prompt.scene_name = scene_name.text()
+
+def scene_identify_clicked(prompt: PromptSceneBO, scene_identify: QPlainTextEdit):
+    """场景匹配规则触发"""
+    prompt.scene_identify = scene_identify.toPlainText()
+
+def scene_rule_clicked(prompt: PromptSceneBO, rules_text: QPlainTextEdit):
+    """场景改写规则触发"""
+    prompt.scene_rule = rules_text.toPlainText()
 
 def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
     """场景规则渲染列表"""
@@ -791,6 +827,7 @@ def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
         scene_name.setFixedSize(300, 30)
         scene_name.setAlignment(Qt.AlignmentFlag.AlignLeft)
         scene_name.setStyleSheet(line_edit_style_sheet(15))
+        scene_name.textChanged.connect(lambda : scene_name_clicked(prompt, scene_name))
         frame_left_row1_layout.addWidget(scene_name)
 
         ## 左部分-第二行
@@ -809,6 +846,7 @@ def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
         identify_text.setPlainText(prompt.scene_identify)
         identify_text.setFixedSize(350, 140)
         identify_text.setStyleSheet(line_edit_style_sheet())
+        identify_text.textChanged.connect(lambda : scene_identify_clicked(prompt, identify_text))
         frame_left_row2_layout.addWidget(identify_text)
 
         # 规则框标题
@@ -823,6 +861,7 @@ def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
         rules_text.setPlainText(prompt.scene_rule)
         rules_text.setFixedSize(640, 180)
         rules_text.setStyleSheet(line_edit_style_sheet())
+        rules_text.textChanged.connect(lambda : scene_rule_clicked(prompt, rules_text))
         frame_layout.addWidget(rules_text, alignment=Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
 
         # 右部分
