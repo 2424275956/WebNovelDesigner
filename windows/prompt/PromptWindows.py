@@ -3,7 +3,8 @@ import os
 
 from PySide6.QtCore import Qt, QSize, QTimer
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFrame, QListWidget, \
-    QListWidgetItem, QDialog, QPlainTextEdit, QScrollArea, QLineEdit, QFileDialog, QMessageBox, QButtonGroup
+    QListWidgetItem, QDialog, QPlainTextEdit, QScrollArea, QLineEdit, QFileDialog, QMessageBox, QButtonGroup, \
+    QApplication
 
 from config.GlobalProjectPageContext import get_prompt_page
 from enums import PromptEnum
@@ -975,8 +976,11 @@ def remove_scene_prompt(scene_prompt_list, scene_list, row_index):
     # 剔除列表对象
     scene_list.pop(row_index)
 
+    # 清除焦点来去除卡顿
+    QApplication.instance().focusWidget().clearFocus()
+    # 清除已有内容
     scene_prompt_list.clear()
-    # 把重建推迟 0 毫秒
+    # 重建
     review_scene_prompt_list(scene_prompt_list, scene_list)
 
 
