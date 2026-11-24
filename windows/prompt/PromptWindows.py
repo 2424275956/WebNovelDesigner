@@ -1,7 +1,7 @@
 import json as std_json
 import os
 
-from PySide6.QtCore import Qt, QSize, QTimer
+from PySide6.QtCore import Qt, QSize
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFrame, QListWidget, \
     QListWidgetItem, QDialog, QPlainTextEdit, QScrollArea, QLineEdit, QFileDialog, QMessageBox, QButtonGroup, \
     QApplication
@@ -12,9 +12,10 @@ from pojo.bo.view_page.PromptPageBO import PromptSceneBO, PromptPageBO
 from resources.style.StyleSheet import button_style_sheet, title_style_sheet, line_edit_style_sheet, \
     list_widget_style_sheet, choose_button_style_sheet, label_style_sheet
 from sqlite.PromptDB import query_prompt_template, remove_prompt, import_prompt_template, save_prompt_info, \
-     query_all_prompt
+    query_all_prompt
 from utils.ClearLayoutRecursive import clear_layout
 from windows.prompt.InsertPrompt import InsertModel
+
 
 def on_item_clicked(self, item: QListWidgetItem):
     """触发事件"""
@@ -316,6 +317,7 @@ def button_group_parse(prompt_btn_group, prompt_type: int):
 def prompt_btn_clicked(self, prompt_type: int):
     """章节流程控制按钮触发"""
     prompt_page = get_prompt_page(self.prompt_id)
+    prompt_page.this_point_btn = prompt_type
     # 提示词处理
     if PromptEnum.PromptType.PROCESS.value == prompt_type:
         self.global_system_prompt.setPlainText(prompt_page.process_system)
@@ -669,7 +671,7 @@ def prompt_text_slide(self, plain: QPlainTextEdit, title, layout, height):
     plain.setFixedHeight(height)
     # 自动高度
     plain.document().documentLayout().documentSizeChanged.connect(lambda : auto_plain_size(plain, plain.document().documentLayout().documentSize(), get_visual_line_count(plain)))
-    plain.textChanged.connect(lambda checked=False, prompt_id=self.prompt_id : system_prompt_count(prompt_id, title, label, plain))
+    plain.textChanged.connect(lambda checked=False : system_prompt_count(self.prompt_id, title, label, plain))
     layout.addWidget(plain)
     # 分割线
     fream = QFrame()
