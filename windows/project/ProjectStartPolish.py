@@ -12,7 +12,7 @@ from config.GlobalMap import APP_STATE, APP_FUTURE, APP_STOP_EVENT, APP_STREAM_O
 from config.GlobalOverGraphContext import cleanup_project_over_graph
 from config.GlobalProjectPageContext import get_project_page
 from pojo.bo.polish import PolishTransmit
-from pojo.bo.project.ProjectPageBO import ProjectPageBO
+from pojo.bo.view_page.ProjectPageBO import ProjectPageBO
 from pojo.table import Project
 from sqlite.ModelDB import query_model_by_id
 from sqlite.ProjectDB import query_project_by_id

@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QFrame, QListWid
 
 from config.GlobalMap import APP_STATE, APP_STREAM_OUT, APP_PROJECT_CHAPTER_MAP
 from config.GlobalProjectPageContext import get_project_page
-from pojo.bo.project.ProjectPageBO import ProjectPageBO
+from pojo.bo.view_page.ProjectPageBO import ProjectPageBO
 from pojo.table import Chapter, Project
 from pojo.table.Chapter import ChapterBO
 from resources.style.StyleSheet import title_style_sheet, line_edit_style_sheet, button_style_sheet, label_style_sheet, \

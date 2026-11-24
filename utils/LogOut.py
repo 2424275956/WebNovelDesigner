@@ -3,7 +3,7 @@ import os
 import shiboken6
 from PySide6.QtGui import QTextCursor
 
-from pojo.bo.project.ProjectPageBO import ProjectPageBO
+from pojo.bo.view_page.ProjectPageBO import ProjectPageBO
 
 
 def open_file(file_path):

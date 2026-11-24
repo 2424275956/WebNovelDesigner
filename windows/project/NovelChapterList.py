@@ -2,7 +2,7 @@ from PySide6.QtCore import Qt, QSize
 from PySide6.QtWidgets import QVBoxLayout, QApplication
 
 from config.GlobalMap import APP_STATE, APP_PROJECT_STOP_CHAPTER_MAP
-from pojo.bo.project.ProjectPageBO import ProjectPageBO
+from pojo.bo.view_page.ProjectPageBO import ProjectPageBO
 from pojo.table.Chapter import sqliteToChapter
 from sqlite.ChapterDB import query_project_chapter_by_id, count_all_chapter_num, count_success_chapter_num, \
     count_fail_chapter_num, count_extra_chapter_num, query_chapter_by_id, \

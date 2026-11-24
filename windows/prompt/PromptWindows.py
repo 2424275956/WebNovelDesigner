@@ -5,7 +5,8 @@ from PySide6.QtCore import Qt, QSize
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFrame, QListWidget, \
     QListWidgetItem, QDialog, QPlainTextEdit, QScrollArea, QLineEdit, QFileDialog, QMessageBox
 
-from resources.style.StyleSheet import button_style_sheet, title_style_sheet, line_edit_style_sheet
+from resources.style.StyleSheet import button_style_sheet, title_style_sheet, line_edit_style_sheet, \
+    list_widget_style_sheet
 from sqlite.PromptDB import query_prompt_template, remove_prompt, import_prompt_template, save_prompt_info, \
     query_prompt_info_by_id, query_all_prompt
 from utils.ClearLayoutRecursive import clear_layout
@@ -38,29 +39,15 @@ def prompt_page_info(self, model):
     # 标题
     self.conf_page_model_name.setText(model['name'])
     """角色分析"""
-    prompt_page_review_info(model, self.role_system_prompt, self.role_user_prompt, 1)
-    """关系分析"""
-    prompt_page_review_info(model, self.relation_system_prompt, self.relation_user_prompt, 2)
-    """流程控制"""
-    prompt_page_review_info(model, self.process_system_prompt, self.process_user_prompt, 6)
-    """改写-场景分析"""
-    prompt_page_review_info(model, self.scene_system_prompt, self.scene_user_prompt, 3)
+    prompt_page_review_info(model, self.global_system_prompt, self.global_user_prompt, 1)
     # 清空场景提示词
     self.scene_prompt_list.clear()
     # 渲染
     review_scene_prompt_list(self.scene_prompt_list, model['id'], 3, 3)
-    """改写-脉络改写"""
-    prompt_page_review_info(model, self.framework_system_prompt, self.framework_user_prompt, 4)
-    """番外-场景分析"""
-    prompt_page_review_info(model, self.extra_scene_system_prompt, self.extra_scene_user_prompt, 7)
     # 清空场景提示词
     self.extra_scene_prompt_list.clear()
     # 渲染
     review_scene_prompt_list(self.extra_scene_prompt_list, model['id'], 7, 3)
-    """番外-脉络生成"""
-    prompt_page_review_info(model, self.extra_framework_system_prompt, self.extra_framework_user_prompt, 8)
-    """结果润色"""
-    prompt_page_review_info(model, self.polish_system_prompt, self.polish_user_prompt, 5)
 
 """删除提示词模版"""
 def delete_prompt(self):
@@ -596,6 +583,7 @@ def review_page(self):
     # 设置大小
     self.prompt_list.setFixedWidth(200)
     self.prompt_list.setItemAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
+    self.prompt_list.setStyleSheet(list_widget_style_sheet())
     self.prompt_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     # 渲染列表
     self.all_prompt = review_prompt_list(self.prompt_list)
@@ -623,9 +611,9 @@ def review_page(self):
     conf_page_row1 = QHBoxLayout()
     conf_page_row1.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     # 第一列
-    self.conf_page_model_name = QLabel("-")
+    self.conf_page_model_name = QLineEdit("-")
     self.conf_page_model_name.setAlignment(Qt.AlignmentFlag.AlignLeft)
-    self.conf_page_model_name.setStyleSheet(title_style_sheet())
+    self.conf_page_model_name.setStyleSheet(line_edit_style_sheet())
     conf_page_row1.addWidget(self.conf_page_model_name)
     # 弹开
     conf_page_row1.addStretch()
@@ -654,6 +642,53 @@ def review_page(self):
     conf_page_fream1.setFrameShadow(QFrame.Shadow.Sunken)
     self.conf_page.addWidget(conf_page_fream1)
 
+    # 插入按钮
+    self.point_prompt_btn_layout = QHBoxLayout()
+    self.point_prompt_btn_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    self.conf_page.addLayout(self.point_prompt_btn_layout)
+
+    ## 流程控制按钮
+    self.process_prompt_btn = QPushButton("流程控制")
+    self.process_prompt_btn.setStyleSheet(button_style_sheet())
+    self.process_prompt_btn.setFixedSize(200, 40)
+    self.process_prompt_btn.clicked.connect(lambda : process_prompt_clicked(self))
+    self.point_prompt_btn_layout.addWidget(self.process_prompt_btn)
+
+    ## 原文场景分析
+    self.original_scene_btn = QPushButton("原文场景分析")
+    self.original_scene_btn.setStyleSheet(button_style_sheet())
+    self.original_scene_btn.setFixedSize(200, 40)
+    self.original_scene_btn.clicked.connect(lambda : original_scene_clicked(self))
+    self.point_prompt_btn_layout.addWidget(self.original_scene_btn)
+
+    ## 原文剧情改写
+    self.original_framework_btn = QPushButton("原文剧情改写")
+    self.original_framework_btn.setStyleSheet(button_style_sheet())
+    self.original_framework_btn.setFixedSize(200, 40)
+    self.original_framework_btn.clicked.connect(lambda : original_framework_clicked(self))
+    self.point_prompt_btn_layout.addWidget(self.original_framework_btn)
+
+    ## 番外场景分析
+    self.extra_scene_btn = QPushButton("番外场景分析")
+    self.extra_scene_btn.setStyleSheet(button_style_sheet())
+    self.extra_scene_btn.setFixedSize(200, 40)
+    self.extra_scene_btn.clicked.connect(lambda : extra_scene_clicked(self))
+    self.point_prompt_btn_layout.addWidget(self.extra_scene_btn)
+
+    ## 番外剧情撰写
+    self.extra_framework_btn = QPushButton("番外剧情撰写")
+    self.extra_framework_btn.setStyleSheet(button_style_sheet())
+    self.extra_framework_btn.setFixedSize(200, 40)
+    self.extra_framework_btn.clicked.connect(lambda : extra_framework_clicked(self))
+    self.point_prompt_btn_layout.addWidget(self.extra_framework_btn)
+
+    ## 重复剧情整理
+    self.repetition_btn = QPushButton("重复剧情整理")
+    self.repetition_btn.setStyleSheet(button_style_sheet())
+    self.repetition_btn.setFixedSize(200, 40)
+    self.repetition_btn.clicked.connect(lambda : repetition_prompt_clicked(self))
+    self.point_prompt_btn_layout.addWidget(self.repetition_btn)
+
     # 创建滚动区域
     scroll_area = QScrollArea(self)
     # 【关键】允许内容自适应宽度
@@ -664,59 +699,36 @@ def review_page(self):
     # 创建内容容器
     prompt_widget = QWidget()
     scroll_area.setWidget(prompt_widget)
+    self.conf_page.addWidget(scroll_area)
 
     # 创建水平内部布局
     prompt_inner_layout = QVBoxLayout(prompt_widget)
     prompt_inner_layout.setSpacing(10)
 
-    """角色分析"""
     # 系统提示词
-    self.role_system_prompt = QPlainTextEdit()
-    prompt_text_slide(self.role_system_prompt, "角色分析系统提示词（最好1000字以内，过长会导致遗忘设定）", prompt_inner_layout, 400)
-    # 用户提示词
-    self.role_user_prompt = QPlainTextEdit()
-    prompt_text_slide(self.role_user_prompt, "角色分析用户提示词（主要为改写规则）", prompt_inner_layout, 400)
+    self.global_system_prompt = QPlainTextEdit()
+    prompt_text_slide(self.global_system_prompt, "系统提示词", prompt_inner_layout, 400)
 
-    """关系分析"""
-    # 系统提示词
-    self.relation_system_prompt = QPlainTextEdit()
-    prompt_text_slide(self.relation_system_prompt, "关系分析系统提示词（最好1000字以内，过长会导致遗忘设定）", prompt_inner_layout, 400)
     # 用户提示词
-    self.relation_user_prompt = QPlainTextEdit()
-    prompt_text_slide(self.relation_user_prompt, "关系分析用户提示词（主要为改写规则）", prompt_inner_layout, 400)
+    self.global_user_prompt = QPlainTextEdit()
+    prompt_text_slide(self.global_user_prompt, "用户提示词", prompt_inner_layout, 400)
 
-    """流程控制"""
-    # 系统提示词
-    self.process_system_prompt = QPlainTextEdit()
-    prompt_text_slide(self.process_system_prompt, "流程控制系统提示词（最好1000字以内，过长会导致遗忘设定）", prompt_inner_layout, 400)
-    # 用户提示词
-    self.process_user_prompt = QPlainTextEdit()
-    prompt_text_slide(self.process_user_prompt, "流程控制用户提示词（主要为改写规则）", prompt_inner_layout, 400)
-
-    """改写-场景分析"""
-    # 系统提示词
-    self.scene_system_prompt = QPlainTextEdit()
-    prompt_text_slide(self.scene_system_prompt, "改写-场景分析系统提示词（最好1000字以内，过长会导致遗忘设定）", prompt_inner_layout, 400)
-    # 用户提示词
-    self.scene_user_prompt = QPlainTextEdit()
-    prompt_text_slide(self.scene_user_prompt, "改写-场景分析用户提示词（主要为改写规则）", prompt_inner_layout, 400)
     # 场景提示词顶部
-    scene_prompt_top = QHBoxLayout()
-    scene_prompt_top.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    self.original_scene_prompt_layout = QHBoxLayout()
+    self.original_scene_prompt_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     # 场景提示词内容
-    scene_prompt_title = QLabel("改写-场景提示词")
+    scene_prompt_title = QLabel("原文场景分析提示词")
     scene_prompt_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     scene_prompt_title.setStyleSheet(title_style_sheet())
-    scene_prompt_top.addWidget(scene_prompt_title)
+    self.original_scene_prompt_layout.addWidget(scene_prompt_title)
     # 弹开
-    scene_prompt_top.addStretch()
+    self.original_scene_prompt_layout.addStretch()
     # 增加场景规则
     insert_scene_prompt_btn = QPushButton("+ 新增场景规则")
     insert_scene_prompt_btn.setFixedSize(120, 30)
     insert_scene_prompt_btn.setStyleSheet(button_style_sheet())
-    scene_prompt_top.addWidget(insert_scene_prompt_btn)
-    prompt_inner_layout.addLayout(scene_prompt_top)
-
+    self.original_scene_prompt_layout.addWidget(insert_scene_prompt_btn)
+    prompt_inner_layout.addLayout(self.original_scene_prompt_layout)
     # 场景提示词列表
     self.scene_prompt_list = QListWidget()
     self.scene_prompt_list.setContentsMargins(10, 10, 10, 10)
@@ -729,37 +741,22 @@ def review_page(self):
     review_scene_prompt_list(self.scene_prompt_list, self.prompt_id, 3, 3)
     prompt_inner_layout.addWidget(self.scene_prompt_list)
 
-    """改写-脉络改写"""
-    # 系统提示词
-    self.framework_system_prompt = QPlainTextEdit()
-    prompt_text_slide(self.framework_system_prompt, "改写-脉络改写系统提示词（最好1000字以内，过长会导致遗忘设定）", prompt_inner_layout, 400)
-    # 用户提示词
-    self.framework_user_prompt = QPlainTextEdit()
-    prompt_text_slide(self.framework_user_prompt, "改写-脉络改写用户提示词（主要为改写规则）", prompt_inner_layout, 400)
-
-    """番外-场景规则"""
-    # 系统提示词
-    self.extra_scene_system_prompt = QPlainTextEdit()
-    prompt_text_slide(self.extra_scene_system_prompt, "番外-场景分析系统提示词（最好1000字以内，过长会导致遗忘设定）", prompt_inner_layout, 400)
-    # 用户提示词
-    self.extra_scene_user_prompt = QPlainTextEdit()
-    prompt_text_slide(self.extra_scene_user_prompt, "番外-场景分析用户提示词（主要为改写规则）", prompt_inner_layout, 400)
     # 场景提示词顶部
-    extra_scene_prompt_top = QHBoxLayout()
-    extra_scene_prompt_top.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    self.extra_scene_prompt_layout = QHBoxLayout()
+    self.extra_scene_prompt_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     # 场景提示词内容
-    extra_scene_prompt_title = QLabel("番外-场景提示词")
+    extra_scene_prompt_title = QLabel("番外场景分析提示词")
     extra_scene_prompt_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     extra_scene_prompt_title.setStyleSheet(title_style_sheet())
-    extra_scene_prompt_top.addWidget(extra_scene_prompt_title)
+    self.extra_scene_prompt_layout.addWidget(extra_scene_prompt_title)
     # 弹开
-    extra_scene_prompt_top.addStretch()
+    self.extra_scene_prompt_layout.addStretch()
     # 增加场景规则
     extra_insert_scene_prompt_btn = QPushButton("+ 新增场景规则")
     extra_insert_scene_prompt_btn.setFixedSize(120, 30)
     extra_insert_scene_prompt_btn.setStyleSheet(button_style_sheet())
-    extra_scene_prompt_top.addWidget(extra_insert_scene_prompt_btn)
-    prompt_inner_layout.addLayout(extra_scene_prompt_top)
+    self.extra_scene_prompt_layout.addWidget(extra_insert_scene_prompt_btn)
+    prompt_inner_layout.addLayout(self.extra_scene_prompt_layout)
 
     # 场景提示词列表
     self.extra_scene_prompt_list = QListWidget()
@@ -773,25 +770,6 @@ def review_page(self):
     review_scene_prompt_list(self.extra_scene_prompt_list, self.prompt_id, 7, 3)
     prompt_inner_layout.addWidget(self.extra_scene_prompt_list)
 
-    """番外-脉络生成"""
-    # 系统提示词
-    self.extra_framework_system_prompt = QPlainTextEdit()
-    prompt_text_slide(self.extra_framework_system_prompt, "番外-脉络生成系统提示词（最好1000字以内，过长会导致遗忘设定）", prompt_inner_layout, 400)
-    # 用户提示词
-    self.extra_framework_user_prompt = QPlainTextEdit()
-    prompt_text_slide(self.extra_framework_user_prompt, "番外-脉络生成用户提示词（主要为改写规则）", prompt_inner_layout, 400)
-
-
-    """结果润色"""
-    # 系统提示词
-    self.polish_system_prompt = QPlainTextEdit()
-    prompt_text_slide(self.polish_system_prompt, "结果润色系统提示词（最好1000字以内，过长会导致遗忘设定）", prompt_inner_layout, 400)
-    # 用户提示词
-    self.polish_user_prompt = QPlainTextEdit()
-    prompt_text_slide(self.polish_user_prompt, "结果润色用户提示词（主要为改写规则）", prompt_inner_layout, 400)
-
-    self.conf_page.addWidget(scroll_area)
-
     # 渲染默认页面
     if self.all_prompt:
         prompt_page_info(self, self.all_prompt[0])
@@ -801,15 +779,33 @@ def review_page(self):
     # 尾部插入
     self.prompt_win_layout.addLayout(self.model_lower_layout)
 
-"""系统提示词滑动窗口"""
+
+def auto_plain_size(plain, new_size):
+    """更新文本框高度"""
+    if not new_size.isValid():
+        return
+    content_h = int(new_size.height() + 0.5) + 2 * plain.frameWidth()
+    target = max(300, content_h)
+    if abs(plain.height() - target) > 1:
+        plain.setFixedHeight(target)
+
+
 def prompt_text_slide(plain, title, layout, height):
+    """系统提示词滑动窗口"""
+
     label = QLabel(f"{title},已输入：0 字符")
     label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     label.setStyleSheet(title_style_sheet())
     layout.addWidget(label)
     # 系统提示词框
     plain.setStyleSheet(line_edit_style_sheet())
+    # 去除滑动条
+    plain.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    plain.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    # 高度
     plain.setFixedHeight(height)
+    # 自动高度
+    plain.document().documentLayout().documentSizeChanged.connect(lambda : auto_plain_size(plain, plain.document().documentLayout().documentSize()))
     plain.textChanged.connect(lambda : system_prompt_count(title, label, plain))
     layout.addWidget(plain)
     # 分割线
@@ -1117,6 +1113,7 @@ def review_prompt_list(model_list):
     # 模型配置非空
     if all_model is not None:
         for index, model in enumerate(all_model):
+
             # 创建item占位
             model_item = QListWidgetItem()
             # 设置高度（宽度由列表控制）
@@ -1130,21 +1127,21 @@ def review_prompt_list(model_list):
 
             # 容器内部使用水平布局，让卡片居中
             container_layout = QHBoxLayout(container)
-            container_layout.setContentsMargins(0, 10, 0, 10)  # 上下各10px边距
+            container_layout.setContentsMargins(0, 0, 0, 0)  # 上下各0px边距
             container_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
             # 创建卡片
             model_frame = QFrame()
-            model_frame.setFixedSize(180, 100)
+            model_frame.setFixedSize(200, 80)
             model_frame.setStyleSheet("""
                 QFrame {
-                    background-color: #2D3436;
-                    border-radius: 12px;
-                    border: 1px solid #3D4447;
+                    background-color: #000000; /* 背景改为纯黑 */
+                    color: #FFFFFF;            /* 字体颜色改为白色 */
+                    border: 1px solid #333333; /* 边框改为深灰，避免在黑色背景下太突兀 */
                 }
                 QFrame:hover {
-                    border: 1px solid #4A90D9;
-                    background-color: #353D3F;
+                    background-color: #1A1A1A; /* 悬停时变为深灰色，提供视觉反馈 */
+                    border: 1px solid #4A90D9; /* 保持悬停时的蓝色高亮边框 */
                 }
             """)
 
