@@ -9,7 +9,7 @@ from config.GlobalProjectPageContext import get_prompt_page
 from enums import PromptEnum
 from pojo.bo.view_page.PromptPageBO import PromptSceneBO
 from resources.style.StyleSheet import button_style_sheet, title_style_sheet, line_edit_style_sheet, \
-    list_widget_style_sheet, choose_button_style_sheet
+    list_widget_style_sheet, choose_button_style_sheet, label_style_sheet
 from sqlite.PromptDB import query_prompt_template, remove_prompt, import_prompt_template, save_prompt_info, \
     query_prompt_info_by_id, query_all_prompt
 from utils.ClearLayoutRecursive import clear_layout
@@ -850,6 +850,7 @@ def review_page(self):
     self.scene_prompt_list.setFixedHeight(500)
     self.scene_prompt_list.setItemAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
     self.scene_prompt_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    self.scene_prompt_list.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     insert_scene_prompt_btn.clicked.connect(lambda : create_scene_prompt_text(self.scene_prompt_list))
     # 渲染列表
     original_scene_layout.addWidget(self.scene_prompt_list)
@@ -885,6 +886,7 @@ def review_page(self):
     self.extra_scene_prompt_list.setFixedHeight(500)
     self.extra_scene_prompt_list.setItemAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
     self.extra_scene_prompt_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    self.extra_scene_prompt_list.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     extra_insert_scene_prompt_btn.clicked.connect(lambda : create_scene_prompt_text(self.extra_scene_prompt_list))
     extra_scene_layout.addWidget(self.extra_scene_prompt_list)
 
@@ -1103,6 +1105,7 @@ def sort_scene_rules(scene_prompt_list):
 def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
     """场景规则渲染列表"""
 
+    model_list.setFixedHeight(max(500, len(scene_list) * 200))
     # 场景规则处理
     for row, prompt in enumerate(scene_list):
         # 创建item占位
@@ -1122,7 +1125,7 @@ def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
 
         # 创建卡片
         model_frame = QFrame()
-        model_frame.setFixedSize(1190, 200)
+        model_frame.setFixedSize(1180, 200)
         model_frame.setStyleSheet("""
                 QFrame {
                     background-color: #2D3436;
@@ -1152,7 +1155,7 @@ def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
         scene_name_title = QLabel("场景名称：")
         scene_name_title.setFixedSize(80, 30)
         scene_name_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        scene_name_title.setStyleSheet(title_style_sheet(color='white'))
+        scene_name_title.setStyleSheet(label_style_sheet(color='white'))
         frame_left_row1_layout.addWidget(scene_name_title)
         ### 场景名称修改
         scene_name = QLineEdit()
@@ -1171,7 +1174,7 @@ def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
         identify_title = QLabel("<br>".join("场景识别匹配规则"))
         identify_title.setFixedHeight(80)
         identify_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        identify_title.setStyleSheet(title_style_sheet(color='white'))
+        identify_title.setStyleSheet(label_style_sheet(color='white'))
         frame_left_row2_layout.addWidget(identify_title, alignment=Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         ### 识别框
         identify_text = QPlainTextEdit()
@@ -1185,7 +1188,7 @@ def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
         rules_title = QLabel("<br>".join("场景改写规则"))
         rules_title.setFixedHeight(80)
         rules_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        rules_title.setStyleSheet(title_style_sheet(color='white'))
+        rules_title.setStyleSheet(label_style_sheet(color='white'))
         frame_layout.addWidget(rules_title)
         # 规则框
         rules_text = QPlainTextEdit()
@@ -1208,7 +1211,7 @@ def review_scene_prompt_list(model_list, scene_list: list[PromptSceneBO]):
         # 序号
         sort = QLabel(f"序号：{row + 1}")
         sort.setObjectName("sort")
-        sort.setStyleSheet(title_style_sheet(color='white'))
+        sort.setStyleSheet(label_style_sheet(color='white'))
         frame_right_layout.addWidget(sort)
         ## 弹开
         frame_right_layout.addStretch()
