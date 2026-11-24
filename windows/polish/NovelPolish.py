@@ -25,7 +25,7 @@ GLOBAL_POLISH_FUNC = {
 """全局节点名称"""
 GLOBAL_POINT_NAME = {
     ChapterPoint.ROLE_ANALYSIS.value: "角色分析",
-    ChapterPoint.PROCESS_CHOOSES.value: "流程控制",
+    ChapterPoint.PROCESS_CHOOSES.value: "章节流程控制",
     ChapterPoint.ORIGINAL_SCENE.value: "原文场景分析",
     ChapterPoint.ORIGINAL_FRAMEWORK.value: "原文改写",
     ChapterPoint.EXTRA_SCENE.value: "番外场景分析",

@@ -124,7 +124,7 @@ def review_chapter_word_count(chapter_model: ChapterBO, is_current_running):
         elif ChapterPoint.ROLE_ANALYSIS.value == chapter_model.point:
             word_label.setText(f"场景角色分析中···")
         elif ChapterPoint.PROCESS_CHOOSES.value == chapter_model.point:
-            word_label.setText(f"流程控制判断中···")
+            word_label.setText(f"章节流程控制判断中···")
         elif ChapterPoint.ORIGINAL_SCENE.value ==  chapter_model.point:
             word_label.setText(f"原文场景匹配中···")
         elif ChapterPoint.ORIGINAL_FRAMEWORK.value == chapter_model.point:
@@ -169,7 +169,7 @@ def review_chapter_running_status(custom_widget, is_stop, chapter_model: Chapter
     elif ChapterPoint.ROLE_ANALYSIS.value == chapter_model.point:
         word_label.setText(f"场景角色分析中···")
     elif ChapterPoint.PROCESS_CHOOSES.value == chapter_model.point:
-        word_label.setText(f"流程控制判断中···")
+        word_label.setText(f"章节流程控制判断中···")
     elif ChapterPoint.ORIGINAL_SCENE.value ==  chapter_model.point:
         word_label.setText(f"原文场景匹配中···")
     elif ChapterPoint.ORIGINAL_FRAMEWORK.value == chapter_model.point:

@@ -25,7 +25,7 @@ def save_prompt_info(req_json):
     save_prompt(prompt_id, req_json['role_system'], req_json['role_user'], 1)
     """关系分析"""
     save_prompt(prompt_id, req_json['relation_system'], req_json['relation_user'], 2)
-    """流程控制"""
+    """章节流程控制"""
     save_prompt(prompt_id, req_json['process_system'], req_json['process_user'], 6)
     """改写-场景分析"""
     save_prompt(prompt_id, req_json['scene_system'], req_json['scene_user'], 3)

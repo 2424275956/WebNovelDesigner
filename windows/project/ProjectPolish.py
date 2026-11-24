@@ -185,7 +185,7 @@ def text_combo_box_connect(project_page, text: str):
                     project_page.text_context.appendPlainText(f"        {line}")
         elif "关系分析" == text:
             project_page.text_context.setPlainText(text_json_formatted(chapter_model.relation_content))
-        elif "流程控制" == text:
+        elif "章节流程控制" == text:
             project_page.text_context.setPlainText(text_json_formatted(chapter_model.process_content))
         elif "场景规则" == text:
             project_page.text_context.setPlainText(text_json_formatted(chapter_model.scene_content))
@@ -398,7 +398,7 @@ def polist_page(self, project_id):
     text_combo_box = QComboBox()
     text_combo_box.addItem("原文内容", 1)
     text_combo_box.addItem("关系分析", 2)
-    text_combo_box.addItem("流程控制", 3)
+    text_combo_box.addItem("章节流程控制", 3)
     text_combo_box.addItem("场景规则", 4)
     text_combo_box.addItem("结果内容", 5)
     text_combo_box.setFixedSize(200, 30)

@@ -9,7 +9,7 @@ class ProjectBO(BaseModel):
     author: str = Field(description="作者")
     prompt_id: int|None = Field(default=None, description="提示词模版ID")
     role_model_id: int|None = Field(default=None, description="角色分析模型ID")
-    process_model_id: int|None = Field(default=None, description="流程控制模型ID")
+    process_model_id: int|None = Field(default=None, description="章节流程控制模型ID")
     scene_model_id: int|None = Field(default=None, description="场景规则模型ID")
     framework_model_id: int|None = Field(default=None, description="脉络改写模型ID")
     extra_scene_model_id: int|None = Field(default=None, description="番外扩写场景分析模型ID")

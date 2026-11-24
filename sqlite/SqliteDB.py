@@ -41,7 +41,7 @@ class SqliteDB:
                         author TEXT NOT NULL,                           -- 作者
                         prompt_id INTEGER DEFAULT NULL,                 -- 提示词模版ID
                         role_model_id INTEGER DEFAULT NULL,             -- 角色分析模型ID
-                        process_model_id INTEGER DEFAULT NULL,          -- 流程控制模型ID
+                        process_model_id INTEGER DEFAULT NULL,          -- 章节流程控制模型ID
                         scene_model_id INTEGER DEFAULT NULL,            -- 场景规则模型ID
                         framework_model_id INTEGER DEFAULT NULL,        -- 脉络改写模型ID
                         extra_scene_model_id INTEGER DEFAULT NULL,      -- 番外扩写场景分析模型ID
@@ -72,14 +72,14 @@ class SqliteDB:
                         old_content TEXT DEFAULT NULL,                  -- 原始章节内容
                         role_content TEXT DEFAULT NULL,                 -- 角色分析内容
                         relation_content TEXT DEFAULT NULL,             -- 角色关系内容
-                        process_content TEXT DEFAULT NULL,              -- 流程控制内容
+                        process_content TEXT DEFAULT NULL,              -- 章节流程控制内容
                         scene_content TEXT DEFAULT NULL,                -- 场景规则内容
                         framework_content TEXT DEFAULT NULL,            -- 框架脉络内容
                         new_len INTEGER DEFAULT 0,                      -- 新章节字数
                         new_content TEXT DEFAULT NULL,                  -- 新章节内容
                         type INTEGER NOT NULL DEFAULT 1,                -- 章节类型（1：润色改写，2：内容扩写）
                         status INTEGER NOT NULL DEFAULT 1,              -- 状态（1：未开始，2：进行中，3：已完成，4：已失败）
-                        point INTEGER NOT NULL DEFAULT 100,             -- 节点（100：分析角色模型，200：流程控制判断，300：改写-匹配场景规则，310：改写-改写发展脉络，400：番外-匹配场景规则，410：番外-生成发展脉络，500：润色输出内容，600：角色关系更新，700：已完成）
+                        point INTEGER NOT NULL DEFAULT 100,             -- 节点（100：分析角色模型，200：章节流程控制判断，300：改写-匹配场景规则，310：改写-改写发展脉络，400：番外-匹配场景规则，410：番外-生成发展脉络，500：润色输出内容，600：角色关系更新，700：已完成）
                         sort INTEGER NOT NULL DEFAULT 0                 -- 排序
                     );
                     CREATE INDEX IF NOT EXISTS idx_project_id ON chapter(project_id);
@@ -123,7 +123,7 @@ class SqliteDB:
                         scene_name TEXT DEFAULT NULL,                   -- 场景提示词名称
                         scene_identify TEXT DEFAULT NULL,               -- 场景提示词识别规则
                         context TEXT DEFAULT NULL,                      -- 提示词规则    
-                        point_type INTEGER NOT NULL DEFAULT 1,          -- 节点类型（1：角色分析，2：关系分析，3：改写-场景分析，4：改写-脉络改写，5：结果润色，6：流程控制，7：番外-场景分析，8：番外-脉络生成）
+                        point_type INTEGER NOT NULL DEFAULT 1,          -- 节点类型（1：角色分析，2：关系分析，3：改写-场景分析，4：改写-脉络改写，5：结果润色，6：章节流程控制，7：番外-场景分析，8：番外-脉络生成）
                         type INTEGER NOT NULL DEFAULT 1                 -- 提示词类型（1：系统提示词，2：用户提示词，3：场景提示词）
                     );
                     CREATE INDEX IF NOT EXISTS idx_prompt_id ON prompt_rules(prompt_id);

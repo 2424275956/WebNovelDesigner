@@ -52,9 +52,9 @@ class Transmit(BaseModel):
     # 角色关系
     relation_system : str = Field(default=None, description="角色关系系统提示词")
     relation_user : str = Field(default=None, description="角色关系用户提示词")
-    # 流程控制
-    process_system : str = Field(default=None, description="流程控制系统提示词")
-    process_user : str = Field(default=None, description="流程控制用户提示词")
+    # 章节流程控制
+    process_system : str = Field(default=None, description="章节流程控制系统提示词")
+    process_user : str = Field(default=None, description="章节流程控制用户提示词")
     # 原文改写-场景分析
     original_scene_system : str = Field(default=None, description="原文场景分析系统提示词")
     original_scene_user : str = Field(default=None, description="原文场景分析用户提示词")
@@ -101,7 +101,7 @@ class Transmit(BaseModel):
     """----------------AI模型实例---Start-------------"""
     role_llm : ChatOpenAI = Field(default=None, description="角色分析llm")
     relation_llm : ChatOpenAI = Field(default=None, description="角色关系llm")
-    process_llm : ChatOpenAI = Field(default=None, description="流程控制llm")
+    process_llm : ChatOpenAI = Field(default=None, description="章节流程控制llm")
     original_scene_llm : ChatOpenAI = Field(default=None, description="原文场景分析llm")
     original_framework_llm : ChatOpenAI = Field(default=None, description="原文脉络改写llm")
     extra_scene_llm : ChatOpenAI = Field(default=None, description="番外场景分析llm")

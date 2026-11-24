@@ -429,7 +429,7 @@ ActionInput: `{"names":["宁小龄", "宁长久"]}`
 
 def process_chapter_polish(transmit: Transmit, for_num=1):
     try:
-        """流程控制处理"""
+        """章节流程控制处理"""
 
         # 若小于流程直接跳到原文改写
         if transmit.chapter_model.sort <= transmit.extra_start_num * 2:
@@ -450,7 +450,7 @@ def process_chapter_polish(transmit: Transmit, for_num=1):
             ) |
             StrOutputParser()
         )
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 流程控制开始，尝试次数：{for_num}")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 章节流程控制开始，尝试次数：{for_num}")
         process = process_chain.invoke({
             "relation_analysis": transmit.chapter_model.relation_content,
             "process_prompt_system": transmit.process_system,
@@ -465,7 +465,7 @@ def process_chapter_polish(transmit: Transmit, for_num=1):
         })
         raw_text = process.content if hasattr(process, 'content') else str(process)
         raw_text = raw_text.replace("```json", "").replace("```", "")
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 流程控制结束，长度为：{len(raw_text)}")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 章节流程控制结束，长度为：{len(raw_text)}")
         process_data = ProcessPromptResult.model_validate_json(raw_text)
 
         # 判断
@@ -495,7 +495,7 @@ def process_chapter_polish(transmit: Transmit, for_num=1):
             transmit.chapter_model.point = ChapterPoint.SUCCESS.value
             transmit.chapter_is_stop = True
     except Exception as e:
-        transmit.runningLog(f"章节：{transmit.chapter_model.title} 流程控制异常：{e}")
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 章节流程控制异常：{e}")
         # 退出循环
         if transmit.isStopThread():
             transmit.chapterParseFail()

@@ -16,7 +16,7 @@ class ChapterBO(BaseModel):
     old_len: Optional[int] = Field(default=None, description="原文内容长度")
     old_content: Optional[str] = Field(default=None, description="原文内容")
     relation_content: Optional[str] = Field(default=None, description="关系分析")
-    process_content: Optional[str] = Field(default=None, description="流程控制")
+    process_content: Optional[str] = Field(default=None, description="章节流程控制")
     scene_content: Optional[str] = Field(default=None, description="场景分析")
     new_len: Optional[int] = Field(default=None, description="润色内容长度")
     new_content: Optional[str] = Field(default=None, description="润色内容")
@@ -54,7 +54,7 @@ class ChapterPoint(Enum):
     """
     # 分析角色模型
     ROLE_ANALYSIS = 100
-    # 流程控制判断
+    # 章节流程控制判断
     PROCESS_CHOOSES = 200
     # 原文改写-匹配场景规则
     ORIGINAL_SCENE = 300

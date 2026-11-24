@@ -6,3 +6,33 @@ class PromptPageBO(BaseModel):
 
     # 字段定义
     is_data_none: bool = Field(default=True, description="数据是否为空")
+    this_point_btn: int = Field(default=1, description="当前选择的提示词按钮")
+
+    # 提示词名称
+    name: str = Field(default="", description="提示词模版名称")
+
+    # 章节流程控制
+    process_system: str = Field(default="", description="章节流程控制系统提示词")
+    process_user: str = Field(default="", description="章节流程控制用户提示词")
+
+    # 原文场景分析
+    original_scene_system: str = Field(default="", description="原文场景分析系统提示词")
+    original_scene_user: str = Field(default="", description="原文场景分析用户提示词")
+    original_scene_list: list = Field(default="", description="原文场景分析规则列表")
+
+    # 原文剧情改写
+    original_framework_system: str = Field(default="", description="原文剧情改写系统提示词")
+    original_framework_user: str = Field(default="", description="原文剧情改写用户提示词")
+
+    # 番外场景分析
+    extra_scene_system: str = Field(default="", description="番外场景分析系统提示词")
+    extra_scene_user: str = Field(default="", description="番外场景分析用户提示词")
+    extra_scene_list: list = Field(default="", description="番外场景分析规则列表")
+
+    # 番外剧情撰写
+    extra_framework_system: str = Field(default="", description="番外剧情撰写系统提示词")
+    extra_framework_user: str = Field(default="", description="番外剧情撰写用户提示词")
+
+    # 重复内容整理
+    repetition_system: str = Field(default="", description="重复内容整理系统提示词")
+    repetition_user: str = Field(default="", description="重复内容整理用户提示词")

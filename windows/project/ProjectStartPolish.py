@@ -169,13 +169,13 @@ def start(self, project_page: ProjectPageBO):
     transmit.relation_user = prompt_rules_parse(self, prompt_id, 2, 2, "关系分析用户")
     if transmit.relation_user is None:
         return False
-    """流程控制"""
-    # 获取流程控制系统提示词规则
-    transmit.process_system = prompt_rules_parse(self, prompt_id, 6, 1, "流程控制系统")
+    """章节流程控制"""
+    # 获取章节流程控制系统提示词规则
+    transmit.process_system = prompt_rules_parse(self, prompt_id, 6, 1, "章节流程控制系统")
     if transmit.process_system is None:
         return False
-    # 获取流程控制用户提示词规则
-    transmit.process_user = prompt_rules_parse(self, prompt_id, 6, 2, "流程控制用户")
+    # 获取章节流程控制用户提示词规则
+    transmit.process_user = prompt_rules_parse(self, prompt_id, 6, 2, "章节流程控制用户")
     if transmit.process_user is None:
         return False
     """原文改写场景分析"""
@@ -300,8 +300,8 @@ def start(self, project_page: ProjectPageBO):
     # 获取关系分析模型配置信息
     if not model_connection_check(self, project_page.project.relation_model_id, "关系分析", model_map):
         return False
-    # 获取流程控制模型配置信息
-    if not model_connection_check(self, project_page.project.process_model_id, "流程控制", model_map):
+    # 获取章节流程控制模型配置信息
+    if not model_connection_check(self, project_page.project.process_model_id, "章节流程控制", model_map):
         return False
     # 原文改写
     ## 获取场景规则模型配置信息
@@ -325,7 +325,7 @@ def start(self, project_page: ProjectPageBO):
     # 角色分析
     role_model = model_map[project_page.project.role_model_id]
     transmit.role_llm = get_llm_model(role_model, transmit.project_id)
-    # 流程控制
+    # 章节流程控制
     process_model = model_map[project_page.project.process_model_id]
     transmit.process_llm = get_llm_model(process_model, transmit.project_id)
     # 原文改写-场景分析

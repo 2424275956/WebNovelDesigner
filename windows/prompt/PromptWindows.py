@@ -5,6 +5,8 @@ from PySide6.QtCore import Qt, QSize
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFrame, QListWidget, \
     QListWidgetItem, QDialog, QPlainTextEdit, QScrollArea, QLineEdit, QFileDialog, QMessageBox
 
+from config.GlobalProjectPageContext import get_prompt_page
+from enums import PromptEnum
 from resources.style.StyleSheet import button_style_sheet, title_style_sheet, line_edit_style_sheet, \
     list_widget_style_sheet
 from sqlite.PromptDB import query_prompt_template, remove_prompt, import_prompt_template, save_prompt_info, \
@@ -20,34 +22,49 @@ def on_item_clicked(self, item: QListWidgetItem):
     prompt_page_info(self, model)
 
 """提示词处理"""
-def prompt_page_review_info(model, system_prompt, user_prompt, point_type):
+def prompt_page_review_info(prompt_id, point_type):
     # 系统提示词
-    system = query_prompt_template(model['id'], point_type, 1)
+    system = query_prompt_template(prompt_id, point_type, PromptEnum.PromptPoint.SYSTEM.value)
+    res_system = ""
     if system:
-        system_prompt.setPlainText(system[0]['context'])
-    else:
-        system_prompt.setPlainText("")
+        res_system = system[0]['context']
     # 用户提示词
-    user = query_prompt_template(model['id'], point_type, 2)
+    user = query_prompt_template(prompt_id, point_type, PromptEnum.PromptPoint.USER.value)
+    res_user = ""
     if user:
-        user_prompt.setPlainText(user[0]['context'])
-    else:
-        user_prompt.setPlainText("")
+        res_user = user[0]['context']
+    return res_system, res_user
 
 """页面信息"""
 def prompt_page_info(self, model):
+    prompt_id = model['id']
+    self.this_prompt_id = prompt_id
+    prompt_page = get_prompt_page(prompt_id)
+    if prompt_page.is_data_none:
+        """提示词为空"""
+        prompt_page.name = model['name']
+        # 获取章节流程控制提示词
+        prompt_page.process_system, prompt_page.process_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.PROCESS.value)
+        prompt_page.original_scene_system, prompt_page.original_scene_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.ORIGINAL_SCENE.value)
+        prompt_page.original_framework_system, prompt_page.original_framework_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.ORIGINAL_FRAMEWORK.value)
+        prompt_page.extra_scene_system, prompt_page.extra_scene_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.EXTRA_SCENE.value)
+        prompt_page.extra_framework_system, prompt_page.extra_framework_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.EXTRA_FRAMEWORK.value)
+        prompt_page.repetition_system, prompt_page.repetition_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.REPETITION.value)
+
     # 标题
-    self.conf_page_model_name.setText(model['name'])
-    """角色分析"""
-    prompt_page_review_info(model, self.global_system_prompt, self.global_user_prompt, 1)
+    self.conf_page_model_name.setText(prompt_page.name)
+
+    # 提示词处理
+    prompt_btn_clicked(self, prompt_page.this_point_btn)
+
     # 清空场景提示词
     self.scene_prompt_list.clear()
     # 渲染
-    review_scene_prompt_list(self.scene_prompt_list, model['id'], 3, 3)
+    review_scene_prompt_list(self.scene_prompt_list, prompt_id, 3, 3)
     # 清空场景提示词
     self.extra_scene_prompt_list.clear()
     # 渲染
-    review_scene_prompt_list(self.extra_scene_prompt_list, model['id'], 7, 3)
+    review_scene_prompt_list(self.extra_scene_prompt_list, prompt_id, 7, 3)
 
 """删除提示词模版"""
 def delete_prompt(self):
@@ -93,10 +110,10 @@ def import_prompt(self):
                 return False
             if not import_prompt_check(self, json_data['relation_user'], "❌ 关系分析用户提示词规则为空"):
                 return False
-            """流程控制"""
-            if not import_prompt_check(self, json_data['process_system'], "❌ 流程控制系统提示词规则为空"):
+            """章节流程控制"""
+            if not import_prompt_check(self, json_data['process_system'], "❌ 章节流程控制系统提示词规则为空"):
                 return False
-            if not import_prompt_check(self, json_data['process_user'], "❌ 流程控制用户提示词规则为空"):
+            if not import_prompt_check(self, json_data['process_user'], "❌ 章节流程控制用户提示词规则为空"):
                 return False
             """改写-场景分析"""
             if not import_prompt_check(self, json_data['scene_system'], "❌ 改写-场景分析系统提示词规则为空"):
@@ -224,12 +241,12 @@ def save_prompt_conf(self):
     # 用户提示词
     if not prompt_check(self, self.relation_user_prompt, "关系分析用户"):
         return False
-    """流程控制"""
+    """章节流程控制"""
     # 系统提示词
-    if not prompt_check(self, self.process_system_prompt, "流程控制系统"):
+    if not prompt_check(self, self.process_system_prompt, "章节流程控制系统"):
         return False
     # 用户提示词
-    if not prompt_check(self, self.process_user_prompt, "流程控制用户"):
+    if not prompt_check(self, self.process_user_prompt, "章节流程控制用户"):
         return False
     """改写-场景分析"""
     # 系统提示词
@@ -427,10 +444,10 @@ def export_prompt(self):
         return False
     if not export_prompt_check(self, model[0]['id'], 2, 2, "关系分析", export_json, 'relation_user'):
         return False
-    """流程控制"""
-    if not export_prompt_check(self, model[0]['id'], 6, 1, "流程控制", export_json, 'process_system'):
+    """章节流程控制"""
+    if not export_prompt_check(self, model[0]['id'], 6, 1, "章节流程控制", export_json, 'process_system'):
         return False
-    if not export_prompt_check(self, model[0]['id'], 6, 2, "流程控制", export_json, 'process_user'):
+    if not export_prompt_check(self, model[0]['id'], 6, 2, "章节流程控制", export_json, 'process_user'):
         return False
     """改写-场景分析"""
     if not export_prompt_check(self, model[0]['id'], 3, 1, "改写-场景分析", export_json, 'scene_system'):
@@ -526,6 +543,44 @@ def show_insert_dialog(self):
     dialog = InsertModel(self)
     if dialog.exec() == QDialog.DialogCode.Accepted:
         review_prompt_list(self.prompt_list)
+
+def prompt_btn_clicked(self, prompt_type: int):
+    """章节流程控制按钮触发"""
+    prompt_page = get_prompt_page(self.this_prompt_id)
+    # 提示词处理
+    if PromptEnum.PromptType.PROCESS.value == prompt_type:
+        self.global_system_prompt.setPlainText(prompt_page.process_system)
+        self.global_user_prompt.setPlainText(prompt_page.process_user)
+        self.original_scene_container.hide()
+        self.extra_scene_container.hide()
+    elif PromptEnum.PromptType.ORIGINAL_SCENE.value == prompt_type:
+        self.global_system_prompt.setPlainText(prompt_page.original_scene_system)
+        self.global_user_prompt.setPlainText(prompt_page.original_scene_user)
+        self.original_scene_container.show()
+        self.extra_scene_container.hide()
+    elif PromptEnum.PromptType.ORIGINAL_FRAMEWORK.value == prompt_type:
+        self.global_system_prompt.setPlainText(prompt_page.original_framework_system)
+        self.global_user_prompt.setPlainText(prompt_page.original_framework_user)
+        self.original_scene_container.hide()
+        self.extra_scene_container.hide()
+    elif PromptEnum.PromptType.EXTRA_SCENE.value == prompt_type:
+        self.global_system_prompt.setPlainText(prompt_page.extra_scene_system)
+        self.global_user_prompt.setPlainText(prompt_page.extra_scene_user)
+        self.original_scene_container.hide()
+        self.extra_scene_container.show()
+    elif PromptEnum.PromptType.EXTRA_FRAMEWORK.value == prompt_type:
+        self.global_system_prompt.setPlainText(prompt_page.extra_framework_system)
+        self.global_user_prompt.setPlainText(prompt_page.extra_framework_user)
+        self.original_scene_container.hide()
+        self.extra_scene_container.hide()
+    elif PromptEnum.PromptType.REPETITION.value == prompt_type:
+        self.global_system_prompt.setPlainText(prompt_page.repetition_system)
+        self.global_user_prompt.setPlainText(prompt_page.repetition_user)
+        self.original_scene_container.hide()
+        self.extra_scene_container.hide()
+    # 文本框扩容
+    auto_plain_size(self.global_system_prompt, self.global_system_prompt.document().documentLayout().documentSize())
+    auto_plain_size(self.global_user_prompt, self.global_user_prompt.document().documentLayout().documentSize())
 
 """页面渲染"""
 def review_page(self):
@@ -647,46 +702,46 @@ def review_page(self):
     self.point_prompt_btn_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     self.conf_page.addLayout(self.point_prompt_btn_layout)
 
-    ## 流程控制按钮
-    self.process_prompt_btn = QPushButton("流程控制")
+    ## 章节流程控制按钮
+    self.process_prompt_btn = QPushButton("章节流程控制")
     self.process_prompt_btn.setStyleSheet(button_style_sheet())
     self.process_prompt_btn.setFixedSize(200, 40)
-    self.process_prompt_btn.clicked.connect(lambda : process_prompt_clicked(self))
+    self.process_prompt_btn.clicked.connect(lambda : prompt_btn_clicked(self, PromptEnum.PromptType.PROCESS.value))
     self.point_prompt_btn_layout.addWidget(self.process_prompt_btn)
 
     ## 原文场景分析
     self.original_scene_btn = QPushButton("原文场景分析")
     self.original_scene_btn.setStyleSheet(button_style_sheet())
     self.original_scene_btn.setFixedSize(200, 40)
-    self.original_scene_btn.clicked.connect(lambda : original_scene_clicked(self))
+    self.original_scene_btn.clicked.connect(lambda : prompt_btn_clicked(self, PromptEnum.PromptType.ORIGINAL_SCENE.value))
     self.point_prompt_btn_layout.addWidget(self.original_scene_btn)
 
     ## 原文剧情改写
     self.original_framework_btn = QPushButton("原文剧情改写")
     self.original_framework_btn.setStyleSheet(button_style_sheet())
     self.original_framework_btn.setFixedSize(200, 40)
-    self.original_framework_btn.clicked.connect(lambda : original_framework_clicked(self))
+    self.original_framework_btn.clicked.connect(lambda : prompt_btn_clicked(self, PromptEnum.PromptType.ORIGINAL_FRAMEWORK.value))
     self.point_prompt_btn_layout.addWidget(self.original_framework_btn)
 
     ## 番外场景分析
     self.extra_scene_btn = QPushButton("番外场景分析")
     self.extra_scene_btn.setStyleSheet(button_style_sheet())
     self.extra_scene_btn.setFixedSize(200, 40)
-    self.extra_scene_btn.clicked.connect(lambda : extra_scene_clicked(self))
+    self.extra_scene_btn.clicked.connect(lambda : prompt_btn_clicked(self, PromptEnum.PromptType.EXTRA_SCENE.value))
     self.point_prompt_btn_layout.addWidget(self.extra_scene_btn)
 
     ## 番外剧情撰写
     self.extra_framework_btn = QPushButton("番外剧情撰写")
     self.extra_framework_btn.setStyleSheet(button_style_sheet())
     self.extra_framework_btn.setFixedSize(200, 40)
-    self.extra_framework_btn.clicked.connect(lambda : extra_framework_clicked(self))
+    self.extra_framework_btn.clicked.connect(lambda : prompt_btn_clicked(self, PromptEnum.PromptType.EXTRA_FRAMEWORK.value))
     self.point_prompt_btn_layout.addWidget(self.extra_framework_btn)
 
     ## 重复剧情整理
     self.repetition_btn = QPushButton("重复剧情整理")
     self.repetition_btn.setStyleSheet(button_style_sheet())
     self.repetition_btn.setFixedSize(200, 40)
-    self.repetition_btn.clicked.connect(lambda : repetition_prompt_clicked(self))
+    self.repetition_btn.clicked.connect(lambda : prompt_btn_clicked(self, PromptEnum.PromptType.REPETITION.value))
     self.point_prompt_btn_layout.addWidget(self.repetition_btn)
 
     # 创建滚动区域
@@ -713,22 +768,29 @@ def review_page(self):
     self.global_user_prompt = QPlainTextEdit()
     prompt_text_slide(self.global_user_prompt, "用户提示词", prompt_inner_layout, 400)
 
+    # 原文场景分析容器
+    self.original_scene_container = QWidget()
+    self.original_scene_container.hide()
+    prompt_inner_layout.addWidget(self.original_scene_container)
+    # 原文场景布局
+    original_scene_layout = QVBoxLayout(self.original_scene_container)
+    original_scene_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     # 场景提示词顶部
-    self.original_scene_prompt_layout = QHBoxLayout()
-    self.original_scene_prompt_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    original_scene_top_layout = QHBoxLayout(self.original_scene_container)
+    original_scene_top_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    original_scene_layout.addLayout(original_scene_top_layout)
     # 场景提示词内容
     scene_prompt_title = QLabel("原文场景分析提示词")
     scene_prompt_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     scene_prompt_title.setStyleSheet(title_style_sheet())
-    self.original_scene_prompt_layout.addWidget(scene_prompt_title)
+    original_scene_top_layout.addWidget(scene_prompt_title)
     # 弹开
-    self.original_scene_prompt_layout.addStretch()
+    original_scene_top_layout.addStretch()
     # 增加场景规则
     insert_scene_prompt_btn = QPushButton("+ 新增场景规则")
     insert_scene_prompt_btn.setFixedSize(120, 30)
     insert_scene_prompt_btn.setStyleSheet(button_style_sheet())
-    self.original_scene_prompt_layout.addWidget(insert_scene_prompt_btn)
-    prompt_inner_layout.addLayout(self.original_scene_prompt_layout)
+    original_scene_top_layout.addWidget(insert_scene_prompt_btn)
     # 场景提示词列表
     self.scene_prompt_list = QListWidget()
     self.scene_prompt_list.setContentsMargins(10, 10, 10, 10)
@@ -739,24 +801,31 @@ def review_page(self):
     insert_scene_prompt_btn.clicked.connect(lambda : create_scene_prompt_text(self.scene_prompt_list))
     # 渲染列表
     review_scene_prompt_list(self.scene_prompt_list, self.prompt_id, 3, 3)
-    prompt_inner_layout.addWidget(self.scene_prompt_list)
+    original_scene_layout.addWidget(self.scene_prompt_list)
 
+    # 番外场景分析容器
+    self.extra_scene_container = QWidget()
+    self.extra_scene_container.hide()
+    prompt_inner_layout.addWidget(self.extra_scene_container)
+    # 番外场景分析布局
+    extra_scene_layout = QVBoxLayout(self.extra_scene_container)
+    extra_scene_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     # 场景提示词顶部
-    self.extra_scene_prompt_layout = QHBoxLayout()
-    self.extra_scene_prompt_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    extra_scene_top_layout = QHBoxLayout()
+    extra_scene_top_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    extra_scene_layout.addLayout(extra_scene_top_layout)
     # 场景提示词内容
     extra_scene_prompt_title = QLabel("番外场景分析提示词")
     extra_scene_prompt_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     extra_scene_prompt_title.setStyleSheet(title_style_sheet())
-    self.extra_scene_prompt_layout.addWidget(extra_scene_prompt_title)
+    extra_scene_top_layout.addWidget(extra_scene_prompt_title)
     # 弹开
-    self.extra_scene_prompt_layout.addStretch()
+    extra_scene_top_layout.addStretch()
     # 增加场景规则
     extra_insert_scene_prompt_btn = QPushButton("+ 新增场景规则")
     extra_insert_scene_prompt_btn.setFixedSize(120, 30)
     extra_insert_scene_prompt_btn.setStyleSheet(button_style_sheet())
-    self.extra_scene_prompt_layout.addWidget(extra_insert_scene_prompt_btn)
-    prompt_inner_layout.addLayout(self.extra_scene_prompt_layout)
+    extra_scene_top_layout.addWidget(extra_insert_scene_prompt_btn)
 
     # 场景提示词列表
     self.extra_scene_prompt_list = QListWidget()
@@ -768,7 +837,7 @@ def review_page(self):
     extra_insert_scene_prompt_btn.clicked.connect(lambda : create_scene_prompt_text(self.extra_scene_prompt_list))
     # 渲染列表
     review_scene_prompt_list(self.extra_scene_prompt_list, self.prompt_id, 7, 3)
-    prompt_inner_layout.addWidget(self.extra_scene_prompt_list)
+    extra_scene_layout.addWidget(self.extra_scene_prompt_list)
 
     # 渲染默认页面
     if self.all_prompt:
@@ -780,7 +849,7 @@ def review_page(self):
     self.prompt_win_layout.addLayout(self.model_lower_layout)
 
 
-def auto_plain_size(plain, new_size):
+def auto_plain_size(plain: QPlainTextEdit, new_size):
     """更新文本框高度"""
     if not new_size.isValid():
         return
@@ -790,7 +859,7 @@ def auto_plain_size(plain, new_size):
         plain.setFixedHeight(target)
 
 
-def prompt_text_slide(plain, title, layout, height):
+def prompt_text_slide(plain: QPlainTextEdit, title, layout, height):
     """系统提示词滑动窗口"""
 
     label = QLabel(f"{title},已输入：0 字符")
