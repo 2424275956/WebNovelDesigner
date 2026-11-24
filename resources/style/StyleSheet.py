@@ -14,6 +14,37 @@ def button_style_sheet(color='white', back_color='#3498db'):
                 }}
             """
 
+def choose_button_style_sheet():
+    return f"""
+         QPushButton {{
+            border: none;
+            background-color: transparent;
+            font-size: 14px;
+            color: #666;
+            font-weight: bold;
+            padding: 10px;
+        }}
+        QPushButton:checked {{
+            color: #3498db;
+            background-color: #f0f8ff;
+            border-top: 3px solid #3498db;
+        }}
+        QPushButton:hover {{
+            background-color: #f9f9f9;
+            border-radius: 10px;
+        }}
+        QToolTip {{
+            color: #000000;              /* 字体颜色：黑色 */
+            background-color: #FFFFE0;   /* 背景颜色：浅黄色 */
+            border: 1px solid #CCCCCC;   /* 边框 */
+            border-radius: 4px;          /* 圆角 */
+            font-size: 12px;
+            font-weight: normal;
+            padding: 4px 8px;
+            opacity: 200;                /* 透明度 (100-255) */
+        }}
+    """
+
 """标题样式"""
 def title_style_sheet(color='black', font_size = 16):
     return f"font-size: {font_size}px; font-weight: bold; color: {color};"

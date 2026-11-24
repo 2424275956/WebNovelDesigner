@@ -1,12 +1,19 @@
-from pydantic import BaseModel, Field
+from PySide6.QtWidgets import QButtonGroup
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class PromptPageBO(BaseModel):
     """提示词页面BO"""
 
+    # 核心：允许任意类型
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
     # 字段定义
     is_data_none: bool = Field(default=True, description="数据是否为空")
-    this_point_btn: int = Field(default=1, description="当前选择的提示词按钮")
+    this_point_btn: int = Field(default=10, description="当前选择的提示词按钮")
+
+    # 按钮组
+    prompt_btn_group: QButtonGroup = Field(default=None, description="提示词按钮组")
 
     # 提示词名称
     name: str = Field(default="", description="提示词模版名称")

@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QF
     QButtonGroup
 
 from config.GlobaThreadPoolExecutor import get_executor
+from style.StyleSheet import choose_button_style_sheet
 from utils.paths import resource_path
 from windows.model.ModelWindows import model_open_windows, review_page as model_review_page
 from windows.project.ProjectWindows import project_open_windows, review_page as project_review_page
@@ -34,35 +35,7 @@ def create_button(text, icon_path):
     """按钮样式：选中时保持状态"""
     btn.setCheckable(True)
     """按钮样式"""
-    btn.setStyleSheet("""
-        QPushButton {
-            border: none;
-            background-color: transparent;
-            font-size: 14px;
-            color: #666;
-            font-weight: bold;
-            padding: 10px;
-        }
-        QPushButton:checked {
-            color: #3498db;
-            background-color: #f0f8ff;
-            border-top: 3px solid #3498db;
-        }
-        QPushButton:hover {
-            background-color: #f9f9f9;
-            border-radius: 10px;
-        }
-        QToolTip {
-            color: #000000;              /* 字体颜色：黑色 */
-            background-color: #FFFFE0;   /* 背景颜色：浅黄色 */
-            border: 1px solid #CCCCCC;   /* 边框 */
-            border-radius: 4px;          /* 圆角 */
-            font-size: 12px;
-            font-weight: normal;
-            padding: 4px 8px;
-            opacity: 200;                /* 透明度 (100-255) */
-        }
-    """)
+    btn.setStyleSheet(choose_button_style_sheet())
     return btn
 
 

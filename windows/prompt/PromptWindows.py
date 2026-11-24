@@ -3,12 +3,12 @@ import os
 
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFrame, QListWidget, \
-    QListWidgetItem, QDialog, QPlainTextEdit, QScrollArea, QLineEdit, QFileDialog, QMessageBox
+    QListWidgetItem, QDialog, QPlainTextEdit, QScrollArea, QLineEdit, QFileDialog, QMessageBox, QButtonGroup
 
 from config.GlobalProjectPageContext import get_prompt_page
 from enums import PromptEnum
 from resources.style.StyleSheet import button_style_sheet, title_style_sheet, line_edit_style_sheet, \
-    list_widget_style_sheet
+    list_widget_style_sheet, choose_button_style_sheet
 from sqlite.PromptDB import query_prompt_template, remove_prompt, import_prompt_template, save_prompt_info, \
     query_prompt_info_by_id, query_all_prompt
 from utils.ClearLayoutRecursive import clear_layout
@@ -42,7 +42,18 @@ def prompt_page_info(self, model):
     prompt_page = get_prompt_page(prompt_id)
     if prompt_page.is_data_none:
         """提示词为空"""
+        prompt_page.is_data_none = False
         prompt_page.name = model['name']
+
+        # 按钮组控制
+        prompt_page.prompt_btn_group = QButtonGroup()
+        prompt_page.prompt_btn_group.addButton(self.process_prompt_btn, PromptEnum.PromptType.PROCESS.value)
+        prompt_page.prompt_btn_group.addButton(self.original_scene_btn, PromptEnum.PromptType.ORIGINAL_SCENE.value)
+        prompt_page.prompt_btn_group.addButton(self.original_framework_btn, PromptEnum.PromptType.ORIGINAL_FRAMEWORK.value)
+        prompt_page.prompt_btn_group.addButton(self.extra_scene_btn, PromptEnum.PromptType.EXTRA_SCENE.value)
+        prompt_page.prompt_btn_group.addButton(self.extra_framework_btn, PromptEnum.PromptType.EXTRA_FRAMEWORK.value)
+        prompt_page.prompt_btn_group.addButton(self.repetition_btn, PromptEnum.PromptType.REPETITION.value)
+
         # 获取章节流程控制提示词
         prompt_page.process_system, prompt_page.process_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.PROCESS.value)
         prompt_page.original_scene_system, prompt_page.original_scene_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.ORIGINAL_SCENE.value)
@@ -544,6 +555,18 @@ def show_insert_dialog(self):
     if dialog.exec() == QDialog.DialogCode.Accepted:
         review_prompt_list(self.prompt_list)
 
+def button_group_parse(prompt_btn_group, prompt_type: int):
+    """按钮组处理"""
+
+    """遍历组内所有按钮，取消非当前按钮的选中状态"""
+    for btn in prompt_btn_group.buttons():
+        if prompt_btn_group.id(btn) != prompt_type:
+            btn.setChecked(False)
+
+    # 设置当前按钮为选中状态
+    current_btn = prompt_btn_group.button(prompt_type)
+    current_btn.setChecked(True)
+
 def prompt_btn_clicked(self, prompt_type: int):
     """章节流程控制按钮触发"""
     prompt_page = get_prompt_page(self.this_prompt_id)
@@ -581,6 +604,8 @@ def prompt_btn_clicked(self, prompt_type: int):
     # 文本框扩容
     auto_plain_size(self.global_system_prompt, self.global_system_prompt.document().documentLayout().documentSize())
     auto_plain_size(self.global_user_prompt, self.global_user_prompt.document().documentLayout().documentSize())
+    # 按钮组处理
+    button_group_parse(prompt_page.prompt_btn_group, prompt_type)
 
 """页面渲染"""
 def review_page(self):
@@ -704,43 +729,49 @@ def review_page(self):
 
     ## 章节流程控制按钮
     self.process_prompt_btn = QPushButton("章节流程控制")
-    self.process_prompt_btn.setStyleSheet(button_style_sheet())
+    self.process_prompt_btn.setStyleSheet(choose_button_style_sheet())
     self.process_prompt_btn.setFixedSize(200, 40)
+    self.process_prompt_btn.setCheckable(True)
     self.process_prompt_btn.clicked.connect(lambda : prompt_btn_clicked(self, PromptEnum.PromptType.PROCESS.value))
     self.point_prompt_btn_layout.addWidget(self.process_prompt_btn)
 
     ## 原文场景分析
     self.original_scene_btn = QPushButton("原文场景分析")
-    self.original_scene_btn.setStyleSheet(button_style_sheet())
+    self.original_scene_btn.setStyleSheet(choose_button_style_sheet())
     self.original_scene_btn.setFixedSize(200, 40)
+    self.original_scene_btn.setCheckable(True)
     self.original_scene_btn.clicked.connect(lambda : prompt_btn_clicked(self, PromptEnum.PromptType.ORIGINAL_SCENE.value))
     self.point_prompt_btn_layout.addWidget(self.original_scene_btn)
 
     ## 原文剧情改写
     self.original_framework_btn = QPushButton("原文剧情改写")
-    self.original_framework_btn.setStyleSheet(button_style_sheet())
+    self.original_framework_btn.setStyleSheet(choose_button_style_sheet())
     self.original_framework_btn.setFixedSize(200, 40)
+    self.original_framework_btn.setCheckable(True)
     self.original_framework_btn.clicked.connect(lambda : prompt_btn_clicked(self, PromptEnum.PromptType.ORIGINAL_FRAMEWORK.value))
     self.point_prompt_btn_layout.addWidget(self.original_framework_btn)
 
     ## 番外场景分析
     self.extra_scene_btn = QPushButton("番外场景分析")
-    self.extra_scene_btn.setStyleSheet(button_style_sheet())
+    self.extra_scene_btn.setStyleSheet(choose_button_style_sheet())
     self.extra_scene_btn.setFixedSize(200, 40)
+    self.extra_scene_btn.setCheckable(True)
     self.extra_scene_btn.clicked.connect(lambda : prompt_btn_clicked(self, PromptEnum.PromptType.EXTRA_SCENE.value))
     self.point_prompt_btn_layout.addWidget(self.extra_scene_btn)
 
     ## 番外剧情撰写
     self.extra_framework_btn = QPushButton("番外剧情撰写")
-    self.extra_framework_btn.setStyleSheet(button_style_sheet())
+    self.extra_framework_btn.setStyleSheet(choose_button_style_sheet())
     self.extra_framework_btn.setFixedSize(200, 40)
+    self.extra_framework_btn.setCheckable(True)
     self.extra_framework_btn.clicked.connect(lambda : prompt_btn_clicked(self, PromptEnum.PromptType.EXTRA_FRAMEWORK.value))
     self.point_prompt_btn_layout.addWidget(self.extra_framework_btn)
 
     ## 重复剧情整理
     self.repetition_btn = QPushButton("重复剧情整理")
-    self.repetition_btn.setStyleSheet(button_style_sheet())
+    self.repetition_btn.setStyleSheet(choose_button_style_sheet())
     self.repetition_btn.setFixedSize(200, 40)
+    self.repetition_btn.setCheckable(True)
     self.repetition_btn.clicked.connect(lambda : prompt_btn_clicked(self, PromptEnum.PromptType.REPETITION.value))
     self.point_prompt_btn_layout.addWidget(self.repetition_btn)
 
