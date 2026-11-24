@@ -130,30 +130,30 @@ def import_prompt(self):
                 QMessageBox.warning(self, "错误", "❌ json数据解析为空")
                 return False
             # 名称
-            if not import_prompt_check(self, json_data['name'], "❌ 提示词模版名称为空"):
+            if not import_prompt_check(self, json_data.get('name', ""), "❌ 提示词模版名称为空"):
                 return False
             req_bo = PromptPageBO()
-            req_bo.name = json_data['name']
-            req_bo.process_system = json_data['process_system']
-            req_bo.process_user = json_data['process_user']
-            req_bo.original_scene_system = json_data['original_scene_system']
-            req_bo.original_scene_user = json_data['original_scene_user']
-            original_scene_list = json_data['original_scene_list']
+            req_bo.name = json_data.get("name", "")
+            req_bo.process_system = json_data.get('process_system', "")
+            req_bo.process_user = json_data.get('process_user', "")
+            req_bo.original_scene_system = json_data.get('original_scene_system', "")
+            req_bo.original_scene_user = json_data.get('original_scene_user', "")
+            original_scene_list = json_data.get('original_scene_list', [])
             if original_scene_list and len(original_scene_list) > 0:
                 for item in original_scene_list:
-                    req_bo.original_scene_list.append(PromptSceneBO(scene_name=item['scene_name'], scene_identify=item['scene_identify'], scene_rule=item['scene_rule']))
-            req_bo.original_framework_system = json_data['original_framework_system']
-            req_bo.original_framework_user = json_data['original_framework_user']
-            req_bo.extra_scene_system = json_data['extra_scene_system']
-            req_bo.extra_scene_user = json_data['extra_scene_user']
-            extra_scene_list = json_data['extra_scene_list']
+                    req_bo.original_scene_list.append(PromptSceneBO(scene_name=item.get('scene_name', ""), scene_identify=item.get('scene_identify', ""), scene_rule=item.get('scene_rule', "")))
+            req_bo.original_framework_system = json_data.get('original_framework_system', "")
+            req_bo.original_framework_user = json_data.get('original_framework_user', "")
+            req_bo.extra_scene_system = json_data.get('extra_scene_system', "")
+            req_bo.extra_scene_user = json_data.get('extra_scene_user', "")
+            extra_scene_list = json_data.get('extra_scene_list', [])
             if extra_scene_list and len(extra_scene_list) > 0:
                 for item in extra_scene_list:
-                    req_bo.extra_scene_list.append(PromptSceneBO(scene_name=item['scene_name'], scene_identify=item['scene_identify'], scene_rule=item['scene_rule']))
-            req_bo.extra_framework_system = json_data['extra_framework_system']
-            req_bo.extra_framework_user = json_data['extra_framework_user']
-            req_bo.repetition_system = json_data['repetition_system']
-            req_bo.repetition_user = json_data['repetition_user']
+                    req_bo.extra_scene_list.append(PromptSceneBO(scene_name=item.get('scene_name', ""), scene_identify=item.get('scene_identify', ""), scene_rule=item.get('scene_rule', "")))
+            req_bo.extra_framework_system = json_data.get('extra_framework_system', "")
+            req_bo.extra_framework_user = json_data.get('extra_framework_user', "")
+            req_bo.repetition_system = json_data.get('repetition_system', "")
+            req_bo.repetition_user = json_data.get('repetition_user', "")
             # 保存
             import_prompt_template(req_bo)
             # 渲染左侧列表
@@ -348,8 +348,8 @@ def prompt_btn_clicked(self, prompt_type: int):
         self.original_scene_container.hide()
         self.extra_scene_container.hide()
     # 文本框扩容
-    auto_plain_size(self.global_system_prompt, self.global_system_prompt.document().documentLayout().documentSize(), self.global_system_prompt.document().blockCount())
-    auto_plain_size(self.global_user_prompt, self.global_user_prompt.document().documentLayout().documentSize(), self.global_user_prompt.document().blockCount())
+    auto_plain_size(self.global_system_prompt, self.global_system_prompt.document().documentLayout().documentSize(), get_visual_line_count(self.global_system_prompt))
+    auto_plain_size(self.global_user_prompt, self.global_user_prompt.document().documentLayout().documentSize(), get_visual_line_count(self.global_user_prompt))
     # 按钮组处理
     button_group_parse(prompt_page.prompt_btn_group, prompt_type)
 
@@ -626,12 +626,28 @@ def review_page(self):
     # 尾部插入
     self.prompt_win_layout.addLayout(self.model_lower_layout)
 
+def get_visual_line_count(plain_text_edit):
+    doc = plain_text_edit.document()
+    total_visual_lines = 0
+
+    # 从第一个段落开始遍历
+    block = doc.firstBlock()
+    while block.isValid():
+        layout = block.layout()
+        if layout is not None:
+            # layout.lineCount() 就是该段落在屏幕上占据的行数（包含自动折行）
+            total_visual_lines += max(layout.lineCount(), 1)
+        else:
+            total_visual_lines += 1 # 如果布局还没生成，默认算1行
+        block = block.next()
+    return total_visual_lines
 
 def auto_plain_size(plain: QPlainTextEdit, new_size, row_count):
     """更新文本框高度"""
     if not new_size.isValid():
         return
-    content_h = int(new_size.height() + 0.5) + 1 * plain.frameWidth() * row_count
+    font_metrics = plain.fontMetrics()
+    content_h = (font_metrics.lineSpacing() * row_count) + 100
     target = max(300, content_h)
     if abs(plain.height() - target) > 1:
         plain.setFixedHeight(target)
@@ -652,7 +668,7 @@ def prompt_text_slide(self, plain: QPlainTextEdit, title, layout, height):
     # 高度
     plain.setFixedHeight(height)
     # 自动高度
-    plain.document().documentLayout().documentSizeChanged.connect(lambda : auto_plain_size(plain, plain.document().documentLayout().documentSize(), plain.document().blockCount()))
+    plain.document().documentLayout().documentSizeChanged.connect(lambda : auto_plain_size(plain, plain.document().documentLayout().documentSize(), get_visual_line_count(plain)))
     plain.textChanged.connect(lambda checked=False, prompt_id=self.prompt_id : system_prompt_count(prompt_id, title, label, plain))
     layout.addWidget(plain)
     # 分割线
