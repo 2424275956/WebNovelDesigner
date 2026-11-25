@@ -357,7 +357,7 @@ def prompt_btn_clicked(self, prompt_type: int):
     # 按钮组处理
     button_group_parse(prompt_page.prompt_btn_group, prompt_type)
 
-def scene_name_clicked(prompt_id, scene_name: QLineEdit):
+def prompt_name_clicked(prompt_id, scene_name: QLineEdit):
     """更新提示词名称"""
 
     prompt_page = get_prompt_page(prompt_id)
@@ -451,7 +451,7 @@ def review_page(self):
     self.conf_page_model_name = QLineEdit("-")
     self.conf_page_model_name.setAlignment(Qt.AlignmentFlag.AlignLeft)
     self.conf_page_model_name.setStyleSheet(line_edit_style_sheet())
-    self.conf_page_model_name.textChanged.connect(lambda : scene_name_clicked(self.prompt_id, self.conf_page_model_name))
+    self.conf_page_model_name.textChanged.connect(lambda : prompt_name_clicked(self.prompt_id, self.conf_page_model_name))
     conf_page_row1.addWidget(self.conf_page_model_name)
     # 弹开
     conf_page_row1.addStretch()
