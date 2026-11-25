@@ -198,6 +198,7 @@ def save_prompt_conf(self):
                     if status_label:
                         # 6. 更新控件内容
                         status_label.setText(prompt_page.name)
+                break
 
     QMessageBox.warning(self, "错误", f"✅ 提示词模版保存成功")
     return True
