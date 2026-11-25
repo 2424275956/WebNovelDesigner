@@ -48,8 +48,9 @@ class ProjectPageBO(BaseModel):
     # 按钮对象
     start_stop_btn: QPushButton|None = Field(default=None, description="开始/停止/导出按钮")
     log_clear_btn: QPushButton|None = Field(default=None, description="清空日志按钮")
-    project_prompt_btn: QPushButton|None = Field(default=None, description="提示词预览按钮")
-    project_conf_btn: QPushButton|None = Field(default=None, description="配置按钮")
+    project_model_btn: QPushButton|None = Field(default=None, description="模型配置按钮")
+    project_polish_btn: QPushButton | None = Field(default=None, description="提示词预览按钮")
+    project_out_btn: QPushButton | None = Field(default=None, description="配置按钮")
 
     # 文本框
     text_title: QLabel|None = Field(default=None, description="文本区域")

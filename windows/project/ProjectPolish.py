@@ -240,9 +240,10 @@ def polist_page(self, project_id):
         project_page.log_clear_btn.show()
         project_page.prompt_title.show()
         project_page.prompt_combo_box.show()
-        project_page.project_prompt_btn.show()
-        project_page.project_conf_btn.show()
+        project_page.project_polish_btn.show()
+        project_page.project_out_btn.show()
         project_page.start_stop_btn.show()
+        project_page.project_model_btn.show()
         return
 
     # 项目处理
@@ -597,21 +598,29 @@ def polist_page(self, project_id):
     btn_layout.setAlignment(Qt.AlignmentFlag.AlignBottom)
     conf2_layout.addLayout(btn_layout)
 
-    # 提示词预览
-    project_prompt_btn = QPushButton()
-    project_prompt_btn.setFixedSize(80, 40)
-    project_prompt_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
-    project_prompt_btn.setText("提示词预览")
-    btn_layout.addWidget(project_prompt_btn)
-    project_page.project_prompt_btn = project_prompt_btn
+    # 模型配置
+    project_model_btn = QPushButton()
+    project_model_btn.setFixedSize(80, 40)
+    project_model_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
+    project_model_btn.setText("模型配置")
+    btn_layout.addWidget(project_model_btn)
+    project_page.project_model_btn = project_model_btn
 
-    # 配置按钮
-    project_conf_btn = QPushButton()
-    project_conf_btn.setFixedSize(80, 40)
-    project_conf_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
-    project_conf_btn.setText("配  置")
-    btn_layout.addWidget(project_conf_btn)
-    project_page.project_conf_btn = project_conf_btn
+    # 改写配置
+    project_polish_btn = QPushButton()
+    project_polish_btn.setFixedSize(80, 40)
+    project_polish_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
+    project_polish_btn.setText("改写配置")
+    btn_layout.addWidget(project_polish_btn)
+    project_page.project_polish_btn = project_polish_btn
+
+    # 输出配置
+    project_out_btn = QPushButton()
+    project_out_btn.setFixedSize(80, 40)
+    project_out_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
+    project_out_btn.setText("输出配置")
+    btn_layout.addWidget(project_out_btn)
+    project_page.project_out_btn = project_out_btn
 
     # 开始/停止/导出按钮
     start_stop_btn = QPushButton()
