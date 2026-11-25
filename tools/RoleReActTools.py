@@ -251,12 +251,12 @@ def query_peer_role(runtime: ToolRuntime[AppContext]):
             for row in rows:
                 node_a_id = row['a_id']
                 if node_a_id and node_a_id not in confirm_user_list:
-                    res_str.append(parse_role_dict_item(row['a']))
+                    res_str.append(parse_role_dict_item(row.get('a', {}).get('props', {})))
                     confirm_user_list.append(node_a_id)
 
                 node_b_id = row['b_id']
                 if node_b_id and node_b_id not in confirm_user_list:
-                    res_str.append(parse_role_dict_item(row['b']))
+                    res_str.append(parse_role_dict_item(row.get('b', {}).get('props', {})))
                     confirm_user_list.append(node_b_id)
                 edges.append((node_a_id, node_b_id))
                 nodes.append(node_a_id)
@@ -378,9 +378,7 @@ def query_role_by_link_name(query_name: str, link_name: list[str], runtime: Tool
         else:
             res_str = []
             for row in rows:
-                node = row['b']
-
-                res_str.append(parse_role_dict_item(node))
+                res_str.append(parse_role_dict_item(row.get('b', {}).get('props', {})))
 
             print(f"query_role_by_link_name End")
             return json.dumps(res_str, ensure_ascii=False)
