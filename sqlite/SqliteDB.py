@@ -58,6 +58,7 @@ class SqliteDB:
                     );
                 """)
 
+        # 项目模型配置
         if not db_exists or cls._is_database_empty("project_model_conf", _conn):
             with closing(_conn.cursor()) as cursor:
                 cursor.executescript("""
@@ -94,6 +95,31 @@ class SqliteDB:
                         repetition_thinking_budget INTEGER DEFAULT 12001            -- 重复内容整理思考预算
                     );
                     CREATE INDEX IF NOT EXISTS idx_project_model_project_id ON project_model_conf(project_id);
+                """)
+
+        # 项目改写配置
+        if not db_exists or cls._is_database_empty("project_polish_conf", _conn):
+            with closing(_conn.cursor()) as cursor:
+                cursor.executescript("""
+                    CREATE TABLE IF NOT EXISTS project_polish_conf (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,                   -- 配置ID
+                        project_id INTEGER NOT NULL,                            -- 所属项目ID
+                        polish_before_num INTEGER DEFAULT 3,                    -- 改写时附带多少前述章节内容
+                        polish_after_num INTEGER DEFAULT 1,                     -- 改写时附带多少后续章节内容
+                        extra_start_num INTEGER DEFAULT 10,                     -- 多少章节后进行番外撰写
+                        male_lead TEXT DEFAULT NULL,                            -- 男主角团队
+                        heroine TEXT DEFAULT NULL,                              -- 女主角团队
+                        role_attempt_num INTEGER DEFAULT 3,                     -- 角色档案分析尝试次数
+                        process_attempt_num INTEGER DEFAULT 3,                  -- 章节流程控制尝试次数
+                        original_scene_attempt_num INTEGER DEFAULT 3,           -- 原文场景分析尝试次数
+                        original_framework_attempt_num INTEGER DEFAULT 3,       -- 原文剧情改写尝试次数
+                        extra_scene_attempt_num INTEGER DEFAULT 3,              -- 番外场景分析尝试次数
+                        extra_framework_attempt_num INTEGER DEFAULT 3,          -- 番外剧情撰写尝试次数
+                        repetition_attempt_num INTEGER DEFAULT 3,               -- 重复内容整理尝试次数
+                        original_framework_threshold_len INTEGER DEFAULT 3500,  -- 原文剧情改写输出阈值长度
+                        extra_framework_threshold_len INTEGER DEFAULT 3500      -- 番外剧情撰写输出阈值长度
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_project_polish_project_id ON project_polish_conf(project_id);
                 """)
 
         # 章节目录

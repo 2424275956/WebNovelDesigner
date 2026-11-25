@@ -27,7 +27,7 @@ from utils.ClearLayoutRecursive import clear_layout
 from utils.StatusDot import StatusDot
 from windows.project import NovelChapterList
 from windows.project import ProjectStartPolish
-from windows.project.config import ProjectModelConf
+from windows.project.config import ProjectModelConf, ProjectPolishConf
 from windows.project.config.ProjectModelConf import ModelConfDialog
 
 """全局项目页面：key(项目ID)，value(页面对象字典)"""
@@ -612,6 +612,7 @@ def polist_page(self, project_id):
     project_polish_btn.setFixedSize(80, 40)
     project_polish_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
     project_polish_btn.setText("改写配置")
+    project_polish_btn.clicked.connect(lambda : project_polish_btn_clicked(project_page, self))
     btn_layout.addWidget(project_polish_btn)
     project_page.project_polish_btn = project_polish_btn
 
@@ -645,6 +646,10 @@ def polist_page(self, project_id):
 
     """可选框初始化"""
     disable_enable_prompt_model_conf(project_page)
+
+def project_polish_btn_clicked(project_page, self):
+    dialog = ProjectPolishConf.PolishConfDialog(project_page.project.id, self)
+    dialog.exec()
 
 def project_model_btn_clicked(project_page, self):
     dialog = ProjectModelConf.ModelConfDialog(project_page.project.id, self)
