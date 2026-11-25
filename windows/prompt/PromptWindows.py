@@ -180,6 +180,25 @@ def save_prompt_conf(self):
         QMessageBox.warning(self, "错误", f"❌ 未获取到提示词信息")
         return False
     save_prompt_info(prompt_page, self.prompt_id)
+    # 提示词模版名称修改
+    if str_exits_check(prompt_page.name):
+        for index in range(self.prompt_list.count()):
+            item = self.prompt_list.item(index)
+
+            # 2. 取出绑定的数据（假设你在 addItem 时用 Qt.UserRole 存了 ID）
+            item_data = item.data(Qt.ItemDataRole.UserRole)
+
+            # 3. 进行对比
+            if item_data['id'] == self.prompt_id:
+                # 4. 获取该 Item 上挂载的自定义 QWidget 容器
+                custom_widget = self.prompt_list.itemWidget(item)
+                if custom_widget:
+                    # 5. 通过 objectName 在这个容器内部寻找特定的子控件
+                    status_label = custom_widget.findChild(QLabel, "prompt_name")
+                    if status_label:
+                        # 6. 更新控件内容
+                        status_label.setText(prompt_page.name)
+
     QMessageBox.warning(self, "错误", f"✅ 提示词模版保存成功")
     return True
 
@@ -938,6 +957,7 @@ def review_prompt_list(model_list):
 
             # 模型名称
             label = QLabel(prompt['name'])
+            label.setObjectName("prompt_name")
             label.setStyleSheet("color: white;border: none; padding: 0; margin: 0; background: transparent;")
             frame_layout.addWidget(label)
 
