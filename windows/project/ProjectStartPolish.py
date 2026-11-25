@@ -6,7 +6,7 @@ from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import QMessageBox
 from openai import OpenAI
 
-from config import GlobalHttpClient
+from config.GlobalHttpClient import emergency_stop
 from config.GlobalMap import APP_STATE, APP_FUTURE, APP_STOP_EVENT, APP_STREAM_OUT, APP_PROJECT_CHAPTER_ID, \
     APP_STREAM_CHUNK
 from config.GlobalOverGraphContext import cleanup_project_over_graph
@@ -124,7 +124,7 @@ def start(self, project_page: ProjectPageBO):
         if stop_event:
             stop_event.set()
         # 停止client
-        GlobalHttpClient.emergency_stop(transmit.project_id)
+        emergency_stop(transmit.project_id)
         # 关闭overGraph
         cleanup_project_over_graph(transmit.project_id)
         # 更新ui

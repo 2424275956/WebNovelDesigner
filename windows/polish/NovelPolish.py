@@ -114,10 +114,8 @@ def get_before_novel(transmit):
                     if transmit.temp_model.old_content is None or len(transmit.temp_model.old_content) < 1:
                         continue
                     else:
-                        transmit.runningLog(f"番外章节：{transmit.chapter_model.title} 前述章节：{transmit.temp_model.title} 原文内容长度：{len(transmit.temp_model.old_content)}")
                         transmit.chapter_model.before_content += transmit.temp_model.old_content
                 else:
-                    transmit.runningLog(f"番外章节：{transmit.chapter_model.title} 前述章节：{transmit.temp_model.title} 改写内容长度：{len(transmit.temp_model.new_content)}")
                     transmit.chapter_model.before_content += transmit.temp_model.new_content
                 continue
 
@@ -168,10 +166,8 @@ def get_after_novel(transmit):
                     if transmit.temp_model.old_content is None or len(transmit.temp_model.old_content) < 1:
                         continue
                     else:
-                        transmit.runningLog(f"番外章节：{transmit.chapter_model.title} 后续章节：{transmit.temp_model.title} 原文内容长度：{len(transmit.temp_model.old_content)}")
                         transmit.chapter_model.after_content += transmit.temp_model.old_content
                 else:
-                    transmit.runningLog(f"番外章节：{transmit.chapter_model.title} 后续章节：{transmit.temp_model.title} 改写内容长度：{len(transmit.temp_model.new_content)}")
                     transmit.chapter_model.after_content += transmit.temp_model.new_content
                 first_chapter = False
                 continue

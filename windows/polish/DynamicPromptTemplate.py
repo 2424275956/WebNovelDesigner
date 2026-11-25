@@ -172,14 +172,12 @@ def get_original_framework_prompt_template(inputs) -> ChatPromptTemplate:
     # 系统提示词
     system_template = str(inputs['system_prompt'])
     system_template = (system_template
-                       .replace("{target_num}", str(inputs['target_num']))
                        .replace("{male_lead}", str(inputs['male_lead']))
                        .replace("{heroine}", str(inputs['heroine'])))
     system_template = special_chars_parse(system_template)
     # 用户提示词
     user_template = str(inputs['user_prompt'])
     user_template = (user_template
-                     .replace("{target_num}", str(inputs['target_num']))
                      .replace("{male_lead}", str(inputs['male_lead']))
                      .replace("{heroine}", str(inputs['heroine']))
                      .replace("{relation_analysis}", str(inputs['relation_analysis']))
@@ -234,14 +232,12 @@ def get_extra_framework_prompt_template(inputs) -> ChatPromptTemplate:
     # 系统提示词
     system_template = str(inputs['system_prompt'])
     system_template = (system_template
-                       .replace("{target_num}", str(inputs['target_num']))
                        .replace("{male_lead}", str(inputs['male_lead']))
                        .replace("{heroine}", str(inputs['heroine'])))
     system_template = special_chars_parse(system_template)
     # 用户提示词
     user_template = str(inputs['user_prompt'])
     user_template = (user_template
-                     .replace("{target_num}", str(inputs['target_num']))
                      .replace("{male_lead}", str(inputs['male_lead']))
                      .replace("{heroine}", str(inputs['heroine']))
                      .replace("{relation_analysis}", str(inputs['relation_analysis']))

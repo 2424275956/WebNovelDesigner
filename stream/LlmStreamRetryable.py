@@ -150,7 +150,7 @@ class RetryableStreamChain:
                     # 判断文本长度是否满足
                     if len(res_str) < old_len:
                         # 是否需要拼接提示次
-                        self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，阈值未达标，输出内容长度为：{len(res_str)}")
+                        self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，阈值未达标，输出内容长度为：{len(res_str)}/{old_len}")
                         attempt += 1
                         continue
                     # 对结果进行处理

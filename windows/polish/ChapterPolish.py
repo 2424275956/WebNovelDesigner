@@ -604,7 +604,6 @@ def original_framework_chapter_polish(transmit, for_num=1):
             StrOutputParser()
         )
         old_len = len(transmit.chapter_model.old_content) if transmit.chapter_model.old_content is not None else 3500
-        target_num = get_target_num(old_len)
         inputs = {
             "relation_analysis": transmit.chapter_model.relation_content,
             "framework_analysis": str(original_analysis_text),
@@ -614,8 +613,7 @@ def original_framework_chapter_polish(transmit, for_num=1):
             "original_text": parse_context(transmit.chapter_model.old_content),
             "reference_after_text": transmit.chapter_model.after_content,
             "male_lead": transmit.male_lead,
-            "heroine": transmit.heroine,
-            "target_num": target_num
+            "heroine": transmit.heroine
         }
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文改写开始，尝试次数：{for_num}")
         result = asyncio.run(generate_stream_polish(original_framework_chain, inputs, old_len, transmit, "原文改写"))
@@ -736,7 +734,6 @@ def extra_framework_chapter_polish(transmit, for_num=1):
                 StrOutputParser()
         )
         old_len = len(transmit.chapter_model.old_content) if transmit.chapter_model.old_content is not None else 3500
-        target_num = get_target_num(old_len)
         # 英文含量校验
         inputs = {
             "system_prompt": transmit.extra_framework_system,
@@ -747,8 +744,7 @@ def extra_framework_chapter_polish(transmit, for_num=1):
             "relation_analysis": transmit.chapter_model.relation_content,
             "create_framework_text": transmit.chapter_model.process_content,
             "male_lead": transmit.male_lead,
-            "heroine": transmit.heroine,
-            "target_num": target_num
+            "heroine": transmit.heroine
         }
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外撰写开始，尝试次数：{for_num}")
         result = asyncio.run(generate_stream_polish(extra_framework_chain, inputs, old_len, transmit, "番外撰写"))
@@ -858,17 +854,3 @@ def polish_chapter_repetition(transmit, for_num=1):
         else:
             polish_chapter_repetition(transmit, for_num + 1)
             return
-
-def get_target_num(num):
-    """获取近似长度"""
-    if num < 5_000:
-        return 5_000
-    elif num < 10_000:
-        return 10_000
-    elif num < 15_000:
-        return 15_000
-    elif num < 20_000:
-        return 20_000
-    elif num < 25_000:
-        return 25_000
-    return 30_000
