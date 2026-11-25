@@ -22,6 +22,9 @@ def query_prompt_template(prompt_id, point_type, prompt_type):
 def save_prompt_info(prompt_page: PromptPageBO, prompt_id):
     # 清除提示词配置
     SqliteDB.execute("DELETE FROM prompt_rules WHERE prompt_id = ?", (prompt_id,))
+    # 提示词名称
+    if prompt_page.name and len(prompt_page.name) > 0:
+        SqliteDB.execute("UPDATE prompt_info SET name = ? WHERE id = ?", (prompt_page.name, prompt_id))
     # 章节流程控制
     if prompt_page.process_system and len(prompt_page.process_system) > 0:
         save_prompt(prompt_id, prompt_page.process_system, PromptEnum.PromptType.PROCESS.value, PromptEnum.PromptPoint.SYSTEM.value)
