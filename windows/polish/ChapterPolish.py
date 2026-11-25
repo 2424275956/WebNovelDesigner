@@ -20,7 +20,8 @@ from stream.LlmStreamRetryable import RetryableStreamChain
 from stream.LlmStreamValidator import StreamingValidator
 from tools.RoleReActTools import query_role_by_name, query_role_by_vector_name, query_role_by_link_name, \
     upsert_role_archives, remove_role_archives, query_relation_archives, merge_relation_archives, \
-    upsert_relation_archives, remove_relation_archives, update_chapter_relation_archives
+    upsert_relation_archives, remove_relation_archives, update_chapter_relation_archives, remove_peer_role_edges, \
+    upsert_peer_role_edges
 from utils.ChapterContextParseUtil import parse_context
 from utils.ChineseValid import is_valid_chinese_text
 from windows.polish.DynamicPromptTemplate import \
@@ -359,10 +360,6 @@ ActionInput: `{"names":["宁小龄", "宁长久"]}`
 6. **Q12-Q18强制校验**：在输出或保存任何档案前，必须进行自我校验。对于符合性别要求的角色（女性/双性校验Q12-Q17，男性/双性/女性校验Q18），这些字段必须包含基于原文提取或基于身材肤色推理出的具体描述值，绝不允留空或填写“未知”。
         """
         sys_prompt = sys_prompt.replace("{male_lead}", transmit.male_lead).replace("{heroine}", transmit.heroine).replace("{chapter_id}", str(transmit.chapter_model.id))
-
-        # 链接Sqlit进行持久化
-        # db_path = user_data_path(f"resources/db/checkpointer_{transmit.chapter_model.project_id}.db")
-        # with SqliteSaver.from_conn_string(db_path) as checkpointer:
         APP_CHAPTER_SORT_QUEUE[transmit.chapter_model.id] = None
         APP_CHAPTER_CONFIRM_USER_MAP[transmit.chapter_model.id] = []
         # 创建ReAct链
@@ -371,11 +368,8 @@ ActionInput: `{"names":["宁小龄", "宁长久"]}`
             tools=[query_role_by_name, query_role_by_vector_name, query_role_by_link_name,
                 upsert_role_archives, remove_role_archives, query_relation_archives,
                 merge_relation_archives, upsert_relation_archives, remove_relation_archives,
-                update_chapter_relation_archives],
+                update_chapter_relation_archives, remove_peer_role_edges, upsert_peer_role_edges],
             system_prompt=sys_prompt,
-            # state_schema=ConcurrentSafeState,
-            # checkpointer=checkpointer,
-            # middleware=[OCCMiddleware()],
             context_schema=AppContext,
         )
 
