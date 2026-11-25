@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QDialog, QVBoxLayout, QLabel, QFrame, QHBoxLayout,
 from resources.style.StyleSheet import title_style_sheet, line_edit_style_sheet
 from sqlite.ChapterDB import insert_project_chapter
 from sqlite.ProjectDB import insert_project_info
+from sqlite.ProjectModelConfDB import insert_project_model_conf
 
 
 def split_list_generator(lst, chunk_size):
@@ -308,6 +309,9 @@ class ImportDialog(QDialog):
                              "author": self.author.text(),
                              "chapter_num": len(chapter_context_data),
                              "word_count": word_count})
+
+        # 项目模型配置创建
+        insert_project_model_conf(project_id)
 
         # 章节信息创建
         for chunk in split_list_generator(chapter_context_data, 10):

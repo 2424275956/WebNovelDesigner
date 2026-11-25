@@ -95,3 +95,7 @@ def update_model_conf(model: ProjectModelPageBO):
     sql_str += " WHERE id = ?"
     req_conf += (model.id,)
     SqliteDB.execute(sql_str, req_conf)
+
+def insert_project_model_conf(project_id):
+    """初始化配置"""
+    SqliteDB.execute("INSERT INTO project_model_conf(project_id) VALUES (?)", (project_id,))

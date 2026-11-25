@@ -65,5 +65,7 @@ def insert_project_info(project):
 def remove_novel_info(project_id):
     # 删除章节信息
     SqliteDB.execute("DELETE FROM chapter WHERE project_id = ?", (project_id,))
+    # 删除项目模型配置
+    SqliteDB.execute("DELETE FROM project_model_conf WHERE project_id = ?", (project_id,))
     # 删除项目信息
     SqliteDB.execute("DELETE FROM project WHERE id = ?", (project_id,))
