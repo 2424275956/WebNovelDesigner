@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QF
     QButtonGroup
 
 from config.GlobaThreadPoolExecutor import get_executor
-from style.StyleSheet import choose_button_style_sheet
+from resources.style.StyleSheet import choose_button_style_sheet
 from utils.paths import resource_path
 from windows.model.ModelWindows import model_open_windows, review_page as model_review_page
 from windows.project.ProjectWindows import project_open_windows, review_page as project_review_page

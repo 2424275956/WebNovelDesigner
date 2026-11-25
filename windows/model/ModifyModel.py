@@ -5,6 +5,7 @@ from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEd
     QPushButton, QMessageBox
 from openai import OpenAI
 
+from enums.ModelInfoTypeEnum import ModelInfoTypeEnum
 from resources.style.StyleSheet import title_style_sheet, line_edit_style_sheet, button_style_sheet
 from sqlite.ModelDB import modify_model_conf
 from utils.DoubleLineEdit import DoubleLineEdit
@@ -22,6 +23,7 @@ class ModifyModel(QDialog):
         self.setLayout(main_layout)
 
         self.id = model.conf_page_id
+        self.model_type = model.conf_page_model_type_int
 
         # 第一行信息
         layout_row1 = QHBoxLayout()
@@ -59,7 +61,12 @@ class ModifyModel(QDialog):
         self.type_combo.addItem("Local(本地oMLX)", 3)
         self.type_combo.setFixedSize(220, 40)
         self.type_combo.setStyleSheet(line_edit_style_sheet())
-        self.type_combo.setCurrentIndex(0)
+        if ModelInfoTypeEnum.CUSTOM.value == self.model_type:
+            self.type_combo.setCurrentText("Custom(网络模型)")
+        elif ModelInfoTypeEnum.OLLAMA.value == self.model_type:
+            self.type_combo.setCurrentText("Local(本地Ollama)")
+        elif ModelInfoTypeEnum.O_MLX.value == self.model_type:
+            self.type_combo.setCurrentText("Local(本地oMLX)")
         self.type_combo.currentTextChanged.connect(lambda : self.update_ui_visibility(self.type_combo.currentText()))
         layout_row1_col2.addWidget(self.type_combo)
         layout_row1.addLayout(layout_row1_col2)
