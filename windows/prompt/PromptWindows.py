@@ -64,13 +64,13 @@ def prompt_page_info(self, model):
         prompt_page.name = model['name']
 
         # 按钮组控制
-        prompt_page.prompt_btn_group = QButtonGroup()
-        prompt_page.prompt_btn_group.addButton(self.process_prompt_btn, PromptEnum.PromptType.PROCESS.value)
-        prompt_page.prompt_btn_group.addButton(self.original_scene_btn, PromptEnum.PromptType.ORIGINAL_SCENE.value)
-        prompt_page.prompt_btn_group.addButton(self.original_framework_btn, PromptEnum.PromptType.ORIGINAL_FRAMEWORK.value)
-        prompt_page.prompt_btn_group.addButton(self.extra_scene_btn, PromptEnum.PromptType.EXTRA_SCENE.value)
-        prompt_page.prompt_btn_group.addButton(self.extra_framework_btn, PromptEnum.PromptType.EXTRA_FRAMEWORK.value)
-        prompt_page.prompt_btn_group.addButton(self.repetition_btn, PromptEnum.PromptType.REPETITION.value)
+        self.prompt_btn_group = QButtonGroup(self)
+        self.prompt_btn_group.addButton(self.process_prompt_btn, PromptEnum.PromptType.PROCESS.value)
+        self.prompt_btn_group.addButton(self.original_scene_btn, PromptEnum.PromptType.ORIGINAL_SCENE.value)
+        self.prompt_btn_group.addButton(self.original_framework_btn, PromptEnum.PromptType.ORIGINAL_FRAMEWORK.value)
+        self.prompt_btn_group.addButton(self.extra_scene_btn, PromptEnum.PromptType.EXTRA_SCENE.value)
+        self.prompt_btn_group.addButton(self.extra_framework_btn, PromptEnum.PromptType.EXTRA_FRAMEWORK.value)
+        self.prompt_btn_group.addButton(self.repetition_btn, PromptEnum.PromptType.REPETITION.value)
 
         # 获取章节流程控制提示词
         prompt_page.process_system, prompt_page.process_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.PROCESS.value)
@@ -355,7 +355,7 @@ def prompt_btn_clicked(self, prompt_type: int):
     auto_plain_size(self.global_system_prompt, self.global_system_prompt.document().documentLayout().documentSize(), get_visual_line_count(self.global_system_prompt))
     auto_plain_size(self.global_user_prompt, self.global_user_prompt.document().documentLayout().documentSize(), get_visual_line_count(self.global_user_prompt))
     # 按钮组处理
-    button_group_parse(prompt_page.prompt_btn_group, prompt_type)
+    button_group_parse(self.prompt_btn_group, prompt_type)
 
 def prompt_name_clicked(prompt_id, scene_name: QLineEdit):
     """更新提示词名称"""
