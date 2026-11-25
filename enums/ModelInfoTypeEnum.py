@@ -10,3 +10,14 @@ class ModelInfoTypeEnum(Enum):
     def is_o_mlx(cls, model_type : int) -> bool:
         """是否oMLX模型"""
         return ModelInfoTypeEnum.O_MLX.value == model_type
+
+class ModelIsThinkingEnum(Enum):
+    IS_THINKING = 1
+    NO_THINKING = 2
+
+class ModelThinkingEffortEnum(Enum):
+    LOW = 1
+    MEDIUM = 2
+    HIGH = 3
+    XHIGH = 4
+    MAX = 5

@@ -135,3 +135,89 @@ def list_widget_style_sheet():
                 border: 0px;
             }
         """
+
+def combo_box_style_sheet():
+    return """
+            /* ================= 1. 下拉框主体 ================= */
+            QComboBox {
+                background-color: #2D3436;     /* 深色背景 */
+                color: #FFFFFF;                /* 白色文字 */
+                border: 1px solid #3D4447;     /* 默认边框 */
+                border-radius: 4px;            /* 圆角 */
+                padding: 4px 10px;             /* 内边距 */
+                min-width: 150px;              /* 最小宽度 */
+            }
+
+            /* 鼠标悬浮、聚焦、展开时的状态 */
+            QComboBox:hover, QComboBox:focus, QComboBox:on {
+                border: 1px solid #3498DB;     /* 悬浮/展开时边框变蓝 */
+                background-color: #353D3F;     /* 背景稍微提亮 */
+            }
+
+            /* 禁用状态 */
+            QComboBox:disabled {
+                background-color: #1A1E1F;
+                color: #7F8C8D;
+                border: 1px solid #2D3436;
+            }
+
+            /* ================= 2. 下拉按钮 ================= */
+            QComboBox::drop-down {
+                subcontrol-origin: padding;
+                subcontrol-position: top right;
+                width: 25px;                   /* 按钮区域宽度 */
+                border-left: 1px solid #3D4447;/* 左侧分割线 */
+                border-top-right-radius: 4px;  /* 适配主体圆角 */
+                border-bottom-right-radius: 4px;
+            }
+
+            QComboBox::drop-down:hover {
+                background-color: #3D4447;     /* 鼠标悬浮在按钮上时提亮 */
+            }
+
+            /* 下拉箭头（使用 CSS 绘制纯白色倒三角） */
+            QComboBox::down-arrow {
+                /* 如果你没有图片，这里使用 CSS 技巧画一个白色小三角形 */
+                width: 0;
+                height: 0;
+                border-left: 4px solid transparent;
+                border-right: 4px solid transparent;
+                border-top: 5px solid #FFFFFF;
+                margin-right: 8px;
+            }
+            QComboBox::down-arrow:disabled {
+                border-top-color: #7F8C8D;
+            }
+
+            /* ================= 3. 下拉列表（弹出框） ================= */
+            /* 这是最容易变白的部分，必须强制设置深色 */
+            QComboBox QAbstractItemView {
+                background-color: #2D3436;
+                color: #FFFFFF;
+                border: 1px solid #3498DB;     /* 弹出层边框变蓝，提升辨识度 */
+                border-radius: 4px;
+                outline: none;                 /* 去除虚线框 */
+            
+                /* 重要：设置下拉列表的选中状态颜色 */
+                selection-background-color: #3498DB;
+                selection-color: #FFFFFF;
+            }
+
+            /* 下拉列表里的每一项 */
+            QComboBox QAbstractItemView::item {
+                min-height: 30px;
+                padding-left: 10px;
+                border: none;
+            }
+
+            /* 鼠标悬浮在列表项上时 */
+            QComboBox QAbstractItemView::item:hover {
+                background-color: #3D4447;
+            }
+
+            /* 已经被选中的项（如果要区分 hover 和 selected） */
+            QComboBox QAbstractItemView::item:selected {
+                background-color: #3498DB;
+                color: #FFFFFF;
+            }
+    """

@@ -4,7 +4,7 @@ import os
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QFrame, QListWidget, QPushButton, QPlainTextEdit, \
-    QComboBox, QListWidgetItem, QMessageBox, QFileDialog, QAbstractItemView
+    QComboBox, QListWidgetItem, QMessageBox, QFileDialog
 
 from config.GlobalMap import APP_STATE, APP_STREAM_OUT, APP_PROJECT_CHAPTER_MAP
 from config.GlobalProjectPageContext import get_project_page
@@ -27,6 +27,8 @@ from utils.ClearLayoutRecursive import clear_layout
 from utils.StatusDot import StatusDot
 from windows.project import NovelChapterList
 from windows.project import ProjectStartPolish
+from windows.project.config import ProjectModelConf
+from windows.project.config.ProjectModelConf import ModelConfDialog
 
 """全局项目页面：key(项目ID)，value(页面对象字典)"""
 GLOBAL_PROJECT_PAGE = {}
@@ -348,8 +350,6 @@ def polist_page(self, project_id):
     chapter_list.setStyleSheet(list_widget_style_sheet())
     chapter_list.setItemAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
     chapter_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-    # 设置按像素滑动
-    chapter_list.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
     # 强制设置滚动条单步和每页步长
     scrollbar = chapter_list.verticalScrollBar()
     scrollbar.setSingleStep(20)  # 滚轮每滚一格移动 20 像素
@@ -603,6 +603,7 @@ def polist_page(self, project_id):
     project_model_btn.setFixedSize(80, 40)
     project_model_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
     project_model_btn.setText("模型配置")
+    project_model_btn.clicked.connect(lambda : project_model_btn_clicked(project_page, self))
     btn_layout.addWidget(project_model_btn)
     project_page.project_model_btn = project_model_btn
 
@@ -644,6 +645,11 @@ def polist_page(self, project_id):
 
     """可选框初始化"""
     disable_enable_prompt_model_conf(project_page)
+
+def project_model_btn_clicked(project_page, self):
+    dialog = ProjectModelConf.ModelConfDialog(project_page.project.id, self)
+    dialog.exec()
+
 
 def start_stop_clicked(self, project_page: ProjectPageBO):
     # 获取状态

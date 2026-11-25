@@ -58,6 +58,44 @@ class SqliteDB:
                     );
                 """)
 
+        if not db_exists or cls._is_database_empty("project_model_conf", _conn):
+            with closing(_conn.cursor()) as cursor:
+                cursor.executescript("""
+                    CREATE TABLE IF NOT EXISTS project_model_conf (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,                       -- 配置ID
+                        project_id INTEGER NOT NULL,                                -- 所属项目ID
+                        role_model_id INTEGER DEFAULT NULL,                         -- 角色档案分析模型ID
+                        role_is_thinking INTEGER DEFAULT 1,                         -- 角色档案分析是否开启思考（1-是，2-否")
+                        role_thinking_effort INTEGER DEFAULT 1,                     -- 角色档案分析思考强度
+                        role_thinking_budget INTEGER DEFAULT 8001,                  -- 角色档案分析思考预算
+                        process_model_id INTEGER DEFAULT NULL,                      -- 章节流程控制模型ID
+                        process_is_thinking INTEGER DEFAULT 1,                      -- 章节流程控制是否开启思考（1-是，2-否")
+                        process_thinking_effort INTEGER DEFAULT 1,                  -- 章节流程控制思考强度
+                        process_thinking_budget INTEGER DEFAULT 8001,               -- 章节流程控制思考预算
+                        original_scene_model_id INTEGER DEFAULT NULL,               -- 原文场景分析模型ID
+                        original_scene_is_thinking INTEGER DEFAULT 1,               -- 原文场景分析是否开启思考（1-是，2-否")
+                        original_scene_thinking_effort INTEGER DEFAULT 1,           -- 原文场景分析思考强度
+                        original_scene_thinking_budget INTEGER DEFAULT 8001,        -- 原文场景分析思考预算
+                        original_framework_model_id INTEGER DEFAULT NULL,           -- 原文剧情改写模型ID
+                        original_framework_is_thinking INTEGER DEFAULT 1,           -- 原文剧情改写是否开启思考（1-是，2-否")
+                        original_framework_thinking_effort INTEGER DEFAULT 1,       -- 原文剧情改写思考强度
+                        original_framework_thinking_budget INTEGER DEFAULT 24001,   -- 原文剧情改写思考预算
+                        extra_scene_model_id INTEGER DEFAULT NULL,                  -- 番外场景分析模型ID
+                        extra_scene_is_thinking INTEGER DEFAULT 1,                  -- 番外场景分析是否开启思考（1-是，2-否")
+                        extra_scene_thinking_effort INTEGER DEFAULT 1,              -- 番外场景分析思考强度
+                        extra_scene_thinking_budget INTEGER DEFAULT 8001,           -- 番外场景分析思考预算
+                        extra_framework_model_id INTEGER DEFAULT NULL,              -- 番外剧情撰写模型ID
+                        extra_framework_is_thinking INTEGER DEFAULT 1,              -- 番外剧情撰写是否开启思考（1-是，2-否")
+                        extra_framework_thinking_effort INTEGER DEFAULT 1,          -- 番外剧情撰写思考强度
+                        extra_framework_thinking_budget INTEGER DEFAULT 24001,      -- 番外剧情撰写思考预算
+                        repetition_model_id INTEGER DEFAULT NULL,                   -- 重复内容整理模型ID
+                        repetition_is_thinking INTEGER DEFAULT 1,                   -- 重复内容整理是否开启思考（1-是，2-否")
+                        repetition_thinking_effort INTEGER DEFAULT 1,               -- 重复内容整理思考强度
+                        repetition_thinking_budget INTEGER DEFAULT 12001            -- 重复内容整理思考预算
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_project_model_project_id ON project_model_conf(project_id);
+                """)
+
         # 章节目录
         if not db_exists or cls._is_database_empty("chapter", _conn):
             with closing(_conn.cursor()) as cursor:
