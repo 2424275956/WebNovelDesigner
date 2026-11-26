@@ -69,5 +69,7 @@ def remove_novel_info(project_id):
     SqliteDB.execute("DELETE FROM project_model_conf WHERE project_id = ?", (project_id,))
     # 删除项目改写配置
     SqliteDB.execute("DELETE FROM project_polish_conf WHERE project_id = ?", (project_id,))
+    # 删除项目输出配置
+    SqliteDB.execute("DELETE FROM project_out_conf WHERE project_id = ?", (project_id,))
     # 删除项目信息
     SqliteDB.execute("DELETE FROM project WHERE id = ?", (project_id,))

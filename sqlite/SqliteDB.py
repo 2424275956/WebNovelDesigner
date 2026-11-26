@@ -122,6 +122,33 @@ class SqliteDB:
                     CREATE INDEX IF NOT EXISTS idx_project_polish_project_id ON project_polish_conf(project_id);
                 """)
 
+        # 项目输出配置
+        if not db_exists or cls._is_database_empty("project_out_conf", _conn):
+            with closing(_conn.cursor()) as cursor:
+                cursor.executescript("""
+                    CREATE TABLE IF NOT EXISTS project_out_conf (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,               -- 章节ID
+                        project_id INTEGER NOT NULL,                        -- 所属项目ID
+                        repetition_windows_size INTEGER DEFAULT 150,        -- 重复内容窗口长度（向前多少行内容进行校验）
+                        repetition_windows_threshold REAL DEFAULT 0.95,     -- 重复内容相似度阈值（与窗口的每行内容的相似度阈值判断）
+                        repetition_max_num INTEGER DEFAULT 15,              -- 重复内容最大重复次数
+                        repetition_check_num INTEGER DEFAULT 5,             -- 重复内容是否需要整理阈值判断
+                        onomatopoeia_threshold REAL DEFAULT 0.9,            -- 拟声词相似度阈值（判断输出内容与拟声词的相似度）
+                        max_retries INTEGER DEFAULT 3,                      -- 流式输出最大尝试次数
+                        max_refusal INTEGER DEFAULT 5,                      -- 流式输出最大伦理拒绝次数
+                        head_refusal_size INTEGER DEFAULT 200,              -- 流式输出头部内容伦理检测长度
+                        black_hole_check1_len_size INTEGER DEFAULT 200,     -- 流式输出逻辑黑洞‘检测一’行内容长度
+                        black_hole_check1_check_size INTEGER DEFAULT 50,    -- 流式输出逻辑黑洞‘检测一’尾部检测内容长度
+                        black_hole_check2_len_size INTEGER DEFAULT 400,     -- 流式输出逻辑黑洞‘检测二’行内容长度
+                        black_hole_check2_check_size INTEGER DEFAULT 100,   -- 流式输出逻辑黑洞‘检测二’尾部检测内容长度
+                        max_stream_out_len INTEGER DEFAULT 30000,           -- 流式输出最长输出长度配置
+                        original_english_threshold REAL DEFAULT 0.3,        -- 原文剧情改写输出内容英文占比阈值判断
+                        extra_english_threshold REAL DEFAULT 0.3,           -- 番外剧情撰写输出内容英文占比阈值判断
+                        repetition_english_threshold REAL DEFAULT 0.3       -- 重复内容整理输出内容英文占比阈值判断
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_project_out_project_id ON project_out_conf(project_id);
+                """)
+
         # 章节目录
         if not db_exists or cls._is_database_empty("chapter", _conn):
             with closing(_conn.cursor()) as cursor:

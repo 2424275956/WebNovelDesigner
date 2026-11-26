@@ -9,6 +9,7 @@ from resources.style.StyleSheet import title_style_sheet, line_edit_style_sheet
 from sqlite.ChapterDB import insert_project_chapter
 from sqlite.ProjectDB import insert_project_info
 from sqlite.ProjectModelConfDB import insert_project_model_conf
+from sqlite.ProjectOutConfDB import insert_project_out_conf
 from sqlite.ProjectPolishConfDB import insert_project_polish_conf
 
 
@@ -316,6 +317,9 @@ class ImportDialog(QDialog):
 
         # 项目改写配置创建
         insert_project_polish_conf(project_id)
+
+        # 项目输出配置创建
+        insert_project_out_conf(project_id)
 
         # 章节信息创建
         for chunk in split_list_generator(chapter_context_data, 10):
