@@ -18,8 +18,8 @@ class ProjectPolishPageBO(BaseModel):
     extra_start_num: int|None = Field(default=10, description="多少章节后进行番外撰写")
 
     # 主角团队
-    male_lead: str = Field(default="", description="男主角团队")
-    heroine: str = Field(default="", description="女主角团队")
+    male_lead: str|None = Field(default="", description="男主角团队")
+    heroine: str|None = Field(default="", description="女主角团队")
 
     # 尝试次数
     role_attempt_num: int|None = Field(default=3, description="角色档案分析尝试次数")

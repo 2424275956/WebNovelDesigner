@@ -282,6 +282,8 @@ class PolishConfDialog(QDialog):
         original_scene_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(original_scene_attempt_line, ChapterPoint.ORIGINAL_SCENE.value))
         attempt_row2_layout.addWidget(original_scene_attempt_line)
 
+        attempt_row2_layout.addStretch()
+
         ## 原文剧情改写
         original_framework_attempt_title = QLabel("原文剧情改写：")
         original_framework_attempt_title.setStyleSheet(label_style_sheet())
@@ -319,8 +321,10 @@ class PolishConfDialog(QDialog):
         extra_scene_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(extra_scene_attempt_line, ChapterPoint.EXTRA_SCENE.value))
         attempt_row3_layout.addWidget(extra_scene_attempt_line)
 
-        ## 原文剧情改写
-        extra_framework_attempt_title = QLabel("原文剧情改写：")
+        attempt_row3_layout.addStretch()
+
+        ## 番外剧情撰写
+        extra_framework_attempt_title = QLabel("番外剧情撰写：")
         extra_framework_attempt_title.setStyleSheet(label_style_sheet())
         attempt_row3_layout.addWidget(extra_framework_attempt_title)
 
