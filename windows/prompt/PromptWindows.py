@@ -376,6 +376,8 @@ def prompt_btn_clicked(self, prompt_type: int):
     auto_plain_size(self.global_user_prompt, self.global_user_prompt.document().documentLayout().documentSize(), get_visual_line_count(self.global_user_prompt))
     # 按钮组处理
     button_group_parse(self.prompt_btn_group, prompt_type)
+    # 回到顶部
+    self.scroll_area.verticalScrollBar().setValue(0)
 
 def prompt_name_clicked(prompt_id, scene_name: QLineEdit):
     """更新提示词名称"""
@@ -554,16 +556,16 @@ def review_page(self):
     self.point_prompt_btn_layout.addWidget(self.repetition_btn)
 
     # 创建滚动区域
-    scroll_area = QScrollArea(self)
+    self.scroll_area = QScrollArea(self)
     # 【关键】允许内容自适应宽度
-    scroll_area.setWidgetResizable(True)
+    self.scroll_area.setWidgetResizable(True)
     # 隐藏水平滚动条
-    scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    self.scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
     # 创建内容容器
     prompt_widget = QWidget()
-    scroll_area.setWidget(prompt_widget)
-    self.conf_page.addWidget(scroll_area)
+    self.scroll_area.setWidget(prompt_widget)
+    self.conf_page.addWidget(self.scroll_area)
 
     # 创建水平内部布局
     prompt_inner_layout = QVBoxLayout(prompt_widget)
