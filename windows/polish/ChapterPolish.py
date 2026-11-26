@@ -582,7 +582,6 @@ def original_framework_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
             "user_prompt": transmit.original_framework_user,
             "reference_before_text": transmit.chapter_model.before_content,
             "original_text": parse_context(transmit.chapter_model.old_content),
-            "reference_after_text": transmit.chapter_model.after_content,
             "male_lead": transmit.polish_conf.male_lead,
             "heroine": transmit.polish_conf.heroine
         }

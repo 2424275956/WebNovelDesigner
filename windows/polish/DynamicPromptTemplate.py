@@ -77,8 +77,7 @@ def get_original_framework_prompt_template(inputs) -> ChatPromptTemplate:
                      .replace("{relation_analysis}", str(inputs['relation_analysis']))
                      .replace("{framework_analysis}", str(inputs['framework_analysis']))
                      .replace("{reference_before_text}", str(inputs['reference_before_text']))
-                     .replace("{original_text}", str(inputs['original_text']))
-                     .replace("{reference_after_text}", str(inputs['reference_after_text'])))
+                     .replace("{original_text}", str(inputs['original_text'])))
     user_template = special_chars_parse(user_template)
     template = ChatPromptTemplate.from_messages([
         ("system", system_template),
