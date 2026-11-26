@@ -287,7 +287,7 @@ class ProjectOutConfDialog(QDialog):
         ## 内容框
         black_hole_check2_capture_len_line = QLineEdit()
         black_hole_check2_capture_len_line.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        black_hole_check2_capture_len_line.setPlaceholderText("默认100长度")
+        black_hole_check2_capture_len_line.setPlaceholderText("默认100字符长度")
         black_hole_check2_capture_len_line.setStyleSheet(line_edit_style_sheet())
         black_hole_check2_capture_len_line.setValidator(self.int_validator)
         if self.out_conf.black_hole_check2_check_size:
@@ -402,7 +402,7 @@ class ProjectOutConfDialog(QDialog):
         ## 内容框
         head_refusal_size_line = QLineEdit()
         head_refusal_size_line.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        head_refusal_size_line.setPlaceholderText("默认200长度")
+        head_refusal_size_line.setPlaceholderText("默认200字符长度")
         head_refusal_size_line.setStyleSheet(line_edit_style_sheet())
         head_refusal_size_line.setValidator(self.int_validator)
         if self.out_conf.head_refusal_size:
@@ -494,7 +494,7 @@ class ProjectOutConfDialog(QDialog):
         ## 内容框
         repetition_win_line = QLineEdit()
         repetition_win_line.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        repetition_win_line.setPlaceholderText("默认150行")
+        repetition_win_line.setPlaceholderText("默认150行内容")
         repetition_win_line.setStyleSheet(line_edit_style_sheet())
         repetition_win_line.setValidator(self.int_validator)
         if self.out_conf.repetition_windows_size:
@@ -502,7 +502,7 @@ class ProjectOutConfDialog(QDialog):
         repetition_win_line.textChanged.connect(lambda : self.repetition_win_clicked(repetition_win_line))
         repetition_win_layout.addWidget(repetition_win_line)
         ## 标题2
-        repetition_win_title2 = QLabel("（对已经输出的最近多少行内容进行重复检验。如：配置窗口长度为10，输出第15行时会对第14行、第13行、...、第5行内容检验是否重复了）")
+        repetition_win_title2 = QLabel("（对已经输出的内容进行重复检验。如：窗口长度为10，输出第15行时会对第14行、第13行、...、第5行内容检验是否重复了）")
         repetition_win_title2.setStyleSheet(label_style_sheet())
         repetition_win_layout.addWidget(repetition_win_title2)
 
