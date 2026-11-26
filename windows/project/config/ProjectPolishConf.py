@@ -121,7 +121,7 @@ class PolishConfDialog(QDialog):
     def min_out_clicked(self, line: QLineEdit, chapter_point):
         """最低输出长度"""
 
-        min_len = 0
+        min_len = 3500
         if line.text():
             min_len = int(line.text())
 
@@ -150,6 +150,7 @@ class PolishConfDialog(QDialog):
 
         original_line = QLineEdit()
         original_line.setFixedSize(220, 40)
+        original_line.setPlaceholderText("默认3500字符长度")
         original_line.setStyleSheet(line_edit_style_sheet())
         original_line.setAlignment(Qt.AlignmentFlag.AlignLeft)
         original_line.setValidator(self.int_validator)
@@ -168,6 +169,7 @@ class PolishConfDialog(QDialog):
 
         extra_line = QLineEdit()
         extra_line.setFixedSize(220, 40)
+        extra_line.setPlaceholderText("默认3500字符长度")
         extra_line.setStyleSheet(line_edit_style_sheet())
         extra_line.setAlignment(Qt.AlignmentFlag.AlignLeft)
         extra_line.setValidator(self.int_validator)
@@ -179,7 +181,7 @@ class PolishConfDialog(QDialog):
     def re_attempt_clicked(self, line: QLineEdit, chapter_point):
         """重试次数"""
 
-        attempt_num = 0
+        attempt_num = 3
         if line.text():
             attempt_num = int(line.text())
 
@@ -218,6 +220,7 @@ class PolishConfDialog(QDialog):
 
         role_attempt_line = QLineEdit()
         role_attempt_line.setFixedSize(220, 40)
+        role_attempt_line.setPlaceholderText("默认3次重试")
         role_attempt_line.setStyleSheet(line_edit_style_sheet())
         role_attempt_line.setAlignment(Qt.AlignmentFlag.AlignLeft)
         role_attempt_line.setValidator(self.int_validator)
@@ -233,6 +236,7 @@ class PolishConfDialog(QDialog):
 
         process_attempt_line = QLineEdit()
         process_attempt_line.setFixedSize(220, 40)
+        process_attempt_line.setPlaceholderText("默认3次重试")
         process_attempt_line.setStyleSheet(line_edit_style_sheet())
         process_attempt_line.setAlignment(Qt.AlignmentFlag.AlignLeft)
         process_attempt_line.setValidator(self.int_validator)
@@ -248,6 +252,7 @@ class PolishConfDialog(QDialog):
 
         repetition_attempt_line = QLineEdit()
         repetition_attempt_line.setFixedSize(220, 40)
+        repetition_attempt_line.setPlaceholderText("默认3次重试")
         repetition_attempt_line.setStyleSheet(line_edit_style_sheet())
         repetition_attempt_line.setAlignment(Qt.AlignmentFlag.AlignLeft)
         repetition_attempt_line.setValidator(self.int_validator)
@@ -268,6 +273,7 @@ class PolishConfDialog(QDialog):
 
         original_scene_attempt_line = QLineEdit()
         original_scene_attempt_line.setFixedSize(220, 40)
+        original_scene_attempt_line.setPlaceholderText("默认3次重试")
         original_scene_attempt_line.setStyleSheet(line_edit_style_sheet())
         original_scene_attempt_line.setAlignment(Qt.AlignmentFlag.AlignLeft)
         original_scene_attempt_line.setValidator(self.int_validator)
@@ -276,9 +282,6 @@ class PolishConfDialog(QDialog):
         original_scene_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(original_scene_attempt_line, ChapterPoint.ORIGINAL_SCENE.value))
         attempt_row2_layout.addWidget(original_scene_attempt_line)
 
-        ## 弹开
-        attempt_row2_layout.addStretch()
-
         ## 原文剧情改写
         original_framework_attempt_title = QLabel("原文剧情改写：")
         original_framework_attempt_title.setStyleSheet(label_style_sheet())
@@ -286,6 +289,7 @@ class PolishConfDialog(QDialog):
 
         original_framework_attempt_line = QLineEdit()
         original_framework_attempt_line.setFixedSize(220, 40)
+        original_framework_attempt_line.setPlaceholderText("默认3次重试")
         original_framework_attempt_line.setStyleSheet(line_edit_style_sheet())
         original_framework_attempt_line.setAlignment(Qt.AlignmentFlag.AlignLeft)
         original_framework_attempt_line.setValidator(self.int_validator)
@@ -306,6 +310,7 @@ class PolishConfDialog(QDialog):
 
         extra_scene_attempt_line = QLineEdit()
         extra_scene_attempt_line.setFixedSize(220, 40)
+        extra_scene_attempt_line.setPlaceholderText("默认3次重试")
         extra_scene_attempt_line.setStyleSheet(line_edit_style_sheet())
         extra_scene_attempt_line.setAlignment(Qt.AlignmentFlag.AlignLeft)
         extra_scene_attempt_line.setValidator(self.int_validator)
@@ -314,9 +319,6 @@ class PolishConfDialog(QDialog):
         extra_scene_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(extra_scene_attempt_line, ChapterPoint.EXTRA_SCENE.value))
         attempt_row3_layout.addWidget(extra_scene_attempt_line)
 
-        ## 弹开
-        attempt_row3_layout.addStretch()
-
         ## 原文剧情改写
         extra_framework_attempt_title = QLabel("原文剧情改写：")
         extra_framework_attempt_title.setStyleSheet(label_style_sheet())
@@ -324,6 +326,7 @@ class PolishConfDialog(QDialog):
 
         extra_framework_attempt_line = QLineEdit()
         extra_framework_attempt_line.setFixedSize(220, 40)
+        extra_framework_attempt_line.setPlaceholderText("默认3次重试")
         extra_framework_attempt_line.setStyleSheet(line_edit_style_sheet())
         extra_framework_attempt_line.setAlignment(Qt.AlignmentFlag.AlignLeft)
         extra_framework_attempt_line.setValidator(self.int_validator)
@@ -391,7 +394,7 @@ class PolishConfDialog(QDialog):
         if extra_conf_line.text() and len(extra_conf_line.text()) > 0:
             self.polish_conf.extra_start_num = int(extra_conf_line.text())
         else:
-            self.polish_conf.extra_start_num = 0
+            self.polish_conf.extra_start_num = 10
 
     def extra_start_layout(self):
         """番外剧情撰写内容"""
@@ -411,6 +414,7 @@ class PolishConfDialog(QDialog):
         ## 内容框
         extra_conf_line = QLineEdit()
         extra_conf_line.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        extra_conf_line.setPlaceholderText("默认10章后开始")
         extra_conf_line.setStyleSheet(line_edit_style_sheet())
         extra_conf_line.setValidator(self.int_validator)
         if self.polish_conf.extra_start_num:
@@ -427,14 +431,14 @@ class PolishConfDialog(QDialog):
         if slide_before_line.text() and len(slide_before_line.text()) > 0:
             self.polish_conf.polish_before_num = int(slide_before_line.text())
         else:
-            self.polish_conf.polish_before_num = 0
+            self.polish_conf.polish_before_num = 3
 
     def slide_after_clicked(self, slide_after_line: QLineEdit):
         """后续章节数"""
         if slide_after_line.text() and len(slide_after_line.text()) > 0:
             self.polish_conf.polish_after_num = int(slide_after_line.text())
         else:
-            self.polish_conf.polish_after_num = 0
+            self.polish_conf.polish_after_num = 1
 
     def slide_layout(self):
         """滑动窗口内容"""
@@ -464,6 +468,7 @@ class PolishConfDialog(QDialog):
         ##### 内容框
         slide_before_line = QLineEdit()
         slide_before_line.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        slide_before_line.setPlaceholderText("默认3章内容")
         slide_before_line.setStyleSheet(line_edit_style_sheet())
         slide_before_line.setValidator(self.int_validator)
         if self.polish_conf.polish_before_num:
@@ -491,6 +496,7 @@ class PolishConfDialog(QDialog):
         ##### 内容框
         slide_after_line = QLineEdit()
         slide_after_line.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        slide_after_line.setPlaceholderText("默认1章内容")
         slide_after_line.setStyleSheet(line_edit_style_sheet())
         slide_after_line.setValidator(self.int_validator)
         if self.polish_conf.polish_after_num:

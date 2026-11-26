@@ -11,11 +11,11 @@ class ProjectPolishPageBO(BaseModel):
     id: int|None = Field(default=None, description="改写配置ID")
 
     # 改写附带
-    polish_before_num: int|None = Field(default=None, description="改写时附带多少前述章节内容")
-    polish_after_num: int|None = Field(default=None, description="改写时附带多少后续章节内容")
+    polish_before_num: int|None = Field(default=3, description="改写时附带多少前述章节内容")
+    polish_after_num: int|None = Field(default=1, description="改写时附带多少后续章节内容")
 
     # 番外撰写
-    extra_start_num: int|None = Field(default=None, description="多少章节后进行番外撰写")
+    extra_start_num: int|None = Field(default=10, description="多少章节后进行番外撰写")
 
     # 主角团队
     male_lead: str = Field(default="", description="男主角团队")
