@@ -83,7 +83,7 @@ class Transmit(BaseModel):
     def runningLog(self, log):
         self.project_bridge.running_log.emit(self.project_id, log)
 
-    # 刷新润色项目页面
+    # 刷新项目页面
     def reflushPolishPage(self, is_stop = False):
         self.project_bridge.progress.emit(self.project_id, self.chapter_model.id, is_stop)
         self.chapter_is_stop = False

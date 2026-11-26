@@ -12,7 +12,7 @@ from windows.polish.ChapterPolish import process_chapter_polish, \
     original_scene_chapter_polish, original_framework_chapter_polish, extra_scene_chapter_plish, \
     extra_framework_chapter_polish, repetition_chapter_polish, role_react_chapter_polish
 
-"""全局润色方法"""
+"""全局节点方法"""
 GLOBAL_POLISH_FUNC = {
     ChapterPoint.ROLE_ANALYSIS.value: lambda transmit, attempt: role_react_chapter_polish(transmit, max_num=attempt),
     ChapterPoint.PROCESS_CHOOSES.value: lambda transmit, attempt: process_chapter_polish(transmit, max_num=attempt),
@@ -34,7 +34,7 @@ GLOBAL_POINT_NAME = {
 }
 
 def polish(transmit: Transmit):
-    """润色小说"""
+    """改写小说"""
 
     chapter_attempt_map = {
         ChapterPoint.ROLE_ANALYSIS.value: transmit.polish_conf.role_attempt_num,
@@ -46,7 +46,7 @@ def polish(transmit: Transmit):
         ChapterPoint.REPETITION_ORGANIZE.value: transmit.polish_conf.repetition_attempt_num
     }
 
-    # 循环润色章节，按序号获取
+    # 循环改写章节，按序号获取
     while True:
         # 获取下个章节内容
         chapter_list = query_next_wait_polish_chapter(transmit.project_id, transmit.chapter_sort)
@@ -118,7 +118,7 @@ def get_before_novel(transmit: Transmit):
             # 转换
             transmit.temp_model = Chapter.sqliteToChapter(chapter_before)
 
-            # 不存在润色结果内容
+            # 不存在改写结果内容
             if transmit.temp_model.new_content is None or len(transmit.temp_model.new_content) < 1:
                 ## 不存在原文信息
                 if transmit.temp_model.old_content is None or len(transmit.temp_model.old_content) < 1:
@@ -127,7 +127,7 @@ def get_before_novel(transmit: Transmit):
                 else:
                     transmit.chapter_model.before_content += transmit.temp_model.old_content
                     continue
-            # 存在润色结果内容
+            # 存在改写结果内容
             else:
                 transmit.chapter_model.before_content += transmit.temp_model.new_content
                 continue
@@ -144,7 +144,7 @@ def get_after_novel(transmit: Transmit):
             # 转换
             transmit.temp_model = Chapter.sqliteToChapter(chapter_after)
 
-            # 不存在润色结果内容
+            # 不存在改写结果内容
             if transmit.temp_model.new_content is None or len(transmit.temp_model.new_content) < 1:
                 ## 不存在原文信息
                 if transmit.temp_model.old_content is None or len(transmit.temp_model.old_content) < 1:
@@ -153,7 +153,7 @@ def get_after_novel(transmit: Transmit):
                 else:
                     transmit.chapter_model.after_content += transmit.temp_model.old_content
                     continue
-            # 存在润色结果内容
+            # 存在改写结果内容
             else:
                 transmit.chapter_model.after_content += transmit.temp_model.new_content
                 continue

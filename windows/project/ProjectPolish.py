@@ -15,11 +15,7 @@ from resources.style.StyleSheet import title_style_sheet, line_edit_style_sheet,
     list_widget_style_sheet
 from sqlite.ChapterDB import count_all_chapter_num, count_success_chapter_num, count_fail_chapter_num, \
     count_extra_chapter_num, query_all_polish_chapter, query_chapter_by_id
-from sqlite.ProjectDB import edit_project_prompt_id, edit_project_role_model_id, edit_polish_before_num, \
-    edit_polish_after_num, edit_project_relation_model_id, edit_project_process_model_id, edit_project_scene_model_id, \
-    edit_project_extra_scene_model_id, edit_project_framework_model_id, edit_project_extra_framework_model_id, \
-    edit_project_polish_model_id, query_project_by_id, edit_project_status, edit_extra_start_num, \
-    edit_project_male_lead, edit_project_heroine
+from sqlite.ProjectDB import edit_project_prompt_id, query_project_by_id, edit_project_status
 from sqlite.PromptDB import query_prompt_template, query_all_prompt
 from utils import paths, LogOut
 from utils.ChapterContextParseUtil import content_to_line_list
@@ -90,87 +86,6 @@ def update_project_prompt_id(project_page: ProjectPageBO):
     if prompt_id:
         edit_project_prompt_id(prompt_id, project_page.project.id)
 
-def update_project_male_lead(self, male_lead):
-    """更新男主角团队"""
-    male_lead_str = male_lead.text()
-    if male_lead_str:
-        edit_project_male_lead(male_lead_str, self.project_info['id'])
-
-def update_project_heroine(self, heroine):
-    """更新女主角团队"""
-    heroine_str = heroine.text()
-    if heroine_str:
-        edit_project_heroine(heroine_str, self.project_info['id'])
-
-def update_project_role_id(self, combo):
-    """更新索引"""
-    role_model_id = combo.currentData()
-    if role_model_id:
-        edit_project_role_model_id(role_model_id, self.project_info['id'])
-
-def update_polish_before_num(self, chapter_before_num):
-    """更新附带章节"""
-    num = 0
-    if len(chapter_before_num.text()) > 0:
-        num = int(chapter_before_num.text())
-    edit_polish_before_num(num, self.project_info['id'])
-
-def update_polish_after_num(self, chapter_after_num):
-    """更新附带章节"""
-    num = 0
-    if len(chapter_after_num.text()) > 0:
-        num = int(chapter_after_num.text())
-    edit_polish_after_num(num, self.project_info['id'])
-
-def update_extra_start_num(self, extra_start_num):
-    """更新番外插入开始章节数"""
-    num = 5
-    if len(extra_start_num.text()) > 0:
-        num = int(extra_start_num.text())
-    edit_extra_start_num(num, self.project_info['id'])
-
-def update_project_relation_id(self, combo):
-    """更新索引"""
-    relation_model_id = combo.currentData()
-    if relation_model_id:
-        edit_project_relation_model_id(relation_model_id, self.project_info['id'])
-
-def update_project_process_id(self, combo):
-    """更新索引"""
-    process_id = combo.currentData()
-    if process_id:
-        edit_project_process_model_id(process_id, self.project_info['id'])
-
-def update_project_scene_id(self, combo):
-    """更新索引"""
-    scene_model_id = combo.currentData()
-    if scene_model_id:
-        edit_project_scene_model_id(scene_model_id, self.project_info['id'])
-
-def update_project_extra_scene_id(self, combo):
-    """更新索引"""
-    extra_scene_id = combo.currentData()
-    if extra_scene_id:
-        edit_project_extra_scene_model_id(extra_scene_id, self.project_info['id'])
-
-def update_project_framework_id(self, combo):
-    """更新索引"""
-    framework_model_id = combo.currentData()
-    if framework_model_id:
-        edit_project_framework_model_id(framework_model_id, self.project_info['id'])
-
-def update_project_extra_framework_id(self, combo):
-    """更新索引"""
-    extra_framework_id = combo.currentData()
-    if extra_framework_id:
-        edit_project_extra_framework_model_id(extra_framework_id, self.project_info['id'])
-
-def update_project_polish_id(self, combo):
-    """更新索引"""
-    polish_model_id = combo.currentData()
-    if polish_model_id:
-        edit_project_polish_model_id(polish_model_id, self.project_info['id'])
-
 def text_combo_box_connect(project_page, text: str):
     """更新文本内容"""
     if project_page.chapter is None:
@@ -179,18 +94,18 @@ def text_combo_box_connect(project_page, text: str):
     chapter = query_chapter_by_id(project_page.chapter.id)
     if chapter:
         chapter_model = Chapter.sqliteToChapter(chapter)
-        if "原文内容" == text:
+        if "原文剧情内容" == text:
             project_page.text_context.setPlainText("")
             if chapter_model.old_content:
                 for line in content_to_line_list(chapter_model.old_content):
                     project_page.text_context.appendPlainText(f"        {line}")
-        elif "关系分析" == text:
+        elif "角色关系分析" == text:
             project_page.text_context.setPlainText(text_json_formatted(chapter_model.relation_content))
         elif "章节流程控制" == text:
             project_page.text_context.setPlainText(text_json_formatted(chapter_model.process_content))
-        elif "场景规则" == text:
+        elif "融入场景规则" == text:
             project_page.text_context.setPlainText(text_json_formatted(chapter_model.scene_content))
-        elif "结果内容" == text:
+        elif "结果剧情内容" == text:
             project_page.text_context.setPlainText("")
             if chapter_model.new_content:
                 for line in content_to_line_list(chapter_model.new_content):
@@ -200,7 +115,7 @@ def text_combo_box_connect(project_page, text: str):
 
 def polist_page(self, project_id):
     """
-    项目润色页面
+    项目改写页面
     """
 
     self.super_project_page = True
@@ -259,8 +174,8 @@ def polist_page(self, project_id):
     self.project_win_layout.addLayout(header_layout)
     project_page.header_layout = header_layout
 
-    """项目润色文案"""
-    title_label = QLabel("📒 项目润色")
+    """项目改写文案"""
+    title_label = QLabel("📒 项目改写")
     title_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     title_label.setStyleSheet("font-size: 24px; font-weight: bold; color: #333;")
     header_layout.addWidget(title_label)
@@ -396,11 +311,11 @@ def polist_page(self, project_id):
 
     # 文本选择框
     text_combo_box = QComboBox()
-    text_combo_box.addItem("原文内容", 1)
-    text_combo_box.addItem("关系分析", 2)
+    text_combo_box.addItem("原文剧情内容", 1)
+    text_combo_box.addItem("角色关系分析", 2)
     text_combo_box.addItem("章节流程控制", 3)
-    text_combo_box.addItem("场景规则", 4)
-    text_combo_box.addItem("结果内容", 5)
+    text_combo_box.addItem("融入场景规则", 4)
+    text_combo_box.addItem("结果剧情内容", 5)
     text_combo_box.setFixedSize(200, 30)
     text_combo_box.setStyleSheet(line_edit_style_sheet())
     text_combo_box.setCurrentIndex(-1)

@@ -56,10 +56,9 @@ def update_chapter_process(process_content, point, chapter_id):
 
 # 新增章节-番外章节
 def insert_extra_chapter(chapter_model: ChapterBO):
-    return SqliteDB.execute("INSERT INTO chapter (project_id, title, role_content, relation_content, process_content, type, status, point, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    return SqliteDB.execute("INSERT INTO chapter (project_id, title, relation_content, process_content, type, status, point, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                                   (chapter_model.project_id,
                                    f"{chapter_model.title} - 序章",
-                                   "{}",
                                    chapter_model.relation_content,
                                    chapter_model.process_content,
                                    ChapterType.EXTRA_GENERATE.value,
@@ -73,17 +72,13 @@ def update_chapter_scene(scene_text, point, chapter_id):
 
 # 更新章节-场景分析（不进行改写润色）
 def update_chapter_scene_not_polish(scene_text, chapter_id):
-    SqliteDB.execute("UPDATE chapter SET scene_content = ?, point = 700, status = 3, polish_resume = original_resume, new_len = old_len, new_content = old_content WHERE id = ?", (scene_text, chapter_id))
+    SqliteDB.execute("UPDATE chapter SET scene_content = ?, point = 700, status = 3, new_len = old_len, new_content = old_content WHERE id = ?", (scene_text, chapter_id))
 
-# 更新章节-脉络改写
-def update_chapter_framework(framework_content, point, chapter_id):
-    SqliteDB.execute("UPDATE chapter SET framework_content = ?, point = ? WHERE id = ?", (framework_content, point, chapter_id))
-
-# 更新章节-完成润色
+# 更新章节-完成改写
 def update_chapter_polish(polish_text, chapter_id):
     SqliteDB.execute("UPDATE chapter SET new_len = ?, new_content = ?, point = 550 WHERE id = ?", (len(polish_text), polish_text, chapter_id))
 
-# 更新章节-去重处理
+# 更新章节-重复内容整理
 def update_chapter_repetition(repetition_text, chapter_id):
     SqliteDB.execute("UPDATE chapter SET new_len = ?, new_content = ?, point = 700, status = 3 WHERE id = ?", (len(repetition_text), repetition_text, chapter_id))
 

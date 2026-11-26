@@ -120,26 +120,26 @@ def review_chapter_word_count(chapter_model: ChapterBO, is_current_running):
     word_label = QLabel(f"{word_count}字")
     if is_current_running and chapter_model.id in chapter_ids:
         if chapter_model.id in APP_PROJECT_STOP_CHAPTER_MAP[chapter_model.project_id]:
-            word_label.setText(f"冻结等待中···")
+            word_label.setText(f"章节冻结等待中···")
         elif ChapterPoint.ROLE_ANALYSIS.value == chapter_model.point:
-            word_label.setText(f"场景角色分析中···")
+            word_label.setText(f"角色档案分析中···")
         elif ChapterPoint.PROCESS_CHOOSES.value == chapter_model.point:
-            word_label.setText(f"章节流程控制判断中···")
+            word_label.setText(f"流程控制判断中···")
         elif ChapterPoint.ORIGINAL_SCENE.value ==  chapter_model.point:
             word_label.setText(f"原文场景匹配中···")
         elif ChapterPoint.ORIGINAL_FRAMEWORK.value == chapter_model.point:
-            word_label.setText(f"原文脉络改写中···")
+            word_label.setText(f"原文剧情改写中···")
         elif ChapterPoint.EXTRA_SCENE.value == chapter_model.point:
             word_label.setText(f"番外场景筛选中···")
         elif ChapterPoint.EXTRA_FRAMEWORK.value == chapter_model.point:
-            word_label.setText(f"番外脉络撰写中···")
+            word_label.setText(f"番外剧情撰写中···")
         elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_model.point:
-            word_label.setText(f"改写内容检测处理中...")
+            word_label.setText(f"重复内容整理中...")
         else:
             word_label.setText(f"{word_count}字 -> {new_word_count}字")
     else:
         if chapter_model.id in APP_PROJECT_STOP_CHAPTER_MAP[chapter_model.project_id]:
-            word_label.setText(f"冻结等待中···")
+            word_label.setText(f"章节冻结等待中···")
         elif chapter_model.point == ChapterPoint.SUCCESS.value:
             word_label.setText(f"{word_count}字 -> {new_word_count}字")
     word_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
@@ -165,21 +165,21 @@ def review_chapter_running_status(custom_widget, is_stop, chapter_model: Chapter
     word_count = chapter_model.old_len
     new_word_count = chapter_model.new_len
     if is_stop:
-        word_label.setText(f"冻结等待中···")
+        word_label.setText(f"章节冻结等待中···")
     elif ChapterPoint.ROLE_ANALYSIS.value == chapter_model.point:
-        word_label.setText(f"场景角色分析中···")
+        word_label.setText(f"角色档案分析中···")
     elif ChapterPoint.PROCESS_CHOOSES.value == chapter_model.point:
-        word_label.setText(f"章节流程控制判断中···")
+        word_label.setText(f"流程控制判断中···")
     elif ChapterPoint.ORIGINAL_SCENE.value ==  chapter_model.point:
         word_label.setText(f"原文场景匹配中···")
     elif ChapterPoint.ORIGINAL_FRAMEWORK.value == chapter_model.point:
-        word_label.setText(f"原文脉络改写中···")
+        word_label.setText(f"原文剧情改写中···")
     elif ChapterPoint.EXTRA_SCENE.value == chapter_model.point:
         word_label.setText(f"番外场景筛选中···")
     elif ChapterPoint.EXTRA_FRAMEWORK.value == chapter_model.point:
-        word_label.setText(f"番外脉络撰写中···")
+        word_label.setText(f"番外剧情撰写中···")
     elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_model.point:
-        word_label.setText(f"改写内容检测处理中...")
+        word_label.setText(f"重复内容整理中...")
     else:
         word_label.setText(f"{word_count}字 -> {new_word_count}字")
 

@@ -11,7 +11,8 @@ def special_chars_parse(text):
     return text
 
 def get_repetition_prompt_template(inputs) -> ChatPromptTemplate:
-    """对润色结果进行去重处理"""
+    """对结果进行重复内容整理"""
+
     # 系统提示词
     system_template = str(inputs['system_prompt'])
     system_template = special_chars_parse(system_template)
@@ -25,8 +26,8 @@ def get_repetition_prompt_template(inputs) -> ChatPromptTemplate:
     ])
 
 def get_process_prompt_template(inputs) -> ChatPromptTemplate:
-    """获取关系分析提示词模版"""
-    # 数据准备
+    """获取章节流程控制提示词模版"""
+
     # 系统提示词
     system_template = str(inputs['process_prompt_system'])
     system_template = special_chars_parse(system_template)
@@ -44,7 +45,8 @@ def get_process_prompt_template(inputs) -> ChatPromptTemplate:
     return template
 
 def get_original_scene_prompt_template(inputs) -> ChatPromptTemplate:
-    """获取关系分析提示词模版"""
+    """获取原文场景分析提示词模版"""
+
     # 系统提示词
     system_template = str(inputs['original_scene_prompt_system'])
     system_template = special_chars_parse(system_template)
@@ -62,7 +64,8 @@ def get_original_scene_prompt_template(inputs) -> ChatPromptTemplate:
     return template
 
 def get_original_framework_prompt_template(inputs) -> ChatPromptTemplate:
-    """获取关系分析提示词模版"""
+    """获取原文剧情改写提示词模版"""
+
     # 系统提示词
     system_template = str(inputs['system_prompt'])
     system_template = (system_template
@@ -86,7 +89,8 @@ def get_original_framework_prompt_template(inputs) -> ChatPromptTemplate:
     return template
 
 def get_extra_scene_prompt_template(inputs) -> ChatPromptTemplate:
-    """获取关系分析提示词模版"""
+    """获取番外场景分析提示词模版"""
+
     # 系统提示词
     system_template = str(inputs['extra_scene_prompt_system'])
     system_template = special_chars_parse(system_template)
@@ -106,7 +110,8 @@ def get_extra_scene_prompt_template(inputs) -> ChatPromptTemplate:
     return template
 
 def get_extra_framework_prompt_template(inputs) -> ChatPromptTemplate:
-    """获取关系分析提示词模版"""
+    """获取番外剧情撰写提示词模版"""
+
     # 系统提示词
     system_template = str(inputs['system_prompt'])
     system_template = (system_template

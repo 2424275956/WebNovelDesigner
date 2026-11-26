@@ -547,8 +547,8 @@ def review_page(self):
     self.extra_framework_btn.clicked.connect(lambda : prompt_btn_clicked(self, PromptEnum.PromptType.EXTRA_FRAMEWORK.value))
     self.point_prompt_btn_layout.addWidget(self.extra_framework_btn)
 
-    ## 重复剧情整理
-    self.repetition_btn = QPushButton("重复剧情整理")
+    ## 重复内容整理
+    self.repetition_btn = QPushButton("重复内容整理")
     self.repetition_btn.setStyleSheet(choose_button_style_sheet())
     self.repetition_btn.setFixedSize(200, 40)
     self.repetition_btn.setCheckable(True)

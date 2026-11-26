@@ -30,7 +30,7 @@ from windows.polish.DynamicPromptTemplate import \
 
 
 def role_react_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
-    """角色分析处理-ReAct版本"""
+    """角色档案分析处理-ReAct版本"""
     try:
         sys_prompt = """
 # 角色档案识别与构建专家
@@ -425,7 +425,7 @@ def process_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
     try:
         """章节流程控制处理"""
 
-        # 若小于流程直接跳到原文改写
+        # 若小于流程直接跳到原文场景分析
         if transmit.chapter_model.sort <= transmit.polish_conf.extra_start_num * 2:
             update_chapter_process("{}", ChapterPoint.ORIGINAL_SCENE.value, transmit.chapter_model.id)
             transmit.chapter_model.point = ChapterPoint.ORIGINAL_SCENE.value
@@ -591,12 +591,12 @@ def original_framework_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
 
         # 更新状态
         if result.is_check_repetition:
-            """需要进行重复处理"""
+            """需要进行重复内容整理"""
             update_chapter_polish(result.context, transmit.chapter_model.id)
             transmit.chapter_model.point = ChapterPoint.REPETITION_ORGANIZE.value
             transmit.chapter_model.new_content = result.context
         else:
-            """不需要进行重复处理"""
+            """不需要进行重复内容整理"""
             update_chapter_repetition(result.context, transmit.chapter_model.id)
             transmit.chapter_model.point = ChapterPoint.SUCCESS.value
             transmit.chapter_model.new_content = result.context
@@ -683,12 +683,12 @@ def extra_framework_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
 
         # 更新状态
         if result.is_check_repetition:
-            """需要重复处理"""
+            """需要重复内容整理"""
             update_chapter_polish(result.context, transmit.chapter_model.id)
             transmit.chapter_model.new_content = result.context
             transmit.chapter_model.point = ChapterPoint.REPETITION_ORGANIZE.value
         else:
-            """不需要重复处理"""
+            """不需要重复内容整理"""
             update_chapter_repetition(result.context, transmit.chapter_model.id)
             transmit.chapter_model.new_content = result.context
             transmit.chapter_model.point = ChapterPoint.SUCCESS.value
@@ -708,7 +708,8 @@ def extra_framework_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
             return
 
 def repetition_chapter_polish(transmit, for_num=1, max_num=3):
-    """去重整理"""
+    """重复内容整理"""
+
     try:
         repetition_chain = (
             RunnableLambda(get_repetition_prompt_template) |

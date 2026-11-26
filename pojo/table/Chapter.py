@@ -16,8 +16,8 @@ class ChapterBO(BaseModel):
     relation_content: Optional[str] = Field(default=None, description="关系分析")
     process_content: Optional[str] = Field(default=None, description="章节流程控制")
     scene_content: Optional[str] = Field(default=None, description="场景分析")
-    new_len: Optional[int] = Field(default=None, description="润色内容长度")
-    new_content: Optional[str] = Field(default=None, description="润色内容")
+    new_len: Optional[int] = Field(default=None, description="结果内容长度")
+    new_content: Optional[str] = Field(default=None, description="结果内容")
     type: int = Field(description="章节类型")
     status: int = Field(description="章节状态")
     point: int = Field(description="章节节点")
@@ -28,9 +28,9 @@ class ChapterType(Enum):
     """
     章节类型
     """
-    # 原文改写
+    # 原文剧情改写
     ORIGINAL_POLISH = 1
-    # 番外生成
+    # 番外剧情撰写
     EXTRA_GENERATE = 2
 
 class ChapterStatus(Enum):
@@ -50,19 +50,19 @@ class ChapterPoint(Enum):
     """
     章节节点
     """
-    # 分析角色模型
+    # 角色档案分析
     ROLE_ANALYSIS = 100
-    # 章节流程控制判断
+    # 章节流程控制
     PROCESS_CHOOSES = 200
-    # 原文改写-匹配场景规则
+    # 原文场景分析
     ORIGINAL_SCENE = 300
-    # 原文改写-脉络发展改写
+    # 原文剧情改写
     ORIGINAL_FRAMEWORK = 310
-    # 番外生成-匹配场景规则
+    # 番外场景分析
     EXTRA_SCENE = 400
-    # 番外生成-脉络发展生成
+    # 番外剧情撰写
     EXTRA_FRAMEWORK = 410
-    # 去重整理
+    # 重复内容整理
     REPETITION_ORGANIZE = 550
     # 已完成
     SUCCESS = 700
