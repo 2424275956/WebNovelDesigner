@@ -11,8 +11,6 @@ class ChapterBO(BaseModel):
     title: str = Field(description="章节名称")
     before_content: Optional[str] = Field(default=None, description="前述剧情简述")
     after_content: Optional[str] = Field(default=None, description="后续剧情简述")
-    original_resume: Optional[str] = Field(default=None, description="原文剧情简述")
-    polish_resume: Optional[str] = Field(default=None, description="润色内容简述")
     old_len: Optional[int] = Field(default=None, description="原文内容长度")
     old_content: Optional[str] = Field(default=None, description="原文内容")
     relation_content: Optional[str] = Field(default=None, description="关系分析")

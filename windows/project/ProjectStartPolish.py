@@ -11,11 +11,16 @@ from config.GlobalMap import APP_STATE, APP_FUTURE, APP_STOP_EVENT, APP_STREAM_O
     APP_STREAM_CHUNK
 from config.GlobalOverGraphContext import cleanup_project_over_graph
 from config.GlobalProjectPageContext import get_project_page
+from enums import PromptEnum
 from pojo.bo.polish import PolishTransmit
+from pojo.bo.view_page import ProjectModelPageBO, ProjectPolishPageBO, ProjectOutPageBO
 from pojo.bo.view_page.ProjectPageBO import ProjectPageBO
 from pojo.table import Project
 from sqlite.ModelDB import query_model_by_id
 from sqlite.ProjectDB import query_project_by_id
+from sqlite.ProjectModelConfDB import query_model_conf_by_project_id
+from sqlite.ProjectOutConfDB import query_out_conf_by_project_id
+from sqlite.ProjectPolishConfDB import query_polish_conf_by_project_id
 from sqlite.PromptDB import query_prompt_template, query_prompt_info_by_id
 from utils import paths
 from utils.LlmCreateUtil import get_llm_model
@@ -151,201 +156,170 @@ def start(self, project_page: ProjectPageBO):
         QMessageBox.warning(self, "", "项目提示词配置信息为空")
         return False
 
-    """角色分析"""
-    # 获取角色分析系统提示词规则
-    transmit.role_system = prompt_rules_parse(self, prompt_id, 1, 1, "角色分析系统")
-    if transmit.role_system is None:
-        return False
-    # 获取角色分析用户提示词规则
-    transmit.role_user = prompt_rules_parse(self, prompt_id, 1, 2, "角色分析用户")
-    if transmit.role_user is None:
-        return False
-    """关系分析"""
-    # 获取关系分析系统提示词规则
-    transmit.relation_system = prompt_rules_parse(self, prompt_id, 2, 1, "关系分析系统")
-    if transmit.relation_system is None:
-        return False
-    # 获取关系分析用户提示词规则
-    transmit.relation_user = prompt_rules_parse(self, prompt_id, 2, 2, "关系分析用户")
-    if transmit.relation_user is None:
-        return False
     """章节流程控制"""
     # 获取章节流程控制系统提示词规则
-    transmit.process_system = prompt_rules_parse(self, prompt_id, 6, 1, "章节流程控制系统")
+    transmit.process_system = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.PROCESS.value, PromptEnum.PromptPoint.SYSTEM.value, "章节流程控制系统")
     if transmit.process_system is None:
         return False
     # 获取章节流程控制用户提示词规则
-    transmit.process_user = prompt_rules_parse(self, prompt_id, 6, 2, "章节流程控制用户")
+    transmit.process_user = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.PROCESS.value, PromptEnum.PromptPoint.USER.value, "章节流程控制用户")
     if transmit.process_user is None:
         return False
-    """原文改写场景分析"""
-    # 获取场景规则系统提示词规则
-    transmit.original_scene_system = prompt_rules_parse(self, prompt_id, 3, 1, "原文改写场景分析系统")
+    """原文场景分析"""
+    # 获取原文场景分析系统提示词规则
+    transmit.original_scene_system = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.ORIGINAL_SCENE.value, PromptEnum.PromptPoint.SYSTEM.value, "原文场景分析系统")
     if transmit.original_scene_system is None:
         return False
-    # 获取场景规则用户提示词规则
-    transmit.original_scene_user = prompt_rules_parse(self, prompt_id, 3, 2, "原文改写场景分析用户")
+    # 获取原文场景分析用户提示词规则
+    transmit.original_scene_user = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.ORIGINAL_SCENE.value, PromptEnum.PromptPoint.USER.value, "原文场景分析用户")
     if transmit.original_scene_user is None:
         return False
-    # 获取场景规则场景提示词规则
+    # 获取原文场景分析场景提示词规则
     # 1. 获取全部场景规则
-    scene_prompt_list = query_prompt_template(prompt_id, 3, 3)
+    scene_prompt_list = query_prompt_template(prompt_id, PromptEnum.PromptType.ORIGINAL_SCENE.value, PromptEnum.PromptPoint.SCENE.value)
     if scene_prompt_list is None or len(scene_prompt_list) < 1:
-        QMessageBox.warning(self, "", "项目原文改写场景分析场景提示词配置信息为空")
+        QMessageBox.warning(self, "", "项目原文场景分析场景提示词配置信息为空")
         return False
     # 2. 定义存储配置信息
     transmit.original_scene_identity = {}
     transmit.original_scene_polish = {}
     for scene_prompt in scene_prompt_list:
         if len(scene_prompt['scene_name']) < 1:
-            QMessageBox.warning(self, "", f"项目原文改写场景分析场景提示词，序号：{scene_prompt['sort']} 场景名称为空")
+            QMessageBox.warning(self, "", f"项目原文场景分析场景提示词，序号：{scene_prompt['sort']} 场景名称为空")
             return False
         if len(scene_prompt['scene_identify']) < 1:
-            QMessageBox.warning(self, "", f"项目原文改写场景分析场景提示词，序号：{scene_prompt['sort']} 场景识别规则为空")
+            QMessageBox.warning(self, "", f"项目原文场景分析场景提示词，序号：{scene_prompt['sort']} 场景识别规则为空")
             return False
         if len(scene_prompt['context']) < 1:
-            QMessageBox.warning(self, "", f"项目原文改写场景分析场景提示词，序号：{scene_prompt['sort']} 场景改写规则为空")
+            QMessageBox.warning(self, "", f"项目原文场景分析场景提示词，序号：{scene_prompt['sort']} 场景改写规则为空")
             return False
         transmit.original_scene_identity[scene_prompt['scene_name']] = scene_prompt['scene_identify']
         transmit.original_scene_polish[scene_prompt['scene_name']] = scene_prompt['context']
-    """原文改写脉络改写"""
-    # 获取脉络改写系统提示词规则
-    transmit.original_framework_system = prompt_rules_parse(self, prompt_id, 4, 1, "原文改写脉络改写系统")
+    """原文剧情改写"""
+    # 获取原文剧情改写系统提示词规则
+    transmit.original_framework_system = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.ORIGINAL_FRAMEWORK.value, PromptEnum.PromptPoint.SYSTEM.value, "原文剧情改写系统")
     if transmit.original_framework_system is None:
         return False
-    # 获取脉络改写用户提示词规则
-    transmit.original_framework_user = prompt_rules_parse(self, prompt_id, 4, 2, "原文改写脉络改写用户")
+    # 获取原文剧情改写用户提示词规则
+    transmit.original_framework_user = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.ORIGINAL_FRAMEWORK.value, PromptEnum.PromptPoint.USER.value, "原文剧情改写用户")
     if transmit.original_framework_user is None:
         return False
-    """番外撰写场景分析"""
-    # 获取场景规则系统提示词规则
-    transmit.extra_scene_system = prompt_rules_parse(self, prompt_id, 7, 1, "番外撰写场景分析系统")
+    """番外场景分析"""
+    # 获取番外场景分析系统提示词规则
+    transmit.extra_scene_system = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.EXTRA_SCENE.value, PromptEnum.PromptPoint.SYSTEM.value, "番外场景分析系统")
     if transmit.extra_scene_system is None:
         return False
-    # 获取场景规则用户提示词规则
-    transmit.extra_scene_user = prompt_rules_parse(self, prompt_id, 7, 2, "番外撰写场景分析用户")
+    # 获取番外场景分析用户提示词规则
+    transmit.extra_scene_user = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.EXTRA_SCENE.value, PromptEnum.PromptPoint.USER.value, "番外场景分析用户")
     if transmit.extra_scene_user is None:
         return False
-    # 获取场景规则场景提示词规则
+    # 获取番外场景分析场景提示词规则
     # 1. 获取全部场景规则
-    extra_scene_prompt_list = query_prompt_template(prompt_id, 7, 3)
+    extra_scene_prompt_list = query_prompt_template(prompt_id, PromptEnum.PromptType.EXTRA_SCENE.value, PromptEnum.PromptPoint.SCENE.value)
     if extra_scene_prompt_list is None or len(extra_scene_prompt_list) < 1:
-        QMessageBox.warning(self, "", "项目番外撰写场景分析场景提示词配置信息为空")
+        QMessageBox.warning(self, "", "项目番外场景分析场景提示词配置信息为空")
         return False
     # 2. 定义存储配置信息
     transmit.extra_scene_identify = {}
     transmit.extra_scene_polish = {}
     for scene_prompt in extra_scene_prompt_list:
         if len(scene_prompt['scene_name']) < 1:
-            QMessageBox.warning(self, "", f"项目番外撰写场景分析场景提示词，序号：{scene_prompt['sort']} 场景名称为空")
+            QMessageBox.warning(self, "", f"项目番外场景分析场景提示词，序号：{scene_prompt['sort']} 场景名称为空")
             return False
         if len(scene_prompt['scene_identify']) < 1:
-            QMessageBox.warning(self, "", f"项目番外撰写场景分析场景提示词，序号：{scene_prompt['sort']} 场景识别规则为空")
+            QMessageBox.warning(self, "", f"项目番外场景分析场景提示词，序号：{scene_prompt['sort']} 场景识别规则为空")
             return False
         if len(scene_prompt['context']) < 1:
-            QMessageBox.warning(self, "", f"项目番外撰写场景分析场景提示词，序号：{scene_prompt['sort']} 场景改写规则为空")
+            QMessageBox.warning(self, "", f"项目番外场景分析场景提示词，序号：{scene_prompt['sort']} 场景改写规则为空")
             return False
         transmit.extra_scene_identify[scene_prompt['scene_name']] = scene_prompt['scene_identify']
         transmit.extra_scene_polish[scene_prompt['scene_name']] = scene_prompt['context']
-    """番外撰写脉络改写"""
-    # 获取脉络改写系统提示词规则
-    transmit.extra_framework_system = prompt_rules_parse(self, prompt_id, 8, 1, "番外撰写脉络改写系统")
+    """番外剧情撰写"""
+    # 获取番外剧情撰写系统提示词规则
+    transmit.extra_framework_system = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.EXTRA_FRAMEWORK.value, PromptEnum.PromptPoint.SYSTEM.value, "番外剧情撰写系统")
     if transmit.extra_framework_system is None:
         return False
-    # 获取脉络改写用户提示词规则
-    transmit.extra_framework_user = prompt_rules_parse(self, prompt_id, 8, 2, "番外撰写脉络改写用户")
+    # 获取番外剧情撰写用户提示词规则
+    transmit.extra_framework_user = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.EXTRA_FRAMEWORK.value, PromptEnum.PromptPoint.USER.value, "番外剧情撰写用户")
     if transmit.extra_framework_user is None:
         return False
-    """结果润色"""
-    # 获取结果润色系统提示词规则
-    transmit.polish_system = prompt_rules_parse(self, prompt_id, 5, 1, "结果润色系统")
-    if transmit.polish_system is None:
+    """重复内容整理"""
+    # 获取重复内容整理系统提示词规则
+    transmit.repetition_system = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.REPETITION.value, PromptEnum.PromptPoint.SYSTEM.value, "重复内容整理系统")
+    if transmit.repetition_system is None:
         return False
-    # 获取结果润色用户提示词规则
-    transmit.polish_user = prompt_rules_parse(self, prompt_id, 5, 2, "结果润色用户")
-    if transmit.polish_user is None:
+    # 获取重复内容整理用户提示词规则
+    transmit.repetition_user = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.REPETITION.value, PromptEnum.PromptPoint.USER.value, "重复内容整理用户")
+    if transmit.repetition_user is None:
         return False
 
-    """章节附带数"""
-    transmit.polish_before_num = project_page.project.polish_before_num
-    if transmit.polish_before_num is None:
-        QMessageBox.warning(self, "", "改写（撰写）附带前述章节数量为空")
-        return False
-    transmit.polish_after_num = project_page.project.polish_after_num
-    if transmit.polish_after_num is None:
-        QMessageBox.warning(self, "", "改写（撰写）附带后续章节数量为空")
-        return False
-    transmit.extra_start_num = project_page.project.extra_start_num
-    if transmit.extra_start_num is None:
-        QMessageBox.warning(self, "", "番外剧情插入章节数为空")
-        return False
+    """项目配置"""
+    # 模型配置
+    model_conf = query_model_conf_by_project_id(transmit.project_id)
+    transmit.model_conf = ProjectModelPageBO.sqliteToChapter(model_conf)
+    # 改写配置
+    polish_conf = query_polish_conf_by_project_id(transmit.project_id)
+    transmit.polish_conf = ProjectPolishPageBO.sqliteToChapter(polish_conf)
+    # 输出配置
+    out_row = query_out_conf_by_project_id(transmit.project_id)
+    transmit.out_conf = ProjectOutPageBO.sqliteToChapter(out_row)
 
     """主角团队"""
     # 男主角
-    transmit.male_lead = project_page.project.male_lead
-    if transmit.male_lead is None:
+    if transmit.polish_conf.male_lead is None:
         QMessageBox.warning(self, "", "男主角团队信息为空")
         return False
     # 女主角
-    transmit.heroine = project_page.project.heroine
-    if transmit.heroine is None:
+    if transmit.polish_conf.heroine is None:
         QMessageBox.warning(self, "", "女主角团队信息为空")
         return False
 
     """模型配置"""
     model_map = {}
-    # 获取角色分析模型配置信息
-    if not model_connection_check(self, project_page.project.role_model_id, "角色分析", model_map):
-        return False
-    # 获取关系分析模型配置信息
-    if not model_connection_check(self, project_page.project.relation_model_id, "关系分析", model_map):
+    # 获取角色档案分析模型配置信息
+    if not model_connection_check(self, transmit.model_conf.role_model_id, "角色档案分析", model_map):
         return False
     # 获取章节流程控制模型配置信息
-    if not model_connection_check(self, project_page.project.process_model_id, "章节流程控制", model_map):
+    if not model_connection_check(self, transmit.model_conf.process_model_id, "章节流程控制", model_map):
         return False
-    # 原文改写
-    ## 获取场景规则模型配置信息
-    if not model_connection_check(self, project_page.project.scene_model_id, "原文改写场景规则", model_map):
+    ## 获取原文场景分析模型配置信息
+    if not model_connection_check(self, transmit.model_conf.original_scene_model_id, "原文场景分析", model_map):
         return False
-    ## 获取脉络改写模型配置信息
-    if not model_connection_check(self, project_page.project.framework_model_id, "原文改写脉络改写", model_map):
+    ## 获取原文剧情改写模型配置信息
+    if not model_connection_check(self, transmit.model_conf.original_framework_model_id, "原文剧情改写", model_map):
         return False
-    # 番外撰写
-    ## 获取场景规则模型配置信息
-    if not model_connection_check(self, project_page.project.extra_scene_model_id, "番外撰写场景规则", model_map):
+    ## 获取番外场景分析模型配置信息
+    if not model_connection_check(self, transmit.model_conf.extra_scene_model_id, "番外场景分析", model_map):
         return False
-    ## 获取脉络改写模型配置信息
-    if not model_connection_check(self, project_page.project.extra_framework_model_id, "番外撰写脉络改写", model_map):
+    ## 获取番外剧情撰写模型配置信息
+    if not model_connection_check(self, transmit.model_conf.extra_framework_model_id, "番外剧情撰写", model_map):
         return False
-    # 获取结果润色模型配置信息
-    if not model_connection_check(self, project_page.project.polish_model_id, "结果润色", model_map):
+    # 获取重复内容整理模型配置信息
+    if not model_connection_check(self, transmit.model_conf.repetition_model_id, "重复内容整理", model_map):
         return False
 
     """模型llm创建"""
-    # 角色分析
-    role_model = model_map[project_page.project.role_model_id]
-    transmit.role_llm = get_llm_model(role_model, transmit.project_id)
+    # 角色档案分析
+    role_model = model_map[transmit.model_conf.role_model_id]
+    transmit.role_llm = get_llm_model(role_model, transmit.project_id, transmit.model_conf.role_thinking_effort, transmit.model_conf.role_is_thinking, transmit.model_conf.role_thinking_budget)
     # 章节流程控制
-    process_model = model_map[project_page.project.process_model_id]
-    transmit.process_llm = get_llm_model(process_model, transmit.project_id)
-    # 原文改写-场景分析
-    original_scene_model = model_map[project_page.project.scene_model_id]
-    transmit.original_scene_llm = get_llm_model(original_scene_model, transmit.project_id)
-    # 原文改写-脉络改写
-    original_framework_model = model_map[project_page.project.framework_model_id]
-    transmit.original_framework_llm = get_llm_model(original_framework_model, transmit.project_id)
-    # 番外生成-场景分析
-    extra_scene_model = model_map[project_page.project.extra_scene_model_id]
-    transmit.extra_scene_llm = get_llm_model(extra_scene_model, transmit.project_id)
-    # 番外生成-脉络生成
-    extra_framework_model = model_map[project_page.project.extra_framework_model_id]
-    transmit.extra_framework_llm = get_llm_model(extra_framework_model, transmit.project_id)
-    # 结果润色
-    polish_model = model_map[project_page.project.polish_model_id]
-    transmit.polish_llm = get_llm_model(polish_model, transmit.project_id)
-    # 关系分析
-    relation_model = model_map[project_page.project.relation_model_id]
-    transmit.relation_llm = get_llm_model(relation_model, transmit.project_id)
+    process_model = model_map[transmit.model_conf.process_model_id]
+    transmit.process_llm = get_llm_model(process_model, transmit.project_id, transmit.model_conf.process_thinking_effort, transmit.model_conf.process_is_thinking, transmit.model_conf.process_thinking_budget)
+    # 原文场景分析
+    original_scene_model = model_map[transmit.model_conf.original_scene_model_id]
+    transmit.original_scene_llm = get_llm_model(original_scene_model, transmit.project_id, transmit.model_conf.original_scene_thinking_effort, transmit.model_conf.original_scene_is_thinking, transmit.model_conf.original_scene_thinking_budget)
+    # 原文剧情改写
+    original_framework_model = model_map[transmit.model_conf.original_framework_model_id]
+    transmit.original_framework_llm = get_llm_model(original_framework_model, transmit.project_id, transmit.model_conf.original_framework_thinking_effort, transmit.model_conf.original_framework_is_thinking, transmit.model_conf.original_framework_thinking_budget)
+    # 番外场景分析
+    extra_scene_model = model_map[transmit.model_conf.extra_scene_model_id]
+    transmit.extra_scene_llm = get_llm_model(extra_scene_model, transmit.project_id, transmit.model_conf.extra_scene_thinking_effort, transmit.model_conf.extra_scene_is_thinking, transmit.model_conf.extra_scene_thinking_budget)
+    # 番外剧情撰写
+    extra_framework_model = model_map[transmit.model_conf.extra_framework_model_id]
+    transmit.extra_framework_llm = get_llm_model(extra_framework_model, transmit.project_id, transmit.model_conf.extra_framework_thinking_effort, transmit.model_conf.extra_framework_is_thinking, transmit.model_conf.extra_framework_thinking_budget)
+    # 重复内容整理
+    repetition_model = model_map[transmit.model_conf.repetition_model_id]
+    transmit.repetition_llm = get_llm_model(repetition_model, transmit.project_id, transmit.model_conf.repetition_thinking_effort, transmit.model_conf.repetition_is_thinking, transmit.model_conf.repetition_thinking_budget)
 
     # 处理模型任务
     future = APP_FUTURE.get(transmit.project_id)

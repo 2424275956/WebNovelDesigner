@@ -3,7 +3,7 @@ import time
 from config.GlobalMap import APP_STATE
 from pojo.bo.polish.PolishTransmit import Transmit
 from pojo.table import Chapter
-from pojo.table.Chapter import ChapterPoint, ChapterStatus, ChapterType
+from pojo.table.Chapter import ChapterPoint, ChapterStatus
 from sqlite.ChapterDB import query_next_wait_polish_chapter, query_before_chapter, \
     query_after_chapter, \
     update_chapter_status
@@ -14,27 +14,37 @@ from windows.polish.ChapterPolish import process_chapter_polish, \
 
 """全局润色方法"""
 GLOBAL_POLISH_FUNC = {
-    ChapterPoint.ROLE_ANALYSIS.value: role_react_chapter_polish,
-    ChapterPoint.PROCESS_CHOOSES.value: process_chapter_polish,
-    ChapterPoint.ORIGINAL_SCENE.value: original_scene_chapter_polish,
-    ChapterPoint.ORIGINAL_FRAMEWORK.value: original_framework_chapter_polish,
-    ChapterPoint.EXTRA_SCENE.value: extra_scene_chapter_plish,
-    ChapterPoint.EXTRA_FRAMEWORK.value: extra_framework_chapter_polish,
-    ChapterPoint.REPETITION_ORGANIZE.value: polish_chapter_repetition
+    ChapterPoint.ROLE_ANALYSIS.value: lambda transmit, attempt: role_react_chapter_polish(transmit, max_num=attempt),
+    ChapterPoint.PROCESS_CHOOSES.value: lambda transmit, attempt: process_chapter_polish(transmit, max_num=attempt),
+    ChapterPoint.ORIGINAL_SCENE.value: lambda transmit, attempt: original_scene_chapter_polish(transmit, max_num=attempt),
+    ChapterPoint.ORIGINAL_FRAMEWORK.value: lambda transmit, attempt: original_framework_chapter_polish(transmit, max_num=attempt),
+    ChapterPoint.EXTRA_SCENE.value: lambda transmit, attempt: extra_scene_chapter_plish(transmit, max_num=attempt),
+    ChapterPoint.EXTRA_FRAMEWORK.value: lambda transmit, attempt: extra_framework_chapter_polish(transmit, max_num=attempt),
+    ChapterPoint.REPETITION_ORGANIZE.value: lambda transmit, attempt: polish_chapter_repetition(transmit, max_num=attempt)
 }
 """全局节点名称"""
 GLOBAL_POINT_NAME = {
-    ChapterPoint.ROLE_ANALYSIS.value: "角色分析",
+    ChapterPoint.ROLE_ANALYSIS.value: "角色档案分析",
     ChapterPoint.PROCESS_CHOOSES.value: "章节流程控制",
     ChapterPoint.ORIGINAL_SCENE.value: "原文场景分析",
-    ChapterPoint.ORIGINAL_FRAMEWORK.value: "原文改写",
+    ChapterPoint.ORIGINAL_FRAMEWORK.value: "原文剧情改写",
     ChapterPoint.EXTRA_SCENE.value: "番外场景分析",
-    ChapterPoint.EXTRA_FRAMEWORK.value: "番外撰写",
-    ChapterPoint.REPETITION_ORGANIZE.value: "整理去重"
+    ChapterPoint.EXTRA_FRAMEWORK.value: "番外剧情撰写",
+    ChapterPoint.REPETITION_ORGANIZE.value: "重复内容整理"
 }
 
 def polish(transmit: Transmit):
     """润色小说"""
+
+    chapter_attempt_map = {
+        ChapterPoint.ROLE_ANALYSIS.value: transmit.polish_conf.role_attempt_num,
+        ChapterPoint.PROCESS_CHOOSES.value: transmit.polish_conf.process_attempt_num,
+        ChapterPoint.ORIGINAL_SCENE.value: transmit.polish_conf.original_scene_attempt_num,
+        ChapterPoint.ORIGINAL_FRAMEWORK.value: transmit.polish_conf.original_framework_attempt_num,
+        ChapterPoint.EXTRA_SCENE.value: transmit.polish_conf.extra_scene_attempt_num,
+        ChapterPoint.EXTRA_FRAMEWORK.value: transmit.polish_conf.extra_framework_attempt_num,
+        ChapterPoint.REPETITION_ORGANIZE.value: transmit.polish_conf.repetition_attempt_num
+    }
 
     # 循环润色章节，按序号获取
     while True:
@@ -76,7 +86,7 @@ def polish(transmit: Transmit):
                 # 当前节点
                 this_point = GLOBAL_POINT_NAME.get(transmit.chapter_model.point)
                 transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理{this_point}节点")
-                GLOBAL_POLISH_FUNC.get(transmit.chapter_model.point)(transmit)
+                GLOBAL_POLISH_FUNC.get(transmit.chapter_model.point)(transmit, chapter_attempt_map.get(transmit.chapter_model.point, 3))
                 transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成{this_point}节点，耗时：{time.perf_counter() - start_time:.6f}秒")
                 transmit.reflushPolishPage(transmit.chapter_is_stop)
             else:
@@ -92,13 +102,13 @@ def polish(transmit: Transmit):
     transmit.reflushPolishPage()
 
 
-def get_before_novel(transmit):
+def get_before_novel(transmit: Transmit):
     """
     获取前述剧情
     """
     # 获取前几章内容
     transmit.chapter_model.before_content = ""
-    chapter_before_list = query_before_chapter(transmit.project_id, transmit.chapter_model.sort, transmit.polish_before_num)
+    chapter_before_list = query_before_chapter(transmit.project_id, transmit.chapter_model.sort, transmit.polish_conf.polish_before_num)
     if chapter_before_list:
         # 附带章节数
         before_len = len(chapter_before_list)
@@ -107,17 +117,6 @@ def get_before_novel(transmit):
             before_len -= 1
             # 转换
             transmit.temp_model = Chapter.sqliteToChapter(chapter_before)
-            # 判断是否最后一个章节
-            if before_len < 1 and ChapterType.EXTRA_GENERATE.value == transmit.chapter_model.type:
-                if transmit.temp_model.new_content is None or len(transmit.temp_model.new_content) < 1:
-                    ## 不存在原文信息
-                    if transmit.temp_model.old_content is None or len(transmit.temp_model.old_content) < 1:
-                        continue
-                    else:
-                        transmit.chapter_model.before_content += transmit.temp_model.old_content
-                else:
-                    transmit.chapter_model.before_content += transmit.temp_model.new_content
-                continue
 
             # 不存在润色结果内容
             if transmit.temp_model.new_content is None or len(transmit.temp_model.new_content) < 1:
@@ -126,51 +125,24 @@ def get_before_novel(transmit):
                     continue
                 ## 存在原文信息
                 else:
-                    ### 不存在原文简述
-                    if transmit.temp_model.original_resume is None or len(transmit.temp_model.original_resume) < 1:
-                        transmit.chapter_model.before_content += transmit.temp_model.old_content
-                        continue
-                    ### 存在原文简述
-                    else:
-                        transmit.chapter_model.before_content += transmit.temp_model.original_resume
-                        continue
+                    transmit.chapter_model.before_content += transmit.temp_model.old_content
+                    continue
             # 存在润色结果内容
             else:
-                ## 不存在润色简述
-                if transmit.temp_model.polish_resume is None or len(transmit.temp_model.polish_resume) < 1:
-                    transmit.chapter_model.before_content += transmit.temp_model.new_content
-                    continue
-                ## 存在润色简述
-                else:
-                    transmit.chapter_model.before_content += transmit.temp_model.polish_resume
-                    continue
+                transmit.chapter_model.before_content += transmit.temp_model.new_content
+                continue
 
-def get_after_novel(transmit):
+def get_after_novel(transmit: Transmit):
     """
     获取后续剧情简述
     """
     transmit.chapter_model.after_content = ""
-    chapter_after_list = query_after_chapter(transmit.project_id, transmit.chapter_model.sort, transmit.polish_after_num)
+    chapter_after_list = query_after_chapter(transmit.project_id, transmit.chapter_model.sort, transmit.polish_conf.polish_after_num)
     if chapter_after_list:
         # 是否首条内容，番外章节 首个章节内容不使用简述剧情，否则世界观会出现错误
-        first_chapter = ChapterType.EXTRA_GENERATE.value == transmit.chapter_model.type
         for chapter_after in chapter_after_list:
             # 转换
             transmit.temp_model = Chapter.sqliteToChapter(chapter_after)
-
-            # 首条处理
-            if first_chapter:
-                # 不存在润色结果内容
-                if transmit.temp_model.new_content is None or len(transmit.temp_model.new_content) < 1:
-                    ## 不存在原文信息
-                    if transmit.temp_model.old_content is None or len(transmit.temp_model.old_content) < 1:
-                        continue
-                    else:
-                        transmit.chapter_model.after_content += transmit.temp_model.old_content
-                else:
-                    transmit.chapter_model.after_content += transmit.temp_model.new_content
-                first_chapter = False
-                continue
 
             # 不存在润色结果内容
             if transmit.temp_model.new_content is None or len(transmit.temp_model.new_content) < 1:
@@ -179,21 +151,9 @@ def get_after_novel(transmit):
                     continue
                 ## 存在原文信息
                 else:
-                    ### 不存在原文简述
-                    if transmit.temp_model.original_resume is None or len(transmit.temp_model.original_resume) < 1:
-                        transmit.chapter_model.after_content += transmit.temp_model.old_content
-                        continue
-                    ### 存在原文简述
-                    else:
-                        transmit.chapter_model.after_content += transmit.temp_model.original_resume
-                        continue
+                    transmit.chapter_model.after_content += transmit.temp_model.old_content
+                    continue
             # 存在润色结果内容
             else:
-                ## 不存在润色简述
-                if transmit.temp_model.polish_resume is None or len(transmit.temp_model.polish_resume) < 1:
-                    transmit.chapter_model.after_content += transmit.temp_model.new_content
-                    continue
-                ## 存在润色简述
-                else:
-                    transmit.chapter_model.after_content += transmit.temp_model.polish_resume
-                    continue
+                transmit.chapter_model.after_content += transmit.temp_model.new_content
+                continue

@@ -5,7 +5,7 @@ from typing import Callable, Optional
 from config.GlobalMap import APP_STATE
 from pojo.bo.polish.PolishTransmit import Transmit
 from pojo.bo.stream.LlmStreamResult import LlmStreamResult
-from pojo.table.Chapter import ChapterType
+from pojo.table.Chapter import ChapterType, ChapterPoint
 from stream.LlmRejectTemplate import is_refusal
 from stream.LlmStreamValidator import StreamingValidator
 from utils.ChapterContextParseUtil import chapter_after_check, chapter_last_check, chapter_before_check
@@ -23,6 +23,7 @@ class RetryableStreamChain:
             chain,
             validator_factory: Callable[[], StreamingValidator],
             transmit : Transmit,
+            chapter_point: int,
             on_chunk: Optional[Callable[[str, bool], None]] = None,  # 实时回调（如更新 UI）
             on_retry: Optional[Callable[[str], None]] = None  # 重试通知
     ):
@@ -31,8 +32,21 @@ class RetryableStreamChain:
         self.on_chunk = on_chunk
         self.on_retry = on_retry
         self.transmit = transmit
+        if ChapterPoint.ORIGINAL_FRAMEWORK.value == chapter_point:
+            self.max_english_ratio = transmit.out_conf.original_english_threshold
+            self.point_old_len = transmit.polish_conf.original_framework_threshold_len
+        elif ChapterPoint.EXTRA_FRAMEWORK.value == chapter_point:
+            self.max_english_ratio = transmit.out_conf.extra_english_threshold
+            self.point_old_len = transmit.polish_conf.extra_framework_threshold_len
+        elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_point:
+            self.max_english_ratio = transmit.out_conf.repetition_english_threshold
+            # 原文
+            if ChapterType.ORIGINAL_POLISH.value == transmit.chapter_model.type:
+                self.point_old_len = len(transmit.chapter_model.old_content)
+            else:
+                self.point_old_len = 0
 
-    async def ainvoke_with_retry(self, inputs: dict, old_len: int=0) -> LlmStreamResult:
+    async def ainvoke_with_retry(self, inputs: dict) -> LlmStreamResult:
         """
         带重试的流式调用。
         返回最终有效文本。
@@ -44,10 +58,10 @@ class RetryableStreamChain:
         refusal_num = 1
         while True:
             # 超过限制
-            if attempt > self.transmit.max_retries:
+            if attempt > self.transmit.out_conf.max_retries:
                 return LlmStreamResult()
             self.on_chunk("", True)
-            self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出开始，模型伦理拒绝次数：{refusal_num - 1}/{self.transmit.max_refusal}")
+            self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出开始，模型伦理拒绝次数：{refusal_num - 1}/{self.transmit.out_conf.max_refusal}")
 
             # 是否首次续写检测
             before_refusal_check = True
@@ -75,10 +89,10 @@ class RetryableStreamChain:
                     # 判断是否重复
                     if repeat_streak > 0:
                         repetition_num += repeat_streak
-                        self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，模型伦理拒绝次数：{refusal_num - 1}/{self.transmit.max_refusal}，重复次数：{repetition_num}/{self.transmit.repetition_max}")
+                        self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，模型伦理拒绝次数：{refusal_num - 1}/{self.transmit.out_conf.max_refusal}，重复次数：{repetition_num}/{self.transmit.out_conf.repetition_max_num}")
 
                         # 若重复超过阈值，重新生成
-                        if repetition_num >= self.transmit.repetition_max:
+                        if repetition_num >= self.transmit.out_conf.repetition_max_num:
                             # 循环次数+1
                             attempt += 1
                             # 跳出 for chunk，进入下一次重试
@@ -89,14 +103,14 @@ class RetryableStreamChain:
                         # 本次输出chunk内容大于0
                         if text is not None and len(text) > 0:
                             # 已输出内容大于30
-                            if len(validator.total_valid_text) > self.transmit.head_refusal_size:
+                            if len(validator.total_valid_text) > self.transmit.out_conf.head_refusal_size:
                                 # 是否拒绝
                                 refusal, reason_str = is_refusal(validator.total_valid_text)
                                 # 拒绝执行
                                 if refusal:
-                                    self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，模型伦理拒绝次数：{refusal_num - 1}/{self.transmit.max_refusal}，重复次数：{repetition_num}/{self.transmit.repetition_max}")
+                                    self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，模型伦理拒绝次数：{refusal_num - 1}/{self.transmit.out_conf.max_refusal}，重复次数：{repetition_num}/{self.transmit.out_conf.repetition_max_num}")
                                     # 拒绝次数超过阈值
-                                    if refusal_num > self.transmit.max_refusal:
+                                    if refusal_num > self.transmit.out_conf.max_refusal:
                                         # 循环次数+1
                                         attempt += 1
                                         # 拒绝次数重置
@@ -106,10 +120,10 @@ class RetryableStreamChain:
                                         refusal_num += 1
 
                                 # 英文校验
-                                is_valid, english_ratio = is_valid_chinese_text(validator.total_valid_text, max_english_ratio=0.7)
+                                is_valid, english_ratio = is_valid_chinese_text(validator.total_valid_text, max_english_ratio=self.max_english_ratio)
                                 if not is_valid:
                                     attempt += 1
-                                    self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，头部英文校验失败，英文占比：{english_ratio * 100}%")
+                                    self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，头部英文校验失败，英文占比：{english_ratio * 100}%")
                                     break
 
                                 # 一次循环只校验一次
@@ -118,28 +132,28 @@ class RetryableStreamChain:
 
                     if result and self.on_chunk and len(result) > 0:
                         # 若内容长度超过后进行校验
-                        if len(validator.buffer) > self.transmit.black_hole_check1_len_size:
+                        if len(validator.buffer) > self.transmit.out_conf.black_hole_check1_len_size:
                             # 取最后字符进行校验
-                            temp_result = validator.buffer[-self.transmit.black_hole_check1_check_size:]
+                            temp_result = validator.buffer[-self.transmit.out_conf.black_hole_check1_check_size:]
                             dict_temp = ''.join(dict.fromkeys(temp_result))
                             if len(dict_temp) < 10:
                                 attempt += 1
-                                self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，内容无限重复生成，重新生成。")
+                                self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，内容无限重复生成，重新生成。")
                                 break
 
                             # 行内容超过500后进行校验是否存在标点符号
-                            if len(validator.buffer) > self.transmit.black_hole_check2_len_size:
+                            if len(validator.buffer) > self.transmit.out_conf.black_hole_check2_len_size:
                                 # 取最后300字符
-                                temp_result = validator.buffer[-self.transmit.black_hole_check2_check_size:]
+                                temp_result = validator.buffer[-self.transmit.out_conf.black_hole_check2_check_size:]
                                 if not any(unicodedata.category(ch).startswith('P') for ch in temp_result):
                                     attempt += 1
-                                    self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，尾部300字符不存在标点符号，疑似进入‘逻辑黑洞’，重新生成。")
+                                    self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，尾部300字符不存在标点符号，疑似进入‘逻辑黑洞’，重新生成。")
                                     break
 
                         # 若生成长度超过3w字节，默认定义为当前处理失败
-                        if (len(validator.total_valid_text) + len(validator.buffer)) > self.transmit.max_stream_out_len:
+                        if (len(validator.total_valid_text) + len(validator.buffer)) > self.transmit.out_conf.max_stream_out_len:
                             attempt += 1
-                            self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，内容达到3万字节长度，疑似进入‘逻辑黑洞’，重新生成。")
+                            self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，内容达到3万字节长度，疑似进入‘逻辑黑洞’，重新生成。")
                             break
 
                         self.on_chunk(result, False)
@@ -148,9 +162,9 @@ class RetryableStreamChain:
                     # 正常结束，获取全部内容
                     res_str = self.get_this_text(validator)
                     # 判断文本长度是否满足
-                    if len(res_str) < old_len:
+                    if len(res_str) < self.point_old_len:
                         # 是否需要拼接提示次
-                        self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，阈值未达标，输出内容长度为：{len(res_str)}/{old_len}")
+                        self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，阈值未达标，输出内容长度为：{len(res_str)}/{self.point_old_len}")
                         attempt += 1
                         continue
                     # 对结果进行处理
@@ -159,28 +173,28 @@ class RetryableStreamChain:
                         res_str = pattern.sub('', res_str)
                     # 判断是否丢失尾部内容与包含前文
                     if ChapterType.ORIGINAL_POLISH.value == self.transmit.chapter_model.type and not chapter_last_check(res_str, self.transmit.chapter_model.old_content, self.transmit):
-                        self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，输出结果丢失原文内容")
+                        self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，输出结果丢失原文内容")
                         attempt += 1
                         continue
                     # 判断结果内容是否越界到前述内容
                     if chapter_before_check(res_str, self.transmit.chapter_model.before_content, self.transmit):
-                        self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，输出结果越界到前述内容")
+                        self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，输出结果越界到前述内容")
                         attempt += 1
                         continue
                     # 是否越界到后续内容
                     if ChapterType.EXTRA_GENERATE.value == self.transmit.chapter_model.type and chapter_after_check(res_str, self.transmit.chapter_model.after_content, self.transmit):
-                        self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，输出结果越界到后续内容")
+                        self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，输出结果越界到后续内容")
                         attempt += 1
                         continue
                     # 正常完成（没有 break）
                     result = LlmStreamResult(context=res_str, repetition_num=repetition_num)
-                    result.is_repetition(self.transmit.repetition_check_num)
+                    result.is_repetition(self.transmit.out_conf.repetition_check_num)
                     return result
 
             except Exception as e:
                 last_error = str(e)
                 if self.on_retry:
-                    self.on_retry(f"第{attempt}/{self.transmit.max_retries}次输出，异常：{e}")
+                    self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，异常：{e}")
                 attempt += 1
                 continue
             finally:
@@ -191,7 +205,7 @@ class RetryableStreamChain:
                         print(f"Stream流关闭失败:{e}")
 
         # 重试耗尽
-        raise RuntimeError(f"流式生成失败，已重试 {self.transmit.max_retries} 次。最后错误: {last_error}")
+        raise RuntimeError(f"流式生成失败，已重试 {self.transmit.out_conf.max_retries} 次。最后错误: {last_error}")
 
     def get_this_text(self, validator):
         """
