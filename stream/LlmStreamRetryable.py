@@ -34,17 +34,16 @@ class RetryableStreamChain:
         self.transmit = transmit
         if ChapterPoint.ORIGINAL_FRAMEWORK.value == chapter_point:
             self.max_english_ratio = transmit.out_conf.original_english_threshold
-            self.point_old_len = transmit.polish_conf.original_framework_threshold_len
+            self.point_old_len = max(transmit.polish_conf.original_framework_threshold_len, len(transmit.chapter_model.old_content))
         elif ChapterPoint.EXTRA_FRAMEWORK.value == chapter_point:
             self.max_english_ratio = transmit.out_conf.extra_english_threshold
             self.point_old_len = transmit.polish_conf.extra_framework_threshold_len
         elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_point:
             self.max_english_ratio = transmit.out_conf.repetition_english_threshold
-            # 原文
             if ChapterType.ORIGINAL_POLISH.value == transmit.chapter_model.type:
-                self.point_old_len = len(transmit.chapter_model.old_content)
+                self.point_old_len = max(transmit.polish_conf.repetition_threshold_len, len(transmit.chapter_model.old_content))
             else:
-                self.point_old_len = 0
+                self.point_old_len = transmit.polish_conf.repetition_threshold_len
 
     async def ainvoke_with_retry(self, inputs: dict) -> LlmStreamResult:
         """

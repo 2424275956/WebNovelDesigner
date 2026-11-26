@@ -104,7 +104,8 @@ class SqliteDB:
                         extra_framework_attempt_num INTEGER DEFAULT 3,          -- 番外剧情撰写尝试次数
                         repetition_attempt_num INTEGER DEFAULT 3,               -- 重复内容整理尝试次数
                         original_framework_threshold_len INTEGER DEFAULT 3500,  -- 原文剧情改写输出阈值长度
-                        extra_framework_threshold_len INTEGER DEFAULT 3500      -- 番外剧情撰写输出阈值长度
+                        extra_framework_threshold_len INTEGER DEFAULT 3500,     -- 番外剧情撰写输出阈值长度
+                        repetition_threshold_len INTEGER DEFAULT 3500           -- 重复内容整理输出阈值长度
                     );
                     CREATE INDEX IF NOT EXISTS idx_project_polish_project_id ON project_polish_conf(project_id);
                 """)

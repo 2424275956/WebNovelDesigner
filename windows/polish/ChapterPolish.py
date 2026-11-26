@@ -11,7 +11,7 @@ from pojo.bo.polish.PolishTransmit import Transmit
 from pojo.bo.process.ProcessPromptResult import ProcessPromptResult
 from pojo.bo.scene.ScenePromptResult import ScenePromptResult
 from pojo.bo.stream.LlmStreamResult import LlmStreamResult
-from pojo.table.Chapter import ChapterPoint, ChapterStatus
+from pojo.table.Chapter import ChapterPoint, ChapterStatus, ChapterType
 from sqlite.ChapterDB import update_chapter_role, update_chapter_status, update_chapter_process, update_chapter_scene, \
     update_chapter_polish, \
     update_chapter_repetition, \
@@ -589,6 +589,17 @@ def original_framework_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
         result = asyncio.run(generate_stream_polish(original_framework_chain, inputs, ChapterPoint.ORIGINAL_FRAMEWORK.value, transmit, "原文剧情改写"))
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文剧情改写结束，长度为：{len(result.context)}")
 
+        # 长度判断
+        old_len = max(transmit.polish_conf.original_framework_threshold_len, len(transmit.chapter_model.old_content))
+        if len(result.context) < old_len:
+            transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文剧情改写长度低于阈值：{len(result.context)}/{old_len}")
+            if max_num == for_num:
+                update_chapter_status(ChapterStatus.FAIL.value, transmit.chapter_model.id)
+                transmit.chapterParseFail()
+            else:
+                original_framework_chapter_polish(transmit, for_num + 1)
+            return
+
         # 更新状态
         if result.is_check_repetition:
             """需要进行重复内容整理"""
@@ -681,6 +692,16 @@ def extra_framework_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
         result = asyncio.run(generate_stream_polish(extra_framework_chain, inputs, ChapterPoint.EXTRA_FRAMEWORK.value, transmit, "番外剧情撰写"))
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外剧情撰写结束，长度为：{len(result.context)}")
 
+        # 长度判断
+        if len(result.context) < transmit.polish_conf.extra_framework_threshold_len:
+            transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外剧情撰写长度低于阈值：{len(result.context)}/{transmit.polish_conf.extra_framework_threshold_len}")
+            if max_num == for_num:
+                update_chapter_status(ChapterStatus.FAIL.value, transmit.chapter_model.id)
+                transmit.chapterParseFail()
+            else:
+                extra_framework_chapter_polish(transmit, for_num + 1)
+            return
+
         # 更新状态
         if result.is_check_repetition:
             """需要重复内容整理"""
@@ -707,7 +728,7 @@ def extra_framework_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
             extra_framework_chapter_polish(transmit, for_num + 1)
             return
 
-def repetition_chapter_polish(transmit, for_num=1, max_num=3):
+def repetition_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
     """重复内容整理"""
 
     try:
@@ -724,6 +745,19 @@ def repetition_chapter_polish(transmit, for_num=1, max_num=3):
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 重复内容整理开始，尝试次数：{for_num}/{max_num}")
         result = asyncio.run(generate_stream_polish(repetition_chain, inputs, ChapterPoint.REPETITION_ORGANIZE.value, transmit, "重复内容整理"))
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 重复内容整理结束，长度为：{len(result.context)}")
+
+        # 长度判断
+        old_len = transmit.polish_conf.repetition_threshold_len
+        if ChapterType.ORIGINAL_POLISH.value == transmit.chapter_model.type:
+            old_len = max(old_len, len(transmit.chapter_model.old_content))
+        if len(result.context) < old_len:
+            transmit.runningLog(f"章节：{transmit.chapter_model.title} 重复内容整理长度低于阈值：{len(result.context)}/{old_len}")
+            if max_num == for_num:
+                update_chapter_status(ChapterStatus.FAIL.value, transmit.chapter_model.id)
+                transmit.chapterParseFail()
+            else:
+                repetition_chapter_polish(transmit, for_num + 1)
+            return
 
         # 结果处理
         update_chapter_repetition(result.context, transmit.chapter_model.id)

@@ -129,6 +129,8 @@ class PolishConfDialog(QDialog):
             self.polish_conf.original_framework_threshold_len = min_len
         elif ChapterPoint.EXTRA_FRAMEWORK.value == chapter_point:
             self.polish_conf.extra_framework_threshold_len = min_len
+        elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_point:
+            self.polish_conf.repetition_threshold_len = min_len
 
     def min_out_layout(self):
         """最低输出长度"""
@@ -159,9 +161,6 @@ class PolishConfDialog(QDialog):
         original_line.textChanged.connect(lambda : self.min_out_clicked(original_line, ChapterPoint.ORIGINAL_FRAMEWORK.value))
         min_layout.addWidget(original_line)
 
-        # 弹开
-        min_layout.addStretch()
-
         # 番外剧情撰写
         extra_label = QLabel("番外剧情撰写：")
         extra_label.setStyleSheet(label_style_sheet())
@@ -177,6 +176,22 @@ class PolishConfDialog(QDialog):
             extra_line.setText(str(self.polish_conf.extra_framework_threshold_len))
         extra_line.textChanged.connect(lambda : self.min_out_clicked(extra_line, ChapterPoint.EXTRA_FRAMEWORK.value))
         min_layout.addWidget(extra_line)
+
+        # 重复内容整理
+        repetition_label = QLabel("重复内容整理：")
+        repetition_label.setStyleSheet(label_style_sheet())
+        min_layout.addWidget(repetition_label)
+
+        repetition_line = QLineEdit()
+        repetition_line.setFixedSize(220, 40)
+        repetition_line.setPlaceholderText("默认3500字符长度")
+        repetition_line.setStyleSheet(line_edit_style_sheet())
+        repetition_line.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        repetition_line.setValidator(self.int_validator)
+        if self.polish_conf.repetition_threshold_len:
+            repetition_line.setText(str(self.polish_conf.repetition_threshold_len))
+        repetition_line.textChanged.connect(lambda : self.min_out_clicked(repetition_line, ChapterPoint.REPETITION_ORGANIZE.value))
+        min_layout.addWidget(repetition_line)
 
     def re_attempt_clicked(self, line: QLineEdit, chapter_point):
         """重试次数"""

@@ -33,6 +33,7 @@ class ProjectPolishPageBO(BaseModel):
     # 输出长度阈值
     original_framework_threshold_len: int|None = Field(default=3500, description="原文剧情改写输出阈值长度")
     extra_framework_threshold_len: int|None = Field(default=3500, description="番外剧情撰写输出阈值长度")
+    repetition_threshold_len: int|None = Field(default=3500, description="重复内容整理输出阈值长度")
 
 
 
