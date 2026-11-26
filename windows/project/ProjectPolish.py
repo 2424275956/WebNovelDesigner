@@ -28,7 +28,6 @@ from utils.StatusDot import StatusDot
 from windows.project import NovelChapterList
 from windows.project import ProjectStartPolish
 from windows.project.config import ProjectModelConf, ProjectPolishConf, ProjectOutConf
-from windows.project.config.ProjectModelConf import ModelConfDialog
 
 """全局项目页面：key(项目ID)，value(页面对象字典)"""
 GLOBAL_PROJECT_PAGE = {}

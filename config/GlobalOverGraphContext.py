@@ -1,5 +1,5 @@
-import gc
 import atexit
+import gc
 import threading
 
 from over_graph.OverGraphDB import OverGraphManager

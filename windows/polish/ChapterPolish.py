@@ -11,7 +11,7 @@ from pojo.bo.polish.PolishTransmit import Transmit
 from pojo.bo.process.ProcessPromptResult import ProcessPromptResult
 from pojo.bo.scene.ScenePromptResult import ScenePromptResult
 from pojo.bo.stream.LlmStreamResult import LlmStreamResult
-from pojo.table.Chapter import ChapterPoint, ChapterStatus, ChapterType
+from pojo.table.Chapter import ChapterPoint, ChapterStatus
 from sqlite.ChapterDB import update_chapter_role, update_chapter_status, update_chapter_process, update_chapter_scene, \
     update_chapter_polish, \
     update_chapter_repetition, \
@@ -23,7 +23,6 @@ from tools.RoleReActTools import query_role_by_name, query_role_by_vector_name, 
     upsert_relation_archives, remove_relation_archives, update_chapter_relation_archives, remove_peer_role_edges, \
     upsert_peer_role_edges
 from utils.ChapterContextParseUtil import parse_context
-from utils.ChineseValid import is_valid_chinese_text
 from windows.polish.DynamicPromptTemplate import \
     get_process_prompt_template, get_original_scene_prompt_template, get_original_framework_prompt_template, \
     get_extra_scene_prompt_template, get_extra_framework_prompt_template, \
@@ -709,7 +708,7 @@ def extra_framework_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
             extra_framework_chapter_polish(transmit, for_num + 1)
             return
 
-def polish_chapter_repetition(transmit, for_num=1, max_num=3):
+def repetition_chapter_polish(transmit, for_num=1, max_num=3):
     """去重整理"""
     try:
         repetition_chain = (
@@ -718,6 +717,8 @@ def polish_chapter_repetition(transmit, for_num=1, max_num=3):
             StrOutputParser()
         )
         inputs = {
+            "system_prompt": transmit.extra_framework_system,
+            "user_prompt": transmit.extra_framework_user,
             "polish_text": transmit.chapter_model.new_content
         }
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 重复内容整理开始，尝试次数：{for_num}/{max_num}")
@@ -735,5 +736,5 @@ def polish_chapter_repetition(transmit, for_num=1, max_num=3):
             transmit.chapterParseFail()
             return
         else:
-            polish_chapter_repetition(transmit, for_num + 1)
+            repetition_chapter_polish(transmit, for_num + 1)
             return

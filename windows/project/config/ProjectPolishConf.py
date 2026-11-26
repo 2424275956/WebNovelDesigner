@@ -4,8 +4,8 @@ from PySide6.QtWidgets import QDialog, QVBoxLayout, QLabel, QHBoxLayout, QLineEd
 
 from pojo.bo.view_page import ProjectPolishPageBO
 from pojo.table.Chapter import ChapterPoint
-from sqlite.ProjectPolishConfDB import query_polish_conf_by_project_id, insert_polish_conf, update_polish_conf
 from resources.style.StyleSheet import label_style_sheet, line_edit_style_sheet, button_style_sheet
+from sqlite.ProjectPolishConfDB import query_polish_conf_by_project_id, insert_polish_conf, update_polish_conf
 
 
 class PolishConfDialog(QDialog):

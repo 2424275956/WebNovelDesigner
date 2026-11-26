@@ -1,7 +1,7 @@
 from langchain_openai import ChatOpenAI
 
 from config import GlobalHttpClient
-from enums.ModelInfoTypeEnum import ModelInfoTypeEnum, ModelThinkingEffortEnum, ModelIsThinkingEnum
+from enums.ModelInfoTypeEnum import ModelThinkingEffortEnum, ModelIsThinkingEnum
 
 # 终止符
 STOP_LIST = [

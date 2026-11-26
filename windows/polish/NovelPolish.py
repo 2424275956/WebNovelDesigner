@@ -10,7 +10,7 @@ from sqlite.ChapterDB import query_next_wait_polish_chapter, query_before_chapte
 from sqlite.ProjectDB import edit_project_status
 from windows.polish.ChapterPolish import process_chapter_polish, \
     original_scene_chapter_polish, original_framework_chapter_polish, extra_scene_chapter_plish, \
-    extra_framework_chapter_polish, polish_chapter_repetition, role_react_chapter_polish
+    extra_framework_chapter_polish, repetition_chapter_polish, role_react_chapter_polish
 
 """全局润色方法"""
 GLOBAL_POLISH_FUNC = {
@@ -20,7 +20,7 @@ GLOBAL_POLISH_FUNC = {
     ChapterPoint.ORIGINAL_FRAMEWORK.value: lambda transmit, attempt: original_framework_chapter_polish(transmit, max_num=attempt),
     ChapterPoint.EXTRA_SCENE.value: lambda transmit, attempt: extra_scene_chapter_plish(transmit, max_num=attempt),
     ChapterPoint.EXTRA_FRAMEWORK.value: lambda transmit, attempt: extra_framework_chapter_polish(transmit, max_num=attempt),
-    ChapterPoint.REPETITION_ORGANIZE.value: lambda transmit, attempt: polish_chapter_repetition(transmit, max_num=attempt)
+    ChapterPoint.REPETITION_ORGANIZE.value: lambda transmit, attempt: repetition_chapter_polish(transmit, max_num=attempt)
 }
 """全局节点名称"""
 GLOBAL_POINT_NAME = {
