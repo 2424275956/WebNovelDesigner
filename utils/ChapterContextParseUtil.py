@@ -1,3 +1,4 @@
+from pojo.bo.polish.PolishTransmit import Transmit
 from stream.LlmStreamValidator import PUNCT_RE, StreamingValidator
 
 
@@ -51,7 +52,7 @@ def content_to_line_filter_short(content):
     return res_lines
 
 
-def chapter_last_check(new_content, old_content, transmit) -> bool:
+def chapter_last_check(new_content, old_content, transmit: Transmit) -> bool:
     """章节尾部内容校验"""
 
     # 判断是否为空
@@ -62,9 +63,9 @@ def chapter_last_check(new_content, old_content, transmit) -> bool:
 
     # 校验对象
     validator = StreamingValidator(
-        window_size=transmit.repetition_windows_size,
-        similarity_threshold=transmit.repetition_windows_threshold,
-        onomatopoeia_threshold=transmit.onomatopoeia_threshold
+        window_size=transmit.out_conf.repetition_windows_size,
+        similarity_threshold=transmit.out_conf.repetition_windows_threshold,
+        onomatopoeia_threshold=transmit.out_conf.onomatopoeia_threshold
     )
 
     # 切割处理
@@ -82,7 +83,7 @@ def chapter_last_check(new_content, old_content, transmit) -> bool:
             break
     return is_exist
 
-def chapter_before_check(new_content, before_content, transmit) -> bool:
+def chapter_before_check(new_content, before_content, transmit: Transmit) -> bool:
     """章节尾部内容是否越界到前述内容"""
 
     if new_content is None or before_content is None:
@@ -92,13 +93,16 @@ def chapter_before_check(new_content, before_content, transmit) -> bool:
 
     # 校验对象
     validator = StreamingValidator(
-        window_size=transmit.repetition_windows_size,
-        similarity_threshold=transmit.repetition_windows_threshold,
-        onomatopoeia_threshold=transmit.onomatopoeia_threshold
+        window_size=transmit.out_conf.repetition_windows_size,
+        similarity_threshold=transmit.out_conf.repetition_windows_threshold,
+        onomatopoeia_threshold=transmit.out_conf.onomatopoeia_threshold
     )
 
     new_lines = content_to_line_filter_short(new_content)
     new_last_lines = new_lines[-3:]
+    new_before_lists = new_lines[:3]
+    for item in new_before_lists:
+        new_last_lines.append(item)
     before_lines = content_to_line_filter_short(before_content)
     for line in before_lines:
         validator.lines.append(line)
@@ -112,7 +116,7 @@ def chapter_before_check(new_content, before_content, transmit) -> bool:
             break
     return is_exist
 
-def chapter_after_check(new_content, after_content, transmit) -> bool:
+def chapter_after_check(new_content, after_content, transmit: Transmit) -> bool:
     """章节内容是否越界到后续内容"""
 
     if new_content is None or after_content is None:
@@ -122,9 +126,9 @@ def chapter_after_check(new_content, after_content, transmit) -> bool:
 
     # 校验对象
     validator = StreamingValidator(
-        window_size=transmit.repetition_windows_size,
-        similarity_threshold=transmit.repetition_windows_threshold,
-        onomatopoeia_threshold=transmit.onomatopoeia_threshold
+        window_size=transmit.out_conf.repetition_windows_size,
+        similarity_threshold=transmit.out_conf.repetition_windows_threshold,
+        onomatopoeia_threshold=transmit.out_conf.onomatopoeia_threshold
     )
 
     new_lines = content_to_line_filter_short(new_content)
