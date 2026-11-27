@@ -392,8 +392,7 @@ ActionInput: `{"names":["宁小龄", "宁长久"]}`
                 overgraph=get_project_over_graph(transmit.project_id),
                 embedding=embedding_model,
                 chapter_id=transmit.chapter_model.id
-            ),
-            config={"configurable": {"thread_id": "1"}}
+            )
         )
         transmit.runningLog(f"章节：{transmit.chapter_model.title} ReAct 角色档案分析结束")
         # 取出最后
