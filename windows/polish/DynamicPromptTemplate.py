@@ -18,7 +18,7 @@ def get_repetition_prompt_template(inputs) -> ChatPromptTemplate:
     system_template = special_chars_parse(system_template)
     # 用户提示词
     user_template = str(inputs['user_prompt'])
-    user_template = user_template.replace("{polish_text}", inputs['polish_text'])
+    user_template = user_template.replace("{polish_text}", str(inputs['polish_text']))
     user_template = special_chars_parse(user_template)
     return ChatPromptTemplate.from_messages([
         ("system", system_template),

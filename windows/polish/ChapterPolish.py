@@ -738,8 +738,8 @@ def repetition_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
             StrOutputParser()
         )
         inputs = {
-            "system_prompt": transmit.extra_framework_system,
-            "user_prompt": transmit.extra_framework_user,
+            "system_prompt": transmit.repetition_system,
+            "user_prompt": transmit.repetition_user,
             "polish_text": transmit.chapter_model.new_content
         }
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 重复内容整理开始，尝试次数：{for_num}/{max_num}")
