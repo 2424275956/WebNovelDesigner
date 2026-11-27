@@ -1,3 +1,4 @@
+import multiprocessing
 import os.path
 import sys
 import traceback
@@ -167,6 +168,7 @@ class MainWindows(QMainWindow):
         current_btn.setChecked(True)
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
     try:
         app = QApplication(sys.argv)
         app.setStyleSheet("""
