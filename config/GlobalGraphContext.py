@@ -1,5 +1,7 @@
 import atexit
 import gc
+import os
+import sys
 from dataclasses import dataclass
 from typing import TypedDict, Annotated
 
@@ -12,8 +14,23 @@ from langgraph.types import Command
 from overgraph import OverGraph
 from sentence_transformers import SentenceTransformer
 
+def get_embedding_model_path():
+    """获取向量模型"""
+
+    # 判断是否是打包后的环境
+    if getattr(sys, 'frozen', False):
+        # .app 运行时，_MEIPASS 指向 Contents/Resources
+        base_path = sys._MEIPASS
+    else:
+        # 本地开发环境，指向当前脚本所在目录
+        base_path = os.path.dirname(os.path.abspath(os.path.join(os.path.dirname(__file__))))
+
+    # 拼接模型路径
+    model_path = os.path.join(base_path, "embedding", "Yuan-embedding-2.0-zh")
+    return model_path
+
 # 本地向量模型
-embedding_model = SentenceTransformer('embedding/IEITYuan:Yuan-embedding-2.0-zh')
+embedding_model = SentenceTransformer(get_embedding_model_path())
 
 def cleanup_model():
     """
