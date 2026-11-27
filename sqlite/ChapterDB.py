@@ -56,7 +56,7 @@ def update_chapter_process(process_content, point, chapter_id):
 
 # 新增章节-番外章节
 def insert_extra_chapter(chapter_model: ChapterBO):
-    return SqliteDB.execute("INSERT INTO chapter (project_id, title, relation_content, process_content, type, status, point, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    return SqliteDB.execute("INSERT INTO chapter (project_id, title, relation_content, process_content, type, status, point, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                                   (chapter_model.project_id,
                                    f"{chapter_model.title} - 序章",
                                    chapter_model.relation_content,
