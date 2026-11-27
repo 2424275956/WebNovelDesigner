@@ -171,6 +171,10 @@ def query_role_by_name(names: list[list[str]], runtime: ToolRuntime[AppContext])
             if res:
                 res_all_list.append(res)
 
+        # 判断数据是否为空
+        if len(res_all_list) < 1:
+            return "None"
+
         # 同行查询
         peer_list, peer_dict = query_peer_role(runtime)
         for item in peer_list:
@@ -244,17 +248,20 @@ def query_peer_role(runtime: ToolRuntime[AppContext]):
             return [], {}
         else:
             res_str = []
+            user_name_map = {}
 
             edges = []
             nodes = []
             for row in rows:
                 node_a_id = row['a_id']
                 if node_a_id and node_a_id not in confirm_user_list:
+                    user_name_map[node_a_id] = row.get('a', {}).get('props', {}).get('name', 'None')
                     res_str.append(parse_role_dict_item(row.get('a', {}).get('props', {})))
                     confirm_user_list.append(node_a_id)
 
                 node_b_id = row['b_id']
                 if node_b_id and node_b_id not in confirm_user_list:
+                    user_name_map[node_b_id] = row.get('b', {}).get('props', {}).get('name', 'None')
                     res_str.append(parse_role_dict_item(row.get('b', {}).get('props', {})))
                     confirm_user_list.append(node_b_id)
                 edges.append((node_a_id, node_b_id))
@@ -264,7 +271,10 @@ def query_peer_role(runtime: ToolRuntime[AppContext]):
             groups = get_group_result(edges, nodes)
             res_dict = {}
             for i, group in enumerate(groups):
-                res_dict[f"同行队伍{i + 1}"] = group
+                name_list = []
+                for user_id in group:
+                    name_list.append(user_name_map.get(user_id, 'None'))
+                res_dict[f"同行队伍{i + 1}"] = name_list
             return res_str, res_dict
     return [], {}
 

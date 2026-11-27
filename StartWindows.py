@@ -167,8 +167,8 @@ class MainWindows(QMainWindow):
         current_btn = self.icon_group.button(button_id)
         current_btn.setChecked(True)
 
-if __name__ == "__main__":
-    multiprocessing.freeze_support()
+def main():
+    """启动程序"""
     try:
         app = QApplication(sys.argv)
         app.setStyleSheet("""
@@ -194,5 +194,7 @@ if __name__ == "__main__":
             f.write(traceback.format_exc())
         print(">>> 错误已保存到 crash_log.txt")
 
-        # 3. 暂停程序，防止窗口瞬间关闭
-        input("按回车键退出...")
+
+if __name__ == "__main__":
+    multiprocessing.freeze_support()
+    main()

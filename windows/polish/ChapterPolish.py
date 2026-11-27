@@ -4,7 +4,7 @@ from langchain.agents import create_agent
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnableLambda
 
-from config.GlobalGraphContext import AppContext, embedding_model
+from config.GlobalGraphContext import AppContext, get_embedding_model
 from config.GlobalMap import APP_CHAPTER_SORT_QUEUE, APP_CHAPTER_CONFIRM_USER_MAP
 from config.GlobalOverGraphContext import get_project_over_graph
 from pojo.bo.polish.PolishTransmit import Transmit
@@ -390,7 +390,7 @@ ActionInput: `{"names":["宁小龄", "宁长久"]}`
             {"messages": [{"role": "user", "content": user_msg}]},
             context=AppContext(
                 overgraph=get_project_over_graph(transmit.project_id),
-                embedding=embedding_model,
+                embedding=get_embedding_model(),
                 chapter_id=transmit.chapter_model.id
             )
         )

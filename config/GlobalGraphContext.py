@@ -2,6 +2,7 @@ import atexit
 import gc
 import os
 import sys
+import threading
 from dataclasses import dataclass
 from typing import TypedDict, Annotated
 
@@ -30,7 +31,16 @@ def get_embedding_model_path():
     return model_path
 
 # 本地向量模型
-embedding_model = SentenceTransformer(get_embedding_model_path())
+embedding_model = None
+_embedding_lock = threading.Lock()
+def get_embedding_model():
+    global embedding_model
+    if embedding_model is None:
+        with _embedding_lock:
+            if embedding_model is None:
+                embedding_model = SentenceTransformer(get_embedding_model_path())
+    return embedding_model
+
 
 def cleanup_model():
     """
