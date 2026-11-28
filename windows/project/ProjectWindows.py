@@ -115,7 +115,7 @@ def create_project_card(self, name, project_id):
     card.setFixedSize(180, 260)
     card.setStyleSheet("QFrame#projectCard { background-color: #ffffff; border-radius: 12px; border: 1px solid #f0f0f0; }")
     # 连接自定义的点击信号
-    card.clicked.connect(lambda: ProjectPolish.polist_page(self, project_id))
+    card.clicked.connect(lambda: ProjectPolish.polish_page(self, project_id))
 
     # 1. 将 QVBoxLayout 替换为 QGridLayout
     grid_layout = QGridLayout(card)

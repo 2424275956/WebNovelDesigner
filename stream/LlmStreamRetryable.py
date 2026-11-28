@@ -3,6 +3,7 @@ import unicodedata
 from typing import Callable, Optional
 
 from config.GlobalMap import APP_STATE
+from enums.ProjectPolishStatusEnum import ProjectPolishStatusEnum
 from pojo.bo.polish.PolishTransmit import Transmit
 from pojo.bo.stream.LlmStreamResult import LlmStreamResult
 from pojo.table.Chapter import ChapterType, ChapterPoint
@@ -77,7 +78,7 @@ class RetryableStreamChain:
             try:
                 # 循环处理
                 async for chunk in a_stream:
-                    if 1 == APP_STATE.get(self.transmit.project_id):
+                    if ProjectPolishStatusEnum.WAIT.value == APP_STATE.get(self.transmit.project_id):
                         return LlmStreamResult(repetition_num=repetition_num)
 
                     text = chunk if isinstance(chunk, str) else str(chunk)

@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QFrame, QListWid
 
 from config.GlobalMap import APP_STATE, APP_STREAM_OUT, APP_PROJECT_CHAPTER_MAP
 from config.GlobalProjectPageContext import get_project_page
+from enums.ProjectPolishStatusEnum import ProjectPolishStatusEnum
 from pojo.bo.view_page.ProjectPageBO import ProjectPageBO
 from pojo.table import Chapter, Project
 from pojo.table.Chapter import ChapterBO
@@ -112,8 +113,25 @@ def text_combo_box_connect(project_page, text: str):
                     project_page.text_context.appendPlainText(f"        {line}")
         QTimer.singleShot(0, lambda: project_page.text_context.verticalScrollBar().setValue(0))
 
+def polish_prompt_parse(project_page: ProjectPageBO):
+    """提示词额外处理"""
 
-def polist_page(self, project_id):
+    # 查询全部提示词
+    all_prompt = query_all_prompt()
+    # 清空选择项
+    project_page.prompt_combo_box.clear()
+    # 查询最新信息
+    for prompt in all_prompt:
+        project_page.prompt_combo_box.addItem(prompt['name'], prompt['id'])
+    # 设置默认值
+    project_page.prompt_combo_box.setCurrentIndex(-1)
+    project_page.prompt_combo_box.setPlaceholderText("请选择...")
+    if project_page.project.prompt_id:
+        prompt_combo_index = project_page.prompt_combo_box.findData(project_page.project.prompt_id)
+        project_page.prompt_combo_box.setCurrentIndex(prompt_combo_index)
+
+
+def polish_page(self, project_id):
     """
     项目改写页面
     """
@@ -131,6 +149,9 @@ def polist_page(self, project_id):
         self.project_win_layout.addLayout(project_page.header_layout)
         self.project_win_layout.addWidget(project_page.frame)
         self.project_win_layout.addLayout(project_page.center_layout)
+        # 提示词处理
+        polish_prompt_parse(project_page)
+        # 展示
         project_page.frame.show()
         project_page.frame1.show()
         project_page.frame3.show()
@@ -197,16 +218,16 @@ def polist_page(self, project_id):
     """状态"""
     project_status = APP_STATE.get(project_id)
     if project_status is None:
-        project_status = 1
+        project_status = ProjectPolishStatusEnum.WAIT.value
         APP_STATE.setdefault(project_id, project_status)
         # 获取章节判断
         all_num = count_all_chapter_num(project_id)
         success_num = count_success_chapter_num(project_id)
         if success_num[0] >= all_num[0]:
-            project_status = 3
+            project_status = ProjectPolishStatusEnum.SUCCESS.value
             APP_STATE[project_id] = project_status
     """状态渲染"""
-    if 1 == project_status:
+    if ProjectPolishStatusEnum.WAIT.value == project_status:
         project_status_color = StatusDot("#9E9E9E")
         project_status_box.addWidget(project_status_color)
         project_page.project_status_color = project_status_color
@@ -214,7 +235,7 @@ def polist_page(self, project_id):
         project_status_title = QLabel("待开始")
         project_status_box.addWidget(project_status_title)
         project_page.project_status_title = project_status_title
-    elif 2 == project_status:
+    elif ProjectPolishStatusEnum.RUNNING.value == project_status:
         project_status_color = StatusDot("#00FF00")
         project_status_box.addWidget(project_status_color)
         project_page.project_status_color = project_status_color
@@ -222,7 +243,7 @@ def polist_page(self, project_id):
         project_status_title = QLabel("进行中")
         project_status_box.addWidget(project_status_title)
         project_page.project_status_title = project_status_title
-    elif 3 == project_status:
+    elif ProjectPolishStatusEnum.SUCCESS.value == project_status:
         project_status_color = StatusDot("#00C853")
         project_status_box.addWidget(project_status_color)
         project_page.project_status_color = project_status_color
@@ -433,12 +454,11 @@ def polist_page(self, project_id):
         prompt_combo.addItem(prompt['name'], prompt['id'])
     prompt_combo.setFixedSize(180, 25)
     prompt_combo.setStyleSheet(line_edit_style_sheet())
+    prompt_combo.setCurrentIndex(-1)
+    prompt_combo.setPlaceholderText("请选择...")
     if project_page.project.prompt_id:
         prompt_combo_index = prompt_combo.findData(project_page.project.prompt_id)
         prompt_combo.setCurrentIndex(prompt_combo_index)
-    else:
-        prompt_combo.setCurrentIndex(-1)
-        prompt_combo.setPlaceholderText("请选择...")
     prompt_combo.textActivated.connect(lambda text : update_project_prompt_id(project_page))
     prompt_low_layout.addWidget(prompt_combo)
     project_page.prompt_combo_box = prompt_combo
@@ -548,10 +568,10 @@ def polist_page(self, project_id):
     project_page.start_stop_btn = start_stop_btn
 
     """开始按钮控制"""
-    if 1 == project_status:
+    if ProjectPolishStatusEnum.WAIT.value == project_status:
         start_stop_btn.setText("开始")
         start_stop_btn.setEnabled(True)
-    elif 2 == project_status:
+    elif ProjectPolishStatusEnum.RUNNING.value == project_status:
         start_stop_btn.setText("停止")
         start_stop_btn.setEnabled(True)
         start_stop_btn.setStyleSheet(button_style_sheet(back_color='#FF0000'))
@@ -578,10 +598,10 @@ def project_model_btn_clicked(project_page, self):
 def start_stop_clicked(self, project_page: ProjectPageBO):
     # 获取状态
     old_project_status = APP_STATE.get(project_page.project.id)
-    if 1 == old_project_status:
-        APP_STATE[project_page.project.id] = 2
-    elif 2 == old_project_status:
-        APP_STATE[project_page.project.id] = 1
+    if ProjectPolishStatusEnum.WAIT.value == old_project_status:
+        APP_STATE[project_page.project.id] = ProjectPolishStatusEnum.RUNNING.value
+    elif ProjectPolishStatusEnum.RUNNING.value == old_project_status:
+        APP_STATE[project_page.project.id] = ProjectPolishStatusEnum.WAIT.value
     else:
         # 导出文件
         all_num = count_all_chapter_num(project_page.project.id)
@@ -618,7 +638,7 @@ def start_stop_clicked(self, project_page: ProjectPageBO):
                     return False
         else:
             edit_project_status(project_page.project.id, 2)
-            APP_STATE[project_page.project.id] = 2
+            APP_STATE[project_page.project.id] = ProjectPolishStatusEnum.RUNNING.value
 
     # 处理操作
     if not ProjectStartPolish.start(self, project_page):
@@ -626,10 +646,10 @@ def start_stop_clicked(self, project_page: ProjectPageBO):
         return False
 
     # 获取状态
-    if 1 == old_project_status:
+    if ProjectPolishStatusEnum.WAIT.value == old_project_status:
         project_page.start_stop_btn.setText("停止")
         project_page.start_stop_btn.setStyleSheet(button_style_sheet(back_color='#FF0000'))
-    elif 2 == old_project_status:
+    elif ProjectPolishStatusEnum.RUNNING.value == old_project_status:
         project_page.start_stop_btn.setText("开始")
         project_page.start_stop_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
         # 删除全局
@@ -643,7 +663,7 @@ def start_stop_clicked(self, project_page: ProjectPageBO):
 def disable_enable_prompt_model_conf(project_page):
     # 获取状态
     project_status = APP_STATE.get(project_page.project.id)
-    if 1 == project_status:
+    if ProjectPolishStatusEnum.WAIT.value == project_status or ProjectPolishStatusEnum.SUCCESS.value == project_status:
         # 可选
         project_page.prompt_combo_box.setEnabled(True)
     else:

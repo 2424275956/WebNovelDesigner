@@ -1,6 +1,7 @@
 import time
 
 from config.GlobalMap import APP_STATE
+from enums.ProjectPolishStatusEnum import ProjectPolishStatusEnum
 from pojo.bo.polish.PolishTransmit import Transmit
 from pojo.table import Chapter
 from pojo.table.Chapter import ChapterPoint, ChapterStatus
@@ -94,9 +95,9 @@ def polish(transmit: Transmit):
                 break
 
     # 更新项目ID
-    edit_project_status(transmit.project_id, 3)
+    edit_project_status(transmit.project_id, ProjectPolishStatusEnum.SUCCESS.value)
     # 更行公共状态
-    APP_STATE[transmit.project_id] = 3
+    APP_STATE[transmit.project_id] = ProjectPolishStatusEnum.SUCCESS.value
     # 更新列表
     transmit.runningLog("项目章节全部处理完毕")
     transmit.reflushPolishPage()

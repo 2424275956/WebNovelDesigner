@@ -223,21 +223,25 @@ class ModelConfDialog(QDialog):
 
     def thinking_budget_line_clicked(self, thinking_budget_line: DoubleLineEdit, chapter_point):
         """思考预算触发"""
+        budget = 4001
         if thinking_budget_line.text():
-            if ChapterPoint.ROLE_ANALYSIS.value == chapter_point:
-                self.model_conf.role_thinking_budget = int(thinking_budget_line.text())
-            elif ChapterPoint.PROCESS_CHOOSES.value == chapter_point:
-                self.model_conf.process_thinking_budget = int(thinking_budget_line.text())
-            elif ChapterPoint.ORIGINAL_SCENE.value == chapter_point:
-                self.model_conf.original_scene_thinking_budget = int(thinking_budget_line.text())
-            elif ChapterPoint.ORIGINAL_FRAMEWORK.value == chapter_point:
-                self.model_conf.original_framework_thinking_budget = int(thinking_budget_line.text())
-            elif ChapterPoint.EXTRA_SCENE.value == chapter_point:
-                self.model_conf.extra_scene_thinking_budget = int(thinking_budget_line.text())
-            elif ChapterPoint.EXTRA_FRAMEWORK.value == chapter_point:
-                self.model_conf.extra_framework_thinking_budget = int(thinking_budget_line.text())
-            elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_point:
-                self.model_conf.repetition_thinking_budget = int(thinking_budget_line.text())
+            budget = int(thinking_budget_line.text())
+
+        # 设置预算
+        if ChapterPoint.ROLE_ANALYSIS.value == chapter_point:
+            self.model_conf.role_thinking_budget = budget
+        elif ChapterPoint.PROCESS_CHOOSES.value == chapter_point:
+            self.model_conf.process_thinking_budget = budget
+        elif ChapterPoint.ORIGINAL_SCENE.value == chapter_point:
+            self.model_conf.original_scene_thinking_budget = budget
+        elif ChapterPoint.ORIGINAL_FRAMEWORK.value == chapter_point:
+            self.model_conf.original_framework_thinking_budget = budget
+        elif ChapterPoint.EXTRA_SCENE.value == chapter_point:
+            self.model_conf.extra_scene_thinking_budget = budget
+        elif ChapterPoint.EXTRA_FRAMEWORK.value == chapter_point:
+            self.model_conf.extra_framework_thinking_budget = budget
+        elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_point:
+            self.model_conf.repetition_thinking_budget = budget
 
 
     def common_point_layout(self, model_id, is_thinking, thinking_effort, thinking_budget, chapter_point):
