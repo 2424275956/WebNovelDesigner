@@ -1,8 +1,6 @@
-import re
-
+from enums.ChapterEnum import ChapterType
 from pojo.bo.polish.PolishTransmit import Transmit
 from pojo.table import Chapter
-from pojo.table.Chapter import ChapterType
 from sqlite.SqliteDB import SqliteDB
 from utils.PolishBridge import PolishBridge
 

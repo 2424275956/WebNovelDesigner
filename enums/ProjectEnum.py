@@ -1,7 +1,7 @@
 from enum import Enum
 
 
-class ProjectPolishStatusEnum(Enum):
+class ProjectStatus(Enum):
     # 等待开始改写
     WAIT = 1
     # 改写中

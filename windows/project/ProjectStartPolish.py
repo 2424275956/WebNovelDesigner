@@ -12,7 +12,7 @@ from config.GlobalMap import APP_STATE, APP_FUTURE, APP_STOP_EVENT, APP_STREAM_O
 from config.GlobalOverGraphContext import cleanup_project_over_graph
 from config.GlobalProjectPageContext import get_project_page
 from enums import PromptEnum
-from enums.ProjectPolishStatusEnum import ProjectPolishStatusEnum
+from enums.ProjectEnum import ProjectStatus
 from pojo.bo.polish import PolishTransmit
 from pojo.bo.view_page import ProjectModelPageBO, ProjectPolishPageBO, ProjectOutPageBO
 from pojo.bo.view_page.ProjectPageBO import ProjectPageBO
@@ -124,7 +124,7 @@ def start(self, project_page: ProjectPageBO):
         return False
 
     # 待开始状态 或 完成状态直接退出
-    if ProjectPolishStatusEnum.WAIT.value == project_status or ProjectPolishStatusEnum.SUCCESS.value == project_status:
+    if ProjectStatus.WAIT.value == project_status or ProjectStatus.SUCCESS.value == project_status:
         # 停止线程
         stop_event = APP_STOP_EVENT.get(transmit.project_id)
         if stop_event:
@@ -382,7 +382,7 @@ def update_progress(project_id, chapter_id=None, is_stop=False):
         return
     # 判断是否已停止
     project_status = APP_STATE.get(project_id)
-    if ProjectPolishStatusEnum.RUNNING.value != project_status and not is_stop:
+    if ProjectStatus.RUNNING.value != project_status and not is_stop:
         return
     # 记录项目章节ID
     if chapter_id is not None:

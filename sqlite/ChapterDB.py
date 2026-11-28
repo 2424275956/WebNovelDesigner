@@ -1,4 +1,5 @@
-from pojo.table.Chapter import ChapterBO, ChapterType, ChapterStatus, ChapterPoint
+from enums.ChapterEnum import ChapterType, ChapterStatus, ChapterPoint
+from pojo.table.Chapter import ChapterBO
 from sqlite.SqliteDB import SqliteDB
 
 # 获取章节信息

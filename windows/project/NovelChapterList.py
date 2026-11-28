@@ -2,7 +2,7 @@ from PySide6.QtCore import Qt, QSize
 from PySide6.QtWidgets import QVBoxLayout, QApplication
 
 from config.GlobalMap import APP_STATE, APP_PROJECT_STOP_CHAPTER_MAP
-from enums.ProjectPolishStatusEnum import ProjectPolishStatusEnum
+from enums.ProjectEnum import ProjectStatus
 from pojo.bo.view_page.ProjectPageBO import ProjectPageBO
 from pojo.table.Chapter import sqliteToChapter
 from sqlite.ChapterDB import query_project_chapter_by_id, count_all_chapter_num, count_success_chapter_num, \
@@ -23,7 +23,7 @@ def novel_chapter(project_page: ProjectPageBO, chapter_id=None, is_stop=False):
     # 是否当前页面
     is_current_running = False
     project_status = APP_STATE.get(project_page.project.id)
-    if ProjectPolishStatusEnum.RUNNING.value == project_status:
+    if ProjectStatus.RUNNING.value == project_status:
         is_current_running = True
 
     # 冻结列表
@@ -197,13 +197,13 @@ def update_chapter_title(project_page: ProjectPageBO, project_id):
     color = ""
     size = 16
     status_str = ""
-    if ProjectPolishStatusEnum.WAIT.value == project_status:
+    if ProjectStatus.WAIT.value == project_status:
         color += "#9E9E9E"
         status_str += "待开始"
-    elif ProjectPolishStatusEnum.RUNNING.value == project_status:
+    elif ProjectStatus.RUNNING.value == project_status:
         color += "#FFA500"
         status_str += "进行中"
-    elif ProjectPolishStatusEnum.SUCCESS.value == project_status:
+    elif ProjectStatus.SUCCESS.value == project_status:
         color += "#00FF00"
         status_str += "已完成"
 

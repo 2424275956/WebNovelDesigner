@@ -2,10 +2,11 @@ from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field, ConfigDict
 
 from config.GlobalMap import APP_STOP_EVENT
+from enums.ChapterEnum import ChapterStatus
 from pojo.bo.view_page.ProjectModelPageBO import ProjectModelPageBO
 from pojo.bo.view_page.ProjectOutPageBO import ProjectOutPageBO
 from pojo.bo.view_page.ProjectPolishPageBO import ProjectPolishPageBO
-from pojo.table.Chapter import ChapterBO, ChapterStatus
+from pojo.table.Chapter import ChapterBO
 from utils.PolishBridge import PolishBridge
 
 

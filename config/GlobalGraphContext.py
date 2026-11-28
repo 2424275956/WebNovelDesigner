@@ -15,6 +15,7 @@ from langgraph.types import Command
 from overgraph import OverGraph
 from sentence_transformers import SentenceTransformer
 
+
 def get_embedding_model_path():
     """获取向量模型"""
 

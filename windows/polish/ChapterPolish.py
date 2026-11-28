@@ -7,11 +7,11 @@ from langchain_core.runnables import RunnableLambda
 from config.GlobalGraphContext import AppContext, get_embedding_model
 from config.GlobalMap import APP_CHAPTER_SORT_QUEUE, APP_CHAPTER_CONFIRM_USER_MAP
 from config.GlobalOverGraphContext import get_project_over_graph
+from enums.ChapterEnum import ChapterType, ChapterStatus, ChapterPoint
 from pojo.bo.polish.PolishTransmit import Transmit
 from pojo.bo.process.ProcessPromptResult import ProcessPromptResult
 from pojo.bo.scene.ScenePromptResult import ScenePromptResult
 from pojo.bo.stream.LlmStreamResult import LlmStreamResult
-from pojo.table.Chapter import ChapterPoint, ChapterStatus, ChapterType
 from sqlite.ChapterDB import update_chapter_role, update_chapter_status, update_chapter_process, update_chapter_scene, \
     update_chapter_polish, \
     update_chapter_repetition, \

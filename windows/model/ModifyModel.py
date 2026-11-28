@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEd
     QPushButton, QMessageBox
 from openai import OpenAI
 
-from enums.ModelInfoTypeEnum import ModelInfoTypeEnum
+from enums.ModelInfoEnum import ModelInfoTypeEnum
 from resources.style.StyleSheet import title_style_sheet, line_edit_style_sheet, button_style_sheet
 from sqlite.ModelDB import modify_model_conf
 from utils.DoubleLineEdit import DoubleLineEdit

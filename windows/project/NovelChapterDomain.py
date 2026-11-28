@@ -2,7 +2,8 @@ from PySide6.QtCore import Qt, QSize
 from PySide6.QtWidgets import QListWidgetItem, QWidget, QHBoxLayout, QFrame, QLabel
 
 from config.GlobalMap import APP_PROJECT_CHAPTER_MAP, APP_PROJECT_STOP_CHAPTER_MAP
-from pojo.table.Chapter import ChapterPoint, ChapterBO
+from enums.ChapterEnum import ChapterPoint
+from pojo.table.Chapter import ChapterBO
 from resources.style.StyleSheet import label_style_sheet
 from utils.StatusDot import StatusDot
 

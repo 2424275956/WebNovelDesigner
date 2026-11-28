@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QFrame, QListWid
 
 from config.GlobalMap import APP_STATE, APP_STREAM_OUT, APP_PROJECT_CHAPTER_MAP
 from config.GlobalProjectPageContext import get_project_page
-from enums.ProjectPolishStatusEnum import ProjectPolishStatusEnum
+from enums.ProjectEnum import ProjectStatus
 from pojo.bo.view_page.ProjectPageBO import ProjectPageBO
 from pojo.table import Chapter, Project
 from pojo.table.Chapter import ChapterBO
@@ -218,16 +218,16 @@ def polish_page(self, project_id):
     """状态"""
     project_status = APP_STATE.get(project_id)
     if project_status is None:
-        project_status = ProjectPolishStatusEnum.WAIT.value
+        project_status = ProjectStatus.WAIT.value
         APP_STATE.setdefault(project_id, project_status)
         # 获取章节判断
         all_num = count_all_chapter_num(project_id)
         success_num = count_success_chapter_num(project_id)
         if success_num[0] >= all_num[0]:
-            project_status = ProjectPolishStatusEnum.SUCCESS.value
+            project_status = ProjectStatus.SUCCESS.value
             APP_STATE[project_id] = project_status
     """状态渲染"""
-    if ProjectPolishStatusEnum.WAIT.value == project_status:
+    if ProjectStatus.WAIT.value == project_status:
         project_status_color = StatusDot("#9E9E9E")
         project_status_box.addWidget(project_status_color)
         project_page.project_status_color = project_status_color
@@ -235,7 +235,7 @@ def polish_page(self, project_id):
         project_status_title = QLabel("待开始")
         project_status_box.addWidget(project_status_title)
         project_page.project_status_title = project_status_title
-    elif ProjectPolishStatusEnum.RUNNING.value == project_status:
+    elif ProjectStatus.RUNNING.value == project_status:
         project_status_color = StatusDot("#00FF00")
         project_status_box.addWidget(project_status_color)
         project_page.project_status_color = project_status_color
@@ -243,7 +243,7 @@ def polish_page(self, project_id):
         project_status_title = QLabel("进行中")
         project_status_box.addWidget(project_status_title)
         project_page.project_status_title = project_status_title
-    elif ProjectPolishStatusEnum.SUCCESS.value == project_status:
+    elif ProjectStatus.SUCCESS.value == project_status:
         project_status_color = StatusDot("#00C853")
         project_status_box.addWidget(project_status_color)
         project_page.project_status_color = project_status_color
@@ -568,10 +568,10 @@ def polish_page(self, project_id):
     project_page.start_stop_btn = start_stop_btn
 
     """开始按钮控制"""
-    if ProjectPolishStatusEnum.WAIT.value == project_status:
+    if ProjectStatus.WAIT.value == project_status:
         start_stop_btn.setText("开始")
         start_stop_btn.setEnabled(True)
-    elif ProjectPolishStatusEnum.RUNNING.value == project_status:
+    elif ProjectStatus.RUNNING.value == project_status:
         start_stop_btn.setText("停止")
         start_stop_btn.setEnabled(True)
         start_stop_btn.setStyleSheet(button_style_sheet(back_color='#FF0000'))
@@ -598,10 +598,10 @@ def project_model_btn_clicked(project_page, self):
 def start_stop_clicked(self, project_page: ProjectPageBO):
     # 获取状态
     old_project_status = APP_STATE.get(project_page.project.id)
-    if ProjectPolishStatusEnum.WAIT.value == old_project_status:
-        APP_STATE[project_page.project.id] = ProjectPolishStatusEnum.RUNNING.value
-    elif ProjectPolishStatusEnum.RUNNING.value == old_project_status:
-        APP_STATE[project_page.project.id] = ProjectPolishStatusEnum.WAIT.value
+    if ProjectStatus.WAIT.value == old_project_status:
+        APP_STATE[project_page.project.id] = ProjectStatus.RUNNING.value
+    elif ProjectStatus.RUNNING.value == old_project_status:
+        APP_STATE[project_page.project.id] = ProjectStatus.WAIT.value
     else:
         # 导出文件
         all_num = count_all_chapter_num(project_page.project.id)
@@ -638,7 +638,7 @@ def start_stop_clicked(self, project_page: ProjectPageBO):
                     return False
         else:
             edit_project_status(project_page.project.id, 2)
-            APP_STATE[project_page.project.id] = ProjectPolishStatusEnum.RUNNING.value
+            APP_STATE[project_page.project.id] = ProjectStatus.RUNNING.value
 
     # 处理操作
     if not ProjectStartPolish.start(self, project_page):
@@ -646,10 +646,10 @@ def start_stop_clicked(self, project_page: ProjectPageBO):
         return False
 
     # 获取状态
-    if ProjectPolishStatusEnum.WAIT.value == old_project_status:
+    if ProjectStatus.WAIT.value == old_project_status:
         project_page.start_stop_btn.setText("停止")
         project_page.start_stop_btn.setStyleSheet(button_style_sheet(back_color='#FF0000'))
-    elif ProjectPolishStatusEnum.RUNNING.value == old_project_status:
+    elif ProjectStatus.RUNNING.value == old_project_status:
         project_page.start_stop_btn.setText("开始")
         project_page.start_stop_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
         # 删除全局
@@ -663,7 +663,7 @@ def start_stop_clicked(self, project_page: ProjectPageBO):
 def disable_enable_prompt_model_conf(project_page):
     # 获取状态
     project_status = APP_STATE.get(project_page.project.id)
-    if ProjectPolishStatusEnum.WAIT.value == project_status or ProjectPolishStatusEnum.SUCCESS.value == project_status:
+    if ProjectStatus.WAIT.value == project_status or ProjectStatus.SUCCESS.value == project_status:
         # 可选
         project_page.prompt_combo_box.setEnabled(True)
     else:

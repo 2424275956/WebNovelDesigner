@@ -1,9 +1,9 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QLabel, QFrame, QHBoxLayout, QComboBox, QPushButton
 
-from enums.ModelInfoTypeEnum import ModelIsThinkingEnum, ModelThinkingEffortEnum
+from enums.ChapterEnum import ChapterPoint
+from enums.ModelInfoEnum import ModelIsThinkingEnum, ModelThinkingEffortEnum
 from pojo.bo.view_page import ProjectModelPageBO
-from pojo.table.Chapter import ChapterPoint
 from resources.style.StyleSheet import label_style_sheet, line_edit_style_sheet, combo_box_style_sheet, \
     button_style_sheet
 from sqlite.ModelDB import query_all_model

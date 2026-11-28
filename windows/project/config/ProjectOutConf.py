@@ -2,8 +2,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QIntValidator
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QLabel, QHBoxLayout, QLineEdit, QFrame, QPushButton
 
+from enums.ChapterEnum import ChapterPoint
 from pojo.bo.view_page import ProjectOutPageBO
-from pojo.table.Chapter import ChapterPoint
 from resources.style.StyleSheet import label_style_sheet, line_edit_style_sheet, button_style_sheet
 from sqlite.ProjectOutConfDB import query_out_conf_by_project_id, insert_out_conf, update_out_conf
 from utils.DoubleLineEdit import DoubleLineEdit
