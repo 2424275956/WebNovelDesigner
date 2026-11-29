@@ -463,12 +463,24 @@ ActionInput: `{"names":["宁小龄", "宁长久"]}`
             )
         )
         transmit.runningLog(f"章节：{transmit.chapter_model.title} ReAct 角色档案分析结束")
+
+        # 查询最新信息
+        current_chapter = query_chapter_by_id(transmit.chapter_model.id)
+        # 是否保存关联信息校验
+        relation_content = current_chapter['relation_content']
+        if relation_content is None or len(relation_content) < 1:
+            if max_num == for_num:
+                update_chapter_status(4, transmit.chapter_model.id)
+                transmit.chapterParseFail()
+                return
+            else:
+                role_react_chapter_polish(transmit, for_num + 1)
+                return
+
         # 取出最后
         update_chapter_role(transmit.chapter_model.id)
         transmit.chapter_model.point = ChapterPoint.PROCESS_CHOOSES.value
-        # 查询最新信息
-        current_chapter = query_chapter_by_id(transmit.chapter_model.id)
-        transmit.chapter_model.relation_content = current_chapter['relation_content']
+        transmit.chapter_model.relation_content = relation_content
         del APP_CHAPTER_CONFIRM_USER_MAP[transmit.chapter_model.id]
         del APP_CHAPTER_SORT_QUEUE[transmit.chapter_model.id]
     except Exception as e:

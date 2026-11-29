@@ -53,9 +53,9 @@ def get_original_scene_prompt_template(inputs) -> ChatPromptTemplate:
     # 用户提示词
     user_template = str(inputs['original_scene_prompt_user'])
     user_template = (user_template
-                     .replace("{original_text}", inputs['original_text'])
-                     .replace("{relation_analysis}", inputs['relation_analysis'])
-                     .replace("{scene_list}", inputs['scene_list']))
+                     .replace("{original_text}", str(inputs['original_text']))
+                     .replace("{relation_analysis}", str(inputs['relation_analysis']))
+                     .replace("{scene_list}", str(inputs['scene_list'])))
     user_template = special_chars_parse(user_template)
     template = ChatPromptTemplate.from_messages([
         ("system", system_template),
@@ -97,11 +97,11 @@ def get_extra_scene_prompt_template(inputs) -> ChatPromptTemplate:
     # 用户提示词
     user_template = str(inputs['extra_scene_prompt_user'])
     user_template = (user_template
-                     .replace("{reference_before_text}", inputs['reference_before_text'])
-                     .replace("{reference_after_text}", inputs['reference_after_text'])
-                     .replace("{relation_analysis}", inputs['relation_analysis'])
-                     .replace("{process_analysis}", inputs['process_analysis'])
-                     .replace("{scene_list}", inputs['scene_list']))
+                     .replace("{reference_before_text}", str(inputs['reference_before_text']))
+                     .replace("{reference_after_text}", str(inputs['reference_after_text']))
+                     .replace("{relation_analysis}", str(inputs['relation_analysis']))
+                     .replace("{process_analysis}", str(inputs['process_analysis']))
+                     .replace("{scene_list}", str(inputs['scene_list'])))
     user_template = special_chars_parse(user_template)
     template = ChatPromptTemplate.from_messages([
         ("system", system_template),
