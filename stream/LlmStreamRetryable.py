@@ -98,7 +98,7 @@ class RetryableStreamChain:
 
                         # 若重复超过阈值，重新生成
                         if repetition_num >= self.transmit.out_conf.repetition_max_num:
-                            self.user_prompt_re_create_append(f"输出内容重复次数超过阈值：{self.transmit.out_conf.repetition_max_num}")
+                            self.user_prompt_re_create_append(f"输出内容重复次数超过阈值：{self.transmit.out_conf.repetition_max_num}次")
                             # 循环次数+1
                             attempt += 1
                             # 跳出 for chunk，进入下一次重试
