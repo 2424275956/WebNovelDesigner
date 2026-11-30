@@ -18,7 +18,7 @@ from sqlite.ChapterDB import update_chapter_role, update_chapter_status, update_
     update_chapter_scene_not_polish, query_chapter_by_id, insert_extra_chapter
 from stream.LlmStreamRetryable import RetryableStreamChain
 from stream.LlmStreamValidator import StreamingValidator
-from tools.RoleReActTools import query_role_by_name, query_role_by_vector_name, query_role_by_link_name, \
+from tools.RoleReActTools import query_role_by_name, query_role_by_link_name, \
     upsert_role_archives, remove_role_archives, query_relation_archives, merge_relation_archives, \
     upsert_relation_archives, remove_relation_archives, update_chapter_relation_archives, remove_peer_role_edges, \
     upsert_peer_role_edges
@@ -211,15 +211,15 @@ ActionInput: `{"names":["宁小龄", "宁长久"]}`
   - 形状：突出型/内陷型
   - 大小：小而精致/大而突出
   - 朝向：朝前型/上翘型/朝下型/朝两侧型
-14. **乳头乳晕颜色**（Q14）：颜色描述（桃红色）
+14. **乳头乳晕颜色**（Q14）：颜色描述
   - [浅粉色/肉色/桃红色/淡棕色/深棕色/红褐色/黑色/深黑色/其他颜色]
-15. **阴部外观**（Q15）：阴部形态（一线天）
-  - [一线天/馒头/水蜜桃/包子/白虎/蝴蝶/花瓣/其他形态]
-16. **阴部毛发**（Q16）：毛发情况（无毛）
+15. **阴部外观**（Q15）：阴部形态
+  - [蝴蝶型/海葵型/馒头型（一线天）/水滴型/荷包型/鲍鱼型/狗耳型/布条型/梯田型/鳖型/前垂型/印笼型/章鱼壶型/鲱鱼卵型/千条蚯蚓型/开扇型/封闭型/下垂型/心型/箭头型/白虎型/马蹄型/蛞蝓型]
+16. **阴部毛发**（Q16）：毛发情况
   - [无毛/稀疏/精致/浓密]
-17. **阴部颜色**（Q17）：颜色描述（淡粉色）
+17. **阴部颜色**（Q17）：颜色描述
   - [浅粉色/肉色/桃红色/淡棕色/深棕色/红褐色/黑色/深黑色/其他颜色]
-18. **阴茎特征**（Q18）：阴茎形态（上翘倒锥型）
+18. **阴茎特征**（Q18）：阴茎形态
   - 格式为：曲度形态 + 比例形态
   - 曲度形态：直挺型/上翘型/下弯型/侧弯型
   - 比例形态：圆柱型/倒锥型/纺锤型/根部粗型
@@ -432,7 +432,7 @@ ActionInput: `{"names":["宁小龄", "宁长久"]}`
         # 创建ReAct链
         role_agent = create_agent(
             model=transmit.role_llm,
-            tools=[query_role_by_name, query_role_by_vector_name, query_role_by_link_name,
+            tools=[query_role_by_name, query_role_by_link_name,
                 upsert_role_archives, remove_role_archives, query_relation_archives,
                 merge_relation_archives, upsert_relation_archives, remove_relation_archives,
                 update_chapter_relation_archives, remove_peer_role_edges, upsert_peer_role_edges],
