@@ -25,6 +25,7 @@ class RetryableStreamChain:
             validator_factory: Callable[[], StreamingValidator],
             transmit : Transmit,
             chapter_point: int,
+            inputs: dict,
             on_chunk: Optional[Callable[[str, bool], None]] = None,  # 实时回调（如更新 UI）
             on_retry: Optional[Callable[[str], None]] = None  # 重试通知
     ):
@@ -45,8 +46,12 @@ class RetryableStreamChain:
                 self.point_old_len = max(transmit.polish_conf.repetition_threshold_len, len(transmit.chapter_model.old_content))
             else:
                 self.point_old_len = transmit.polish_conf.repetition_threshold_len
+        # 请求参数
+        self.inputs = inputs
+        # 原始用户提示词
+        self.original_user_prompt = inputs['user_prompt']
 
-    async def ainvoke_with_retry(self, inputs: dict) -> LlmStreamResult:
+    async def async_invoke_with_retry(self) -> LlmStreamResult:
         """
         带重试的流式调用。
         返回最终有效文本。
@@ -74,7 +79,7 @@ class RetryableStreamChain:
             validator = self.validator_factory()
 
             # 流式对象
-            a_stream = self.chain.astream(inputs)
+            a_stream = self.chain.astream(self.inputs)
             try:
                 # 循环处理
                 async for chunk in a_stream:
@@ -165,6 +170,8 @@ class RetryableStreamChain:
                     if len(res_str) < self.point_old_len:
                         # 是否需要拼接提示次
                         self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，阈值未达标，输出内容长度为：{len(res_str)}/{self.point_old_len}")
+                        # 拼接
+                        self.user_prompt_re_create_append(f"输出长度为{len(res_str)}低于阈值{self.point_old_len}")
                         attempt += 1
                         continue
                     # 对结果进行处理
@@ -174,16 +181,19 @@ class RetryableStreamChain:
                     # 判断是否丢失尾部内容与包含前文
                     if ChapterType.ORIGINAL_POLISH.value == self.transmit.chapter_model.type and not chapter_last_check(res_str, self.transmit.chapter_model.old_content, self.transmit):
                         self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，输出结果丢失原文内容")
+                        self.user_prompt_re_create_append("输出结果丢失原文末尾剧情内容")
                         attempt += 1
                         continue
                     # 判断结果内容是否越界到前述内容
                     if chapter_before_check(res_str, self.transmit.chapter_model.before_content, self.transmit):
                         self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，输出结果越界到前述内容")
+                        self.user_prompt_re_create_append("输出结果越界到`<reference-before-text>`前述剧情内容")
                         attempt += 1
                         continue
                     # 是否越界到后续内容
                     if ChapterType.EXTRA_GENERATE.value == self.transmit.chapter_model.type and chapter_after_check(res_str, self.transmit.chapter_model.after_content, self.transmit):
                         self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，输出结果越界到后续内容")
+                        self.user_prompt_re_create_append("输出结果越界到`<reference-after-text>`后续剧情内容")
                         attempt += 1
                         continue
                     # 正常完成（没有 break）
@@ -215,3 +225,7 @@ class RetryableStreamChain:
         if tail and self.on_chunk:
             self.on_chunk(tail, False)
         return validator.get_valid_text()
+
+    def user_prompt_re_create_append(self, prompt):
+        """提示词处理"""
+        self.inputs['user_prompt'] = f"{self.original_user_prompt}\n\n上次输出由于 {prompt} 原因需要重新生成。"

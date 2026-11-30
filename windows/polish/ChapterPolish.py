@@ -621,12 +621,13 @@ async def generate_stream_polish(chain, inputs, chapter_point, transmit: Transmi
             onomatopoeia_threshold=transmit.out_conf.onomatopoeia_threshold
         ),
         transmit=transmit,
+        inputs=inputs,
         on_chunk=lambda text, one_chunk: transmit.project_bridge.stream_out.emit(transmit.project_id, text, one_chunk), # 实时打印
         on_retry=lambda log: transmit.runningLog(f"章节：{transmit.chapter_model.title} {msg}流式输出：{log}"),
         chapter_point=chapter_point
     )
     try:
-        result = await stream_chain.ainvoke_with_retry(inputs)
+        result = await stream_chain.async_invoke_with_retry()
         transmit.runningLog(f"章节：{transmit.chapter_model.title} {msg}流式输出长度为：{len(result.context)}")
         # 替换{ 与 }
         if len(result.context) > 0:
