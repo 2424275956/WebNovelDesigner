@@ -47,7 +47,7 @@ def role_react_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
             system_prompt=sys_prompt,
             context_schema=AppContext,
         ).with_config({
-            "recursion_limit": 480
+            "recursion_limit": 360
         })
 
         # 处理章节内容
