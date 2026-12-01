@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QComboB
 from enums.ChapterClean import ChapterContentClean
 from pojo.table import Chapter
 from sqlite.SqliteDB import SqliteDB
-from style.StyleSheet import label_style_sheet, combo_box_style_sheet, line_edit_style_sheet, button_style_sheet
+from resources.style.StyleSheet import label_style_sheet, combo_box_style_sheet, line_edit_style_sheet, button_style_sheet
 
 
 class ChapterParseDialog(QDialog):
