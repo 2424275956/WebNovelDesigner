@@ -729,7 +729,7 @@ def remove_relation_archives(name_a: str, name_b: str, runtime: ToolRuntime[AppC
                     MATCH (a)-[r:RELATION]->(b)
                     WHERE (id(a) = $a_id and id(b) = $b_id) or (id(a) = $b_id and id(b) = $a_id)
                     DETACH DELETE r
-                """)
+                """, params={"a_id": a_id, "b_id": b_id})
             print(f"remove_relation_archives End")
             return "操作成功"
         except Exception as e:
