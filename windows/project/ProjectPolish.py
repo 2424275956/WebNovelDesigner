@@ -24,7 +24,7 @@ from utils.ClearLayoutRecursive import clear_layout
 from utils.StatusDot import StatusDot
 from windows.project import NovelChapterList
 from windows.project import ProjectStartPolish
-from windows.project.config import ProjectModelConf, ProjectPolishConf, ProjectOutConf
+from windows.project.config import ProjectModelConf, ProjectPolishConf, ProjectOutConf, ProjectChapterParse
 
 """全局项目页面：key(项目ID)，value(页面对象字典)"""
 GLOBAL_PROJECT_PAGE = {}
@@ -271,11 +271,23 @@ def polish_page(self, project_id):
     center_left_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
     center_layout.addLayout(center_left_layout)
     """章节提示"""
+    chapter_title_layout = QHBoxLayout()
+    chapter_title_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    center_left_layout.addLayout(chapter_title_layout)
+    # 章节名称
     chapter_title = QLabel("章节导航")
-    chapter_title.setFixedWidth(100)
     chapter_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-    chapter_title.setStyleSheet(title_style_sheet())
-    center_left_layout.addWidget(chapter_title)
+    chapter_title.setStyleSheet(title_style_sheet(font_size=30))
+    chapter_title_layout.addWidget(chapter_title)
+    # 弹开
+    chapter_title_layout.addStretch()
+    # 章节处理按钮
+    chapter_content_parse_btn = QPushButton()
+    chapter_content_parse_btn.setFixedSize(100, 40)
+    chapter_content_parse_btn.setStyleSheet(button_style_sheet(back_color='#00C853'))
+    chapter_content_parse_btn.setText("章节内容清洗")
+    chapter_content_parse_btn.clicked.connect(lambda : project_chapter_content_parse_clicked(project_page, self))
+    chapter_title_layout.addWidget(chapter_content_parse_btn)
     project_page.chapter_title = chapter_title
 
     """章节列表"""
@@ -581,6 +593,11 @@ def polish_page(self, project_id):
 
     """可选框初始化"""
     disable_enable_prompt_model_conf(project_page)
+
+
+def project_chapter_content_parse_clicked(project_page, self):
+    dialog = ProjectChapterParse.ChapterParseDialog(project_page.project.id, self)
+    dialog.exec()
 
 def project_out_btn_clicked(project_page, self):
     dialog = ProjectOutConf.ProjectOutConfDialog(project_page.project.id, self)
