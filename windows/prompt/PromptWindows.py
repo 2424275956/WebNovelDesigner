@@ -793,6 +793,11 @@ def system_prompt_count(prompt_id, title, prompt_title, prompt):
             prompt_page.repetition_system = text
         else:
             prompt_page.repetition_user = text
+    elif prompt_page.this_point_btn == PromptEnum.PromptType.POLISH.value:
+        if is_system:
+            prompt_page.polish_system = text
+        else:
+            prompt_page.polish_user = text
 
 """用户提示词计数"""
 def user_prompt_count(self):
