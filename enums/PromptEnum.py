@@ -8,6 +8,7 @@ class PromptType(Enum):
     EXTRA_SCENE = 30
     EXTRA_FRAMEWORK = 35
     REPETITION = 40
+    POLISH = 50
 
 class PromptPoint(Enum):
     SYSTEM = 1

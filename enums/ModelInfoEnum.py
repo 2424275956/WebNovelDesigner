@@ -15,6 +15,10 @@ class ModelIsThinkingEnum(Enum):
     IS_THINKING = 1
     NO_THINKING = 2
 
+class ModelIsEnableEnum(Enum):
+    IS_ENABLE = 1
+    NO_ENABLE = 2
+
 class ModelThinkingEffortEnum(Enum):
     LOW = 1
     MEDIUM = 2

@@ -8,15 +8,18 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QFrame, QListWid
 
 from config.GlobalMap import APP_STATE, APP_STREAM_OUT, APP_PROJECT_CHAPTER_MAP
 from config.GlobalProjectPageContext import get_project_page
+from enums.ModelInfoEnum import ModelIsEnableEnum
 from enums.ProjectEnum import ProjectStatus
+from pojo.bo.view_page import ProjectModelPageBO
 from pojo.bo.view_page.ProjectPageBO import ProjectPageBO
 from pojo.table import Chapter, Project
 from pojo.table.Chapter import ChapterBO
 from resources.style.StyleSheet import title_style_sheet, line_edit_style_sheet, button_style_sheet, label_style_sheet, \
     list_widget_style_sheet
 from sqlite.ChapterDB import count_all_chapter_num, count_success_chapter_num, count_fail_chapter_num, \
-    count_extra_chapter_num, query_all_polish_chapter, query_chapter_by_id
+    count_extra_chapter_num, query_all_polish_chapter, query_chapter_by_id, count_polish_chapter_num
 from sqlite.ProjectDB import edit_project_prompt_id, query_project_by_id, edit_project_status
+from sqlite.ProjectModelConfDB import query_model_conf_by_project_id
 from sqlite.PromptDB import query_prompt_template, query_all_prompt
 from utils import paths, LogOut
 from utils.ChapterContextParseUtil import content_to_line_list
@@ -219,13 +222,20 @@ def polish_page(self, project_id):
     project_status = APP_STATE.get(project_id)
     if project_status is None:
         project_status = ProjectStatus.WAIT.value
-        APP_STATE.setdefault(project_id, project_status)
         # 获取章节判断
         all_num = count_all_chapter_num(project_id)
         success_num = count_success_chapter_num(project_id)
         if success_num[0] >= all_num[0]:
             project_status = ProjectStatus.SUCCESS.value
-            APP_STATE[project_id] = project_status
+        # 润色判断
+        model_conf = query_model_conf_by_project_id(project_page.project.id)
+        model_conf_bo = ProjectModelPageBO.sqliteToChapter(model_conf)
+        if model_conf_bo:
+            if ModelIsEnableEnum.IS_ENABLE.value == model_conf_bo.polish_is_enable:
+                polish_num = count_polish_chapter_num(project_id)
+                if polish_num[0] > 0:
+                    project_status = ProjectStatus.WAIT.value
+        APP_STATE[project_id] = project_status
     """状态渲染"""
     if ProjectStatus.WAIT.value == project_status:
         project_status_color = StatusDot("#9E9E9E")
@@ -628,11 +638,13 @@ def start_stop_clicked(self, project_page: ProjectPageBO):
             all_chapter = query_all_polish_chapter(project_page.project.id)
             for chapter in all_chapter:
                 project_txt += f"\n\n\n\n{str(chapter['title']).strip()}\n\n\n"
-                new_content = chapter['new_content']
-                if new_content is None or len(chapter['new_content']) < 100:
+                polish_content = chapter['polish_content']
+                if polish_content is None or len(polish_content) < 1:
+                    polish_content = chapter['new_content']
+                if polish_content is None or len(polish_content) < 100:
                     QMessageBox.warning(self, "", f"章节：{chapter['title']} 字数小于100！！！")
                     return False
-                for line in str(new_content).splitlines():
+                for line in content_to_line_list(polish_content):
                     if len(line.strip()) < 1:
                         continue
                     project_txt += f" {line.strip()}\n\n"

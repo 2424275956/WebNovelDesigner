@@ -2,16 +2,17 @@ import time
 
 from config.GlobalMap import APP_STATE
 from enums.ChapterEnum import ChapterStatus, ChapterPoint
+from enums.ModelInfoEnum import ModelIsEnableEnum
 from enums.ProjectEnum import ProjectStatus
 from pojo.bo.polish.PolishTransmit import Transmit
 from pojo.table import Chapter
 from sqlite.ChapterDB import query_next_wait_polish_chapter, query_before_chapter, \
     query_after_chapter, \
-    update_chapter_status
+    update_chapter_status, query_next_polish_chapter
 from sqlite.ProjectDB import edit_project_status
 from windows.polish.ChapterPolish import process_chapter_polish, \
     original_scene_chapter_polish, original_framework_chapter_polish, extra_scene_chapter_plish, \
-    extra_framework_chapter_polish, repetition_chapter_polish, role_react_chapter_polish
+    extra_framework_chapter_polish, repetition_chapter_polish, role_react_chapter_polish, polish_chapter_polish
 
 """全局节点方法"""
 GLOBAL_POLISH_FUNC = {
@@ -21,7 +22,8 @@ GLOBAL_POLISH_FUNC = {
     ChapterPoint.ORIGINAL_FRAMEWORK.value: lambda transmit, attempt: original_framework_chapter_polish(transmit, max_num=attempt),
     ChapterPoint.EXTRA_SCENE.value: lambda transmit, attempt: extra_scene_chapter_plish(transmit, max_num=attempt),
     ChapterPoint.EXTRA_FRAMEWORK.value: lambda transmit, attempt: extra_framework_chapter_polish(transmit, max_num=attempt),
-    ChapterPoint.REPETITION_ORGANIZE.value: lambda transmit, attempt: repetition_chapter_polish(transmit, max_num=attempt)
+    ChapterPoint.REPETITION_ORGANIZE.value: lambda transmit, attempt: repetition_chapter_polish(transmit, max_num=attempt),
+    ChapterPoint.POLISH_CONTENT.value: lambda transmit, attempt: polish_chapter_polish(transmit, max_num=attempt)
 }
 """全局节点名称"""
 GLOBAL_POINT_NAME = {
@@ -31,7 +33,8 @@ GLOBAL_POINT_NAME = {
     ChapterPoint.ORIGINAL_FRAMEWORK.value: "原文剧情改写",
     ChapterPoint.EXTRA_SCENE.value: "番外场景分析",
     ChapterPoint.EXTRA_FRAMEWORK.value: "番外剧情撰写",
-    ChapterPoint.REPETITION_ORGANIZE.value: "重复内容整理"
+    ChapterPoint.REPETITION_ORGANIZE.value: "重复内容整理",
+    ChapterPoint.POLISH_CONTENT.value: "章节内容润色"
 }
 
 def polish(transmit: Transmit):
@@ -44,13 +47,19 @@ def polish(transmit: Transmit):
         ChapterPoint.ORIGINAL_FRAMEWORK.value: transmit.polish_conf.original_framework_attempt_num,
         ChapterPoint.EXTRA_SCENE.value: transmit.polish_conf.extra_scene_attempt_num,
         ChapterPoint.EXTRA_FRAMEWORK.value: transmit.polish_conf.extra_framework_attempt_num,
-        ChapterPoint.REPETITION_ORGANIZE.value: transmit.polish_conf.repetition_attempt_num
+        ChapterPoint.REPETITION_ORGANIZE.value: transmit.polish_conf.repetition_attempt_num,
+        ChapterPoint.POLISH_CONTENT.value: transmit.polish_conf.polish_attempt_num
     }
 
     # 循环改写章节，按序号获取
     while True:
         # 获取下个章节内容
-        chapter_list = query_next_wait_polish_chapter(transmit.project_id, transmit.chapter_sort)
+        if ModelIsEnableEnum.NO_ENABLE.value == transmit.model_conf.polish_is_enable:
+            # 未启用润色
+            chapter_list = query_next_wait_polish_chapter(transmit.project_id, transmit.chapter_sort)
+        else:
+            # 启用润色
+            chapter_list = query_next_polish_chapter(transmit.project_id, transmit.chapter_sort)
         if chapter_list is None or len(chapter_list) <= 0:
             break
         transmit.chapter_model = Chapter.sqliteToChapter(chapter_list[0])
@@ -77,19 +86,19 @@ def polish(transmit: Transmit):
 
             # 结果判断
             if ChapterPoint.SUCCESS.value == transmit.chapter_model.point:
+                # 判断润色
+                if ModelIsEnableEnum.IS_ENABLE.value == transmit.model_conf.polish_is_enable:
+                    if transmit.chapter_model.polish_content is None or len(transmit.chapter_model.polish_content) < 1:
+                        chapter_polish_parse(transmit, ChapterPoint.POLISH_CONTENT.value, chapter_attempt_map.get(ChapterPoint.POLISH_CONTENT.value, 3))
+                        continue
+
+                # 处理完成
                 transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成")
                 break
 
             # 状态判断
             if not transmit.isChapterPolishFail():
-                # 执行数据
-                start_time = time.perf_counter()
-                # 当前节点
-                this_point = GLOBAL_POINT_NAME.get(transmit.chapter_model.point)
-                transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理{this_point}节点")
-                GLOBAL_POLISH_FUNC.get(transmit.chapter_model.point)(transmit, chapter_attempt_map.get(transmit.chapter_model.point, 3))
-                transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成{this_point}节点，耗时：{time.perf_counter() - start_time:.6f}秒")
-                transmit.reflushPolishPage(transmit.chapter_is_stop)
+                chapter_polish_parse(transmit, transmit.chapter_model.point, chapter_attempt_map.get(transmit.chapter_model.point, 3))
             else:
                 transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理失败")
                 break
@@ -101,6 +110,17 @@ def polish(transmit: Transmit):
     # 更新列表
     transmit.runningLog("项目章节全部处理完毕")
     transmit.reflushPolishPage()
+
+
+def chapter_polish_parse(transmit: Transmit, chapter_point, chapter_attempt):
+    # 执行数据
+    start_time = time.perf_counter()
+    # 当前节点
+    this_point = GLOBAL_POINT_NAME.get(chapter_point)
+    transmit.runningLog(f"章节：{transmit.chapter_model.title} 开始处理{this_point}节点")
+    GLOBAL_POLISH_FUNC.get(chapter_point)(transmit, chapter_attempt)
+    transmit.runningLog(f"章节：{transmit.chapter_model.title} 处理完成{this_point}节点，耗时：{time.perf_counter() - start_time:.6f}秒")
+    transmit.reflushPolishPage(transmit.chapter_is_stop)
 
 
 def get_before_novel(transmit: Transmit):

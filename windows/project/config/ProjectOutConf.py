@@ -128,6 +128,8 @@ class ProjectOutConfDialog(QDialog):
             self.out_conf.extra_english_threshold = value
         elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_point:
             self.out_conf.repetition_english_threshold = value
+        elif ChapterPoint.POLISH_CONTENT.value == chapter_point:
+            self.out_conf.polish_english_threshold = value
 
     def english_radio_layout(self):
         """英文占比"""
@@ -180,6 +182,19 @@ class ProjectOutConfDialog(QDialog):
             repetition_english_line.setText(str(self.out_conf.repetition_english_threshold))
         repetition_english_line.textChanged.connect(lambda : self.english_radio_clicked(repetition_english_line, ChapterPoint.REPETITION_ORGANIZE.value))
         english_radio_layout.addWidget(repetition_english_line)
+        ## 章节内容润色
+        polish_english_title = QLabel("章节内容润色：")
+        polish_english_title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        english_radio_layout.addWidget(polish_english_title)
+        ## 内容框
+        polish_english_line = DoubleLineEdit(0.3, 1, 2)
+        polish_english_line.setPlaceholderText("默认0.3，范围0.3~1.0")
+        polish_english_line.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        polish_english_line.setStyleSheet(line_edit_style_sheet())
+        if self.out_conf.polish_english_threshold:
+            polish_english_line.setText(str(self.out_conf.polish_english_threshold))
+        polish_english_line.textChanged.connect(lambda : self.english_radio_clicked(polish_english_line, ChapterPoint.POLISH_CONTENT.value))
+        english_radio_layout.addWidget(polish_english_line)
 
     def black_hole_check1_out_clicked(self, line: QLineEdit):
         if line.text():

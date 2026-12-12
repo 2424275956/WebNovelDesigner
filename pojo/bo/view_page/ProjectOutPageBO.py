@@ -42,6 +42,7 @@ class ProjectOutPageBO(BaseModel):
     original_english_threshold: float = Field(default=0.3, description="原文剧情改写输出内容英文占比阈值判断")
     extra_english_threshold: float = Field(default=0.3, description="番外剧情撰写输出内容英文占比阈值判断")
     repetition_english_threshold: float = Field(default=0.3, description="重复内容整理输出内容英文占比阈值判断")
+    polish_english_threshold: float = Field(default=0.3, description="章节内容润色输出内容英文占比阈值判断")
 
 
 

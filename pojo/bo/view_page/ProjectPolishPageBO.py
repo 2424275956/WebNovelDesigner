@@ -29,11 +29,13 @@ class ProjectPolishPageBO(BaseModel):
     extra_scene_attempt_num: int|None = Field(default=3, description="番外场景分析尝试次数")
     extra_framework_attempt_num: int|None = Field(default=3, description="番外剧情撰写尝试次数")
     repetition_attempt_num: int|None = Field(default=3, description="重复内容整理尝试次数")
+    polish_attempt_num: int|None = Field(default=3, description="章节内容润色尝试次数")
 
     # 输出长度阈值
     original_framework_threshold_len: int|None = Field(default=3500, description="原文剧情改写输出阈值长度")
     extra_framework_threshold_len: int|None = Field(default=3500, description="番外剧情撰写输出阈值长度")
     repetition_threshold_len: int|None = Field(default=3500, description="重复内容整理输出阈值长度")
+    polish_threshold_len: int|None = Field(default=3500, description="章节内容润色输出阈值长度")
 
 
 

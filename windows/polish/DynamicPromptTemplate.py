@@ -25,6 +25,20 @@ def get_repetition_prompt_template(inputs) -> ChatPromptTemplate:
         ("user", user_template)
     ])
 
+def get_polish_prompt_template(inputs) -> ChatPromptTemplate:
+
+    # 系统提示词
+    system_template = str(inputs['system_prompt'])
+    system_template = special_chars_parse(system_template)
+    # 用户提示词
+    user_template = str(inputs['user_prompt'])
+    user_template = user_template.replace("{polish_text}", str(inputs['polish_text']))
+    user_template = special_chars_parse(user_template)
+    return ChatPromptTemplate.from_messages([
+        ("system", system_template),
+        ("user", user_template)
+    ])
+
 def get_process_prompt_template(inputs) -> ChatPromptTemplate:
     """获取章节流程控制提示词模版"""
 

@@ -46,6 +46,12 @@ class RetryableStreamChain:
                 self.point_old_len = max(transmit.polish_conf.repetition_threshold_len, len(transmit.chapter_model.old_content))
             else:
                 self.point_old_len = transmit.polish_conf.repetition_threshold_len
+        elif ChapterPoint.POLISH_CONTENT.value == chapter_point:
+            self.max_english_ratio = transmit.out_conf.polish_english_threshold
+            if ChapterType.ORIGINAL_POLISH.value == transmit.chapter_model.type:
+                self.point_old_len = max(transmit.polish_conf.polish_threshold_len, len(transmit.chapter_model.old_content))
+            else:
+                self.point_old_len = transmit.polish_conf.polish_threshold_len
         # 请求参数
         self.inputs = inputs
         # 原始用户提示词

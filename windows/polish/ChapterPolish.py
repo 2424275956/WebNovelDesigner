@@ -8,15 +8,17 @@ from config.GlobalGraphContext import AppContext, get_embedding_model
 from config.GlobalMap import APP_CHAPTER_SORT_QUEUE, APP_CHAPTER_CONFIRM_USER_MAP
 from config.GlobalOverGraphContext import get_project_over_graph
 from enums.ChapterEnum import ChapterType, ChapterStatus, ChapterPoint
+from enums.ModelInfoEnum import ModelIsEnableEnum
 from pojo.bo.polish.PolishTransmit import Transmit
 from pojo.bo.process.ProcessPromptResult import ProcessPromptResult
 from pojo.bo.scene.ScenePromptResult import ScenePromptResult
 from pojo.bo.stream.LlmStreamResult import LlmStreamResult
 from prompt.RolePrompt import ROLE_SYSTEM_PROMPT
-from sqlite.ChapterDB import update_chapter_role, update_chapter_status, update_chapter_process, update_chapter_scene, \
-    update_chapter_polish, \
-    update_chapter_repetition, \
-    update_chapter_scene_not_polish, query_chapter_by_id, insert_extra_chapter
+from sqlite.ChapterDB import update_chapter_role_to_process, update_chapter_status, update_chapter_process_to_original_scene, update_chapter_scene_to_framework, \
+    update_chapter_framework_to_repetition, \
+    update_chapter_framework_to_success, \
+    update_chapter_scene_to_success, query_chapter_by_id, insert_extra_chapter, update_chapter_polish_to_success, \
+    update_chapter_framework_to_polish
 from stream.LlmStreamRetryable import RetryableStreamChain
 from stream.LlmStreamValidator import StreamingValidator
 from tools.RoleReActTools import query_role_by_name, query_role_by_link_name, \
@@ -27,7 +29,7 @@ from utils.ChapterContextParseUtil import parse_context
 from windows.polish.DynamicPromptTemplate import \
     get_process_prompt_template, get_original_scene_prompt_template, get_original_framework_prompt_template, \
     get_extra_scene_prompt_template, get_extra_framework_prompt_template, \
-    get_repetition_prompt_template
+    get_repetition_prompt_template, get_polish_prompt_template
 
 
 def role_react_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
@@ -88,7 +90,7 @@ def role_react_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
                 return
 
         # 取出最后
-        update_chapter_role(transmit.chapter_model.id)
+        update_chapter_role_to_process(transmit.chapter_model.id)
         transmit.chapter_model.point = ChapterPoint.PROCESS_CHOOSES.value
         transmit.chapter_model.relation_content = relation_content
         del APP_CHAPTER_CONFIRM_USER_MAP[transmit.chapter_model.id]
@@ -116,7 +118,7 @@ def process_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
 
         # 若小于流程直接跳到原文场景分析
         if transmit.chapter_model.sort <= transmit.polish_conf.extra_start_num * 2:
-            update_chapter_process("{}", ChapterPoint.ORIGINAL_SCENE.value, transmit.chapter_model.id)
+            update_chapter_process_to_original_scene("{}", ChapterPoint.ORIGINAL_SCENE.value, transmit.chapter_model.id)
             transmit.chapter_model.point = ChapterPoint.ORIGINAL_SCENE.value
             transmit.chapter_model.process_content = "{}"
             return
@@ -154,7 +156,7 @@ def process_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
         extra = process_data.extra
 
         # 更新文本
-        update_chapter_process(process_data.model_dump_json(), ChapterPoint.ORIGINAL_SCENE.value, transmit.chapter_model.id)
+        update_chapter_process_to_original_scene(process_data.model_dump_json(), ChapterPoint.ORIGINAL_SCENE.value, transmit.chapter_model.id)
         transmit.chapter_model.point = ChapterPoint.ORIGINAL_SCENE.value
         transmit.chapter_model.process_content = process_data.model_dump_json()
 
@@ -201,11 +203,11 @@ def original_scene_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
         scene = ScenePromptResult.model_validate(original_scene)
         # 更新状态
         if scene.is_polish:
-            update_chapter_scene(scene.model_dump_json(), ChapterPoint.ORIGINAL_FRAMEWORK.value, transmit.chapter_model.id)
+            update_chapter_scene_to_framework(scene.model_dump_json(), ChapterPoint.ORIGINAL_FRAMEWORK.value, transmit.chapter_model.id)
             transmit.chapter_model.point = ChapterPoint.ORIGINAL_FRAMEWORK.value
             transmit.chapter_model.scene_content = scene.model_dump_json()
         else:
-            update_chapter_scene_not_polish(scene.model_dump_json(), transmit.chapter_model.id)
+            update_chapter_scene_to_success(scene.model_dump_json(), transmit.chapter_model.id)
             transmit.chapter_model.point = ChapterPoint.SUCCESS.value
             transmit.chapter_model.scene_content = scene.model_dump_json()
         return True
@@ -293,14 +295,19 @@ def original_framework_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
         # 更新状态
         if result.is_check_repetition:
             """需要进行重复内容整理"""
-            update_chapter_polish(result.context, transmit.chapter_model.id)
+            update_chapter_framework_to_repetition(result.context, transmit.chapter_model.id)
             transmit.chapter_model.point = ChapterPoint.REPETITION_ORGANIZE.value
             transmit.chapter_model.new_content = result.context
         else:
             """不需要进行重复内容整理"""
-            update_chapter_repetition(result.context, transmit.chapter_model.id)
-            transmit.chapter_model.point = ChapterPoint.SUCCESS.value
-            transmit.chapter_model.new_content = result.context
+            if ModelIsEnableEnum.IS_ENABLE.value == transmit.model_conf.polish_is_enable:
+                update_chapter_framework_to_polish(result.context, transmit.chapter_model.id)
+                transmit.chapter_model.point = ChapterPoint.POLISH_CONTENT.value
+                transmit.chapter_model.new_content = result.context
+            else:
+                update_chapter_framework_to_success(result.context, transmit.chapter_model.id)
+                transmit.chapter_model.point = ChapterPoint.SUCCESS.value
+                transmit.chapter_model.new_content = result.context
     except Exception as e:
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 原文剧情改写异常：{e}")
         # 退出循环
@@ -336,7 +343,7 @@ def extra_scene_chapter_plish(transmit: Transmit, for_num=1, max_num=3):
         # 格式校验
         scene = ScenePromptResult.model_validate(extra_scene)
         # 更新信息
-        update_chapter_scene(scene.model_dump_json(), ChapterPoint.EXTRA_FRAMEWORK.value, transmit.chapter_model.id)
+        update_chapter_scene_to_framework(scene.model_dump_json(), ChapterPoint.EXTRA_FRAMEWORK.value, transmit.chapter_model.id)
         transmit.chapter_model.scene_content = scene.model_dump_json()
         transmit.chapter_model.point = ChapterPoint.EXTRA_FRAMEWORK.value
     except Exception as e:
@@ -395,14 +402,19 @@ def extra_framework_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
         # 更新状态
         if result.is_check_repetition:
             """需要重复内容整理"""
-            update_chapter_polish(result.context, transmit.chapter_model.id)
+            update_chapter_framework_to_repetition(result.context, transmit.chapter_model.id)
             transmit.chapter_model.new_content = result.context
             transmit.chapter_model.point = ChapterPoint.REPETITION_ORGANIZE.value
         else:
             """不需要重复内容整理"""
-            update_chapter_repetition(result.context, transmit.chapter_model.id)
-            transmit.chapter_model.new_content = result.context
-            transmit.chapter_model.point = ChapterPoint.SUCCESS.value
+            if ModelIsEnableEnum.IS_ENABLE.value == transmit.model_conf.polish_is_enable:
+                update_chapter_framework_to_polish(result.context, transmit.chapter_model.id)
+                transmit.chapter_model.new_content = result.context
+                transmit.chapter_model.point = ChapterPoint.POLISH_CONTENT.value
+            else:
+                update_chapter_framework_to_success(result.context, transmit.chapter_model.id)
+                transmit.chapter_model.new_content = result.context
+                transmit.chapter_model.point = ChapterPoint.SUCCESS.value
 
     except Exception as e:
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 番外剧情撰写异常：{e}")
@@ -450,9 +462,14 @@ def repetition_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
             return
 
         # 结果处理
-        update_chapter_repetition(result.context, transmit.chapter_model.id)
-        transmit.chapter_model.new_content = result.context
-        transmit.chapter_model.point = ChapterPoint.SUCCESS.value
+        if ModelIsEnableEnum.IS_ENABLE.value == transmit.model_conf.polish_is_enable:
+            update_chapter_framework_to_polish(result.context, transmit.chapter_model.id)
+            transmit.chapter_model.new_content = result.context
+            transmit.chapter_model.point = ChapterPoint.POLISH_CONTENT.value
+        else:
+            update_chapter_framework_to_success(result.context, transmit.chapter_model.id)
+            transmit.chapter_model.new_content = result.context
+            transmit.chapter_model.point = ChapterPoint.SUCCESS.value
     except Exception as e:
         transmit.runningLog(f"章节：{transmit.chapter_model.title} 重复内容整理异常：{e}")
         if max_num == for_num:
@@ -461,4 +478,49 @@ def repetition_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
             return
         else:
             repetition_chapter_polish(transmit, for_num + 1)
+            return
+
+def polish_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
+    """章节内容润色"""
+
+    try:
+        polish_chain = (
+            RunnableLambda(get_polish_prompt_template),
+            transmit.polish_llm,
+            StrOutputParser()
+        )
+        inputs = {
+            "system_prompt": transmit.polish_system,
+            "user_prompt": transmit.polish_user,
+            "polish_text": transmit.chapter_model.new_content
+        }
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 章节内容润色开始，尝试次数：{for_num}/{max_num}")
+        result = asyncio.run(generate_stream_polish(polish_chain, inputs, ChapterPoint.POLISH_CONTENT.value, transmit, "章节内容润色"))
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 章节内容润色结束，长度为：{len(result.context)}")
+
+        # 长度判断
+        old_len = transmit.polish_conf.polish_threshold_len
+        if ChapterType.ORIGINAL_POLISH.value == transmit.chapter_model.type:
+            old_len = max(old_len, len(transmit.chapter_model.old_content))
+        if len(result.context) < old_len:
+            transmit.runningLog(f"章节：{transmit.chapter_model.title} 章节内容润色长度低于阈值：{len(result.context)}/{old_len}")
+            if max_num == for_num:
+                update_chapter_status(ChapterStatus.FAIL.value, transmit.chapter_model.id)
+                transmit.chapterParseFail()
+            else:
+                polish_chapter_polish(transmit, for_num + 1)
+            return
+
+        # 结果处理
+        update_chapter_polish_to_success(result.context, transmit.chapter_model.id)
+        transmit.chapter_model.polish_content = result.context
+        transmit.chapter_model.point = ChapterPoint.SUCCESS.value
+    except Exception as e:
+        transmit.runningLog(f"章节：{transmit.chapter_model.title} 章节内容润色异常：{e}")
+        if max_num == for_num:
+            update_chapter_status(ChapterStatus.FAIL.value, transmit.chapter_model.id)
+            transmit.chapterParseFail()
+            return
+        else:
+            polish_chapter_polish(transmit, for_num + 1)
             return

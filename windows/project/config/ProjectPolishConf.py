@@ -131,6 +131,8 @@ class PolishConfDialog(QDialog):
             self.polish_conf.extra_framework_threshold_len = min_len
         elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_point:
             self.polish_conf.repetition_threshold_len = min_len
+        elif ChapterPoint.POLISH_CONTENT.value == chapter_point:
+            self.polish_conf.polish_threshold_len = min_len
 
     def min_out_layout(self):
         """最低输出长度"""
@@ -141,14 +143,14 @@ class PolishConfDialog(QDialog):
         self.layout().addWidget(min_title)
 
         # 配置布局
-        min_layout = QHBoxLayout()
-        min_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        self.layout().addLayout(min_layout)
+        min_row1_layout = QHBoxLayout()
+        min_row1_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self.layout().addLayout(min_row1_layout)
 
         # 原文剧情改写
         original_label = QLabel("原文剧情改写：")
         original_label.setStyleSheet(label_style_sheet())
-        min_layout.addWidget(original_label)
+        min_row1_layout.addWidget(original_label)
 
         original_line = QLineEdit()
         original_line.setFixedSize(220, 40)
@@ -158,13 +160,15 @@ class PolishConfDialog(QDialog):
         original_line.setValidator(self.int_validator)
         if self.polish_conf.original_framework_threshold_len:
             original_line.setText(str(self.polish_conf.original_framework_threshold_len))
-        original_line.textChanged.connect(lambda : self.min_out_clicked(original_line, ChapterPoint.ORIGINAL_FRAMEWORK.value))
-        min_layout.addWidget(original_line)
+        original_line.textChanged.connect(lambda text: self.min_out_clicked(original_line, ChapterPoint.ORIGINAL_FRAMEWORK.value))
+        min_row1_layout.addWidget(original_line)
+
+        min_row1_layout.addStretch()
 
         # 番外剧情撰写
         extra_label = QLabel("番外剧情撰写：")
         extra_label.setStyleSheet(label_style_sheet())
-        min_layout.addWidget(extra_label)
+        min_row1_layout.addWidget(extra_label)
 
         extra_line = QLineEdit()
         extra_line.setFixedSize(220, 40)
@@ -174,13 +178,18 @@ class PolishConfDialog(QDialog):
         extra_line.setValidator(self.int_validator)
         if self.polish_conf.extra_framework_threshold_len:
             extra_line.setText(str(self.polish_conf.extra_framework_threshold_len))
-        extra_line.textChanged.connect(lambda : self.min_out_clicked(extra_line, ChapterPoint.EXTRA_FRAMEWORK.value))
-        min_layout.addWidget(extra_line)
+        extra_line.textChanged.connect(lambda text: self.min_out_clicked(extra_line, ChapterPoint.EXTRA_FRAMEWORK.value))
+        min_row1_layout.addWidget(extra_line)
+
+        # 第二行配置
+        min_row2_layout = QHBoxLayout()
+        min_row2_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self.layout().addLayout(min_row2_layout)
 
         # 重复内容整理
         repetition_label = QLabel("重复内容整理：")
         repetition_label.setStyleSheet(label_style_sheet())
-        min_layout.addWidget(repetition_label)
+        min_row2_layout.addWidget(repetition_label)
 
         repetition_line = QLineEdit()
         repetition_line.setFixedSize(220, 40)
@@ -190,8 +199,25 @@ class PolishConfDialog(QDialog):
         repetition_line.setValidator(self.int_validator)
         if self.polish_conf.repetition_threshold_len:
             repetition_line.setText(str(self.polish_conf.repetition_threshold_len))
-        repetition_line.textChanged.connect(lambda : self.min_out_clicked(repetition_line, ChapterPoint.REPETITION_ORGANIZE.value))
-        min_layout.addWidget(repetition_line)
+        repetition_line.textChanged.connect(lambda text: self.min_out_clicked(repetition_line, ChapterPoint.REPETITION_ORGANIZE.value))
+        min_row2_layout.addWidget(repetition_line)
+        min_row2_layout.addStretch()
+
+        # 章节内容润色
+        polish_label = QLabel("章节内容润色：")
+        polish_label.setStyleSheet(label_style_sheet())
+        min_row2_layout.addWidget(polish_label)
+
+        polish_line = QLineEdit()
+        polish_line.setFixedSize(220, 40)
+        polish_line.setPlaceholderText("默认3500字符长度")
+        polish_line.setStyleSheet(line_edit_style_sheet())
+        polish_line.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        polish_line.setValidator(self.int_validator)
+        if self.polish_conf.polish_threshold_len:
+            polish_line.setText(str(self.polish_conf.polish_threshold_len))
+        polish_line.textChanged.connect(lambda text: self.min_out_clicked(polish_line, ChapterPoint.POLISH_CONTENT.value))
+        min_row2_layout.addWidget(polish_line)
 
     def re_attempt_clicked(self, line: QLineEdit, chapter_point):
         """重试次数"""
@@ -214,6 +240,8 @@ class PolishConfDialog(QDialog):
             self.polish_conf.extra_framework_attempt_num = attempt_num
         elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_point:
             self.polish_conf.repetition_attempt_num = attempt_num
+        elif ChapterPoint.POLISH_CONTENT.value == chapter_point:
+            self.polish_conf.polish_attempt_num = attempt_num
 
     def re_attempt_layout(self):
         """重试次数内容"""
@@ -244,6 +272,8 @@ class PolishConfDialog(QDialog):
         role_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(role_attempt_line, ChapterPoint.ROLE_ANALYSIS.value))
         attempt_row1_layout.addWidget(role_attempt_line)
 
+        attempt_row1_layout.addStretch()
+
         ## 章节流程控制
         process_attempt_title = QLabel("章节流程控制：")
         process_attempt_title.setStyleSheet(label_style_sheet())
@@ -259,22 +289,6 @@ class PolishConfDialog(QDialog):
             process_attempt_line.setText(str(self.polish_conf.process_attempt_num))
         process_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(process_attempt_line, ChapterPoint.PROCESS_CHOOSES.value))
         attempt_row1_layout.addWidget(process_attempt_line)
-
-        ## 重复内容整理
-        repetition_attempt_title = QLabel("重复内容整理：")
-        repetition_attempt_title.setStyleSheet(label_style_sheet())
-        attempt_row1_layout.addWidget(repetition_attempt_title)
-
-        repetition_attempt_line = QLineEdit()
-        repetition_attempt_line.setFixedSize(220, 40)
-        repetition_attempt_line.setPlaceholderText("默认3次重试")
-        repetition_attempt_line.setStyleSheet(line_edit_style_sheet())
-        repetition_attempt_line.setAlignment(Qt.AlignmentFlag.AlignLeft)
-        repetition_attempt_line.setValidator(self.int_validator)
-        if self.polish_conf.repetition_attempt_num:
-            repetition_attempt_line.setText(str(self.polish_conf.repetition_attempt_num))
-        repetition_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(repetition_attempt_line, ChapterPoint.REPETITION_ORGANIZE.value))
-        attempt_row1_layout.addWidget(repetition_attempt_line)
 
         # 配置布局2
         attempt_row2_layout = QHBoxLayout()
@@ -353,6 +367,44 @@ class PolishConfDialog(QDialog):
             extra_framework_attempt_line.setText(str(self.polish_conf.extra_framework_attempt_num))
         extra_framework_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(extra_framework_attempt_line, ChapterPoint.EXTRA_FRAMEWORK.value))
         attempt_row3_layout.addWidget(extra_framework_attempt_line)
+
+        # 配置布局4
+        attempt_row4_layout = QHBoxLayout()
+        attempt_row4_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self.layout().addLayout(attempt_row4_layout)
+        ## 重复内容整理
+        repetition_attempt_title = QLabel("重复内容整理：")
+        repetition_attempt_title.setStyleSheet(label_style_sheet())
+        attempt_row4_layout.addWidget(repetition_attempt_title)
+
+        repetition_attempt_line = QLineEdit()
+        repetition_attempt_line.setFixedSize(220, 40)
+        repetition_attempt_line.setPlaceholderText("默认3次重试")
+        repetition_attempt_line.setStyleSheet(line_edit_style_sheet())
+        repetition_attempt_line.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        repetition_attempt_line.setValidator(self.int_validator)
+        if self.polish_conf.repetition_attempt_num:
+            repetition_attempt_line.setText(str(self.polish_conf.repetition_attempt_num))
+        repetition_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(repetition_attempt_line, ChapterPoint.REPETITION_ORGANIZE.value))
+        attempt_row4_layout.addWidget(repetition_attempt_line)
+        attempt_row4_layout.addStretch()
+
+        ## 章节内容润色
+        polish_attempt_title = QLabel("章节内容润色：")
+        polish_attempt_title.setStyleSheet(label_style_sheet())
+        attempt_row4_layout.addWidget(polish_attempt_title)
+
+        polish_attempt_line = QLineEdit()
+        polish_attempt_line.setFixedSize(220, 40)
+        polish_attempt_line.setPlaceholderText("默认3次重试")
+        polish_attempt_line.setStyleSheet(line_edit_style_sheet())
+        polish_attempt_line.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        polish_attempt_line.setValidator(self.int_validator)
+        if self.polish_conf.polish_attempt_num:
+            polish_attempt_line.setText(str(self.polish_conf.polish_attempt_num))
+        polish_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(polish_attempt_line, ChapterPoint.POLISH_CONTENT.value))
+        attempt_row4_layout.addWidget(polish_attempt_line)
+
 
 
     def male_lead_clicked(self, line: QLineEdit):

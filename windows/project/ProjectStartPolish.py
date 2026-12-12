@@ -12,6 +12,7 @@ from config.GlobalMap import APP_STATE, APP_FUTURE, APP_STOP_EVENT, APP_STREAM_O
 from config.GlobalOverGraphContext import cleanup_project_over_graph
 from config.GlobalProjectPageContext import get_project_page
 from enums import PromptEnum
+from enums.ModelInfoEnum import ModelIsEnableEnum
 from enums.ProjectEnum import ProjectStatus
 from pojo.bo.polish import PolishTransmit
 from pojo.bo.view_page import ProjectModelPageBO, ProjectPolishPageBO, ProjectOutPageBO
@@ -157,6 +158,17 @@ def start(self, project_page: ProjectPageBO):
         QMessageBox.warning(self, "", "项目提示词配置信息为空")
         return False
 
+    """项目配置"""
+    # 模型配置
+    model_conf = query_model_conf_by_project_id(transmit.project_id)
+    transmit.model_conf = ProjectModelPageBO.sqliteToChapter(model_conf)
+    # 改写配置
+    polish_conf = query_polish_conf_by_project_id(transmit.project_id)
+    transmit.polish_conf = ProjectPolishPageBO.sqliteToChapter(polish_conf)
+    # 输出配置
+    out_row = query_out_conf_by_project_id(transmit.project_id)
+    transmit.out_conf = ProjectOutPageBO.sqliteToChapter(out_row)
+
     """章节流程控制"""
     # 获取章节流程控制系统提示词规则
     transmit.process_system = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.PROCESS.value, PromptEnum.PromptPoint.SYSTEM.value, "章节流程控制系统")
@@ -253,17 +265,16 @@ def start(self, project_page: ProjectPageBO):
     transmit.repetition_user = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.REPETITION.value, PromptEnum.PromptPoint.USER.value, "重复内容整理用户")
     if transmit.repetition_user is None:
         return False
-
-    """项目配置"""
-    # 模型配置
-    model_conf = query_model_conf_by_project_id(transmit.project_id)
-    transmit.model_conf = ProjectModelPageBO.sqliteToChapter(model_conf)
-    # 改写配置
-    polish_conf = query_polish_conf_by_project_id(transmit.project_id)
-    transmit.polish_conf = ProjectPolishPageBO.sqliteToChapter(polish_conf)
-    # 输出配置
-    out_row = query_out_conf_by_project_id(transmit.project_id)
-    transmit.out_conf = ProjectOutPageBO.sqliteToChapter(out_row)
+    """章节内容润色"""
+    if ModelIsEnableEnum.IS_ENABLE.value == transmit.model_conf.polish_is_enable:
+        # 获取章节内容润色系统提示词规则
+        transmit.polish_system = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.POLISH.value, PromptEnum.PromptPoint.SYSTEM.value, "章节内容润色系统")
+        if transmit.polish_system is None:
+            return False
+        # 获取章节内容润色用户提示词规则
+        transmit.polish_user = prompt_rules_parse(self, prompt_id, PromptEnum.PromptType.POLISH.value, PromptEnum.PromptPoint.USER.value, "章节内容润色用户")
+        if transmit.polish_user is None:
+            return False
 
     """主角团队"""
     # 男主角
@@ -298,6 +309,10 @@ def start(self, project_page: ProjectPageBO):
     # 获取重复内容整理模型配置信息
     if not model_connection_check(self, transmit.model_conf.repetition_model_id, "重复内容整理", model_map):
         return False
+    # 获取章节内容润色模型配置信息
+    if ModelIsEnableEnum.IS_ENABLE.value == transmit.model_conf.polish_is_enable:
+        if not model_connection_check(self, transmit.model_conf.polish_model_id, "章节内容润色", model_map):
+            return False
 
     """模型llm创建"""
     # 角色档案分析
@@ -321,6 +336,10 @@ def start(self, project_page: ProjectPageBO):
     # 重复内容整理
     repetition_model = model_map[transmit.model_conf.repetition_model_id]
     transmit.repetition_llm = get_llm_model(repetition_model, transmit.project_id, transmit.model_conf.repetition_thinking_effort, transmit.model_conf.repetition_is_thinking, transmit.model_conf.repetition_thinking_budget)
+    # 章节内容润色
+    if ModelIsEnableEnum.IS_ENABLE.value == transmit.model_conf.polish_is_enable:
+        polish_model = model_map[transmit.model_conf.polish_model_id]
+        transmit.polish_llm = get_llm_model(polish_model, transmit.project_id, transmit.model_conf.polish_thinking_effort, transmit.model_conf.polish_is_thinking, transmit.model_conf.polish_thinking_budget)
 
     # 处理模型任务
     future = APP_FUTURE.get(transmit.project_id)

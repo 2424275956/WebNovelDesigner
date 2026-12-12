@@ -2,7 +2,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QLabel, QFrame, QHBoxLayout, QComboBox, QPushButton
 
 from enums.ChapterEnum import ChapterPoint
-from enums.ModelInfoEnum import ModelIsThinkingEnum, ModelThinkingEffortEnum
+from enums.ModelInfoEnum import ModelIsThinkingEnum, ModelThinkingEffortEnum, ModelIsEnableEnum
 from pojo.bo.view_page import ProjectModelPageBO
 from resources.style.StyleSheet import label_style_sheet, line_edit_style_sheet, combo_box_style_sheet, \
     button_style_sheet
@@ -132,6 +132,40 @@ class ModelConfDialog(QDialog):
         frame7.setFrameShadow(QFrame.Shadow.Sunken)
         layout.addWidget(frame7)
 
+        # 章节内容润色
+        polish_label = QLabel("章节内容润色")
+        polish_label.setStyleSheet(label_style_sheet(color="#1F618D", font_size=24))
+        layout.addWidget(polish_label)
+        # 模型布局
+        polish_layout = self.common_point_layout(model.polish_model_id, model.polish_is_thinking, model.polish_thinking_effort, model.polish_thinking_budget, ChapterPoint.POLISH_CONTENT.value)
+        layout.addLayout(polish_layout)
+        # 是否启用章节内容润色
+        polish_enable_layout = QHBoxLayout()
+        polish_enable_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        layout.addLayout(polish_enable_layout)
+        ## 标题
+        polish_enable_title = QLabel("是否启用：")
+        polish_enable_title.setStyleSheet(label_style_sheet())
+        polish_enable_layout.addWidget(polish_enable_title)
+        ## 选择框
+        polish_enable_combo = QComboBox()
+        polish_enable_combo.addItem("开启润色", ModelIsEnableEnum.IS_ENABLE.value)
+        polish_enable_combo.addItem("关闭润色", ModelIsEnableEnum.NO_ENABLE.value)
+        polish_enable_combo.setStyleSheet(combo_box_style_sheet())
+        if self.model_conf.polish_is_enable:
+            index = polish_enable_combo.findData(self.model_conf.polish_is_enable)
+            polish_enable_combo.setCurrentIndex(index)
+        else:
+            polish_enable_combo.setCurrentIndex(-1)
+            polish_enable_combo.setPlaceholderText("请选择...")
+        polish_enable_combo.textActivated.connect(lambda text: self.is_enable_combo_clicked(polish_enable_combo))
+        polish_enable_layout.addWidget(polish_enable_combo)
+        # 分割线
+        frame8 = QFrame()
+        frame8.setFrameShape(QFrame.Shape.HLine)
+        frame8.setFrameShadow(QFrame.Shadow.Sunken)
+        layout.addWidget(frame8)
+
         # 按钮布局
         model_btn_layout = QHBoxLayout()
         model_btn_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
@@ -184,6 +218,17 @@ class ModelConfDialog(QDialog):
             self.model_conf.extra_framework_model_id = model_combo.currentData()
         elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_point:
             self.model_conf.repetition_model_id = model_combo.currentData()
+        elif ChapterPoint.POLISH_CONTENT.value == chapter_point:
+            self.model_conf.polish_model_id = model_combo.currentData()
+
+    def is_enable_combo_clicked(self, is_enable_combo: QComboBox):
+        """是否开启章节内容润色"""
+
+        enable_data = is_enable_combo.currentData()
+        if ModelIsEnableEnum.IS_ENABLE.value == enable_data:
+            self.model_conf.polish_is_enable = enable_data
+        elif ModelIsEnableEnum.NO_ENABLE.value == enable_data:
+            self.model_conf.polish_is_enable = enable_data
 
     def is_thinking_combo_clicked(self, is_thinking_combo: QComboBox, chapter_point):
         """是否思考触发"""
@@ -202,6 +247,8 @@ class ModelConfDialog(QDialog):
             self.model_conf.extra_framework_is_thinking = is_thinking_combo.currentData()
         elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_point:
             self.model_conf.repetition_is_thinking = is_thinking_combo.currentData()
+        elif ChapterPoint.POLISH_CONTENT.value == chapter_point:
+            self.model_conf.polish_is_thinking = is_thinking_combo.currentData()
 
     def thinking_effort_combo_clicked(self, thinking_effort_combo: QComboBox, chapter_point):
         """思考强度触发"""
@@ -220,6 +267,8 @@ class ModelConfDialog(QDialog):
             self.model_conf.extra_framework_thinking_effort = thinking_effort_combo.currentData()
         elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_point:
             self.model_conf.repetition_thinking_effort = thinking_effort_combo.currentData()
+        elif ChapterPoint.POLISH_CONTENT.value == chapter_point:
+            self.model_conf.polish_thinking_effort = thinking_effort_combo.currentData()
 
     def thinking_budget_line_clicked(self, thinking_budget_line: DoubleLineEdit, chapter_point):
         """思考预算触发"""
@@ -242,6 +291,8 @@ class ModelConfDialog(QDialog):
             self.model_conf.extra_framework_thinking_budget = budget
         elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_point:
             self.model_conf.repetition_thinking_budget = budget
+        elif ChapterPoint.POLISH_CONTENT.value == chapter_point:
+            self.model_conf.polish_thinking_budget = budget
 
 
     def common_point_layout(self, model_id, is_thinking, thinking_effort, thinking_budget, chapter_point):

@@ -48,6 +48,11 @@ def insert_model_conf(project_id, model: ProjectModelPageBO):
     sql_before_str, sql_after_str, req_conf = append_conf(model.repetition_is_thinking, "repetition_is_thinking", sql_before_str, sql_after_str, req_conf)
     sql_before_str, sql_after_str, req_conf = append_conf(model.repetition_thinking_effort, "repetition_thinking_effort", sql_before_str, sql_after_str, req_conf)
     sql_before_str, sql_after_str, req_conf = append_conf(model.repetition_thinking_budget, "repetition_thinking_budget", sql_before_str, sql_after_str, req_conf)
+    sql_before_str, sql_after_str, req_conf = append_conf(model.polish_model_id, "polish_model_id", sql_before_str, sql_after_str, req_conf)
+    sql_before_str, sql_after_str, req_conf = append_conf(model.polish_is_thinking, "polish_is_thinking", sql_before_str, sql_after_str, req_conf)
+    sql_before_str, sql_after_str, req_conf = append_conf(model.polish_thinking_effort, "polish_thinking_effort", sql_before_str, sql_after_str, req_conf)
+    sql_before_str, sql_after_str, req_conf = append_conf(model.polish_thinking_budget, "polish_thinking_budget", sql_before_str, sql_after_str, req_conf)
+    sql_before_str, sql_after_str, req_conf = append_conf(model.polish_is_enable, "polish_is_enable", sql_before_str, sql_after_str, req_conf)
     SqliteDB.execute(f"{sql_before_str}) {sql_after_str})", req_conf)
 
 def append_update_conf(value, field_name, sql_str, req_conf, is_prefit=False):
@@ -92,6 +97,11 @@ def update_model_conf(model: ProjectModelPageBO):
     sql_str, req_conf = append_update_conf(model.repetition_is_thinking, "repetition_is_thinking", sql_str, req_conf)
     sql_str, req_conf = append_update_conf(model.repetition_thinking_effort, "repetition_thinking_effort", sql_str, req_conf)
     sql_str, req_conf = append_update_conf(model.repetition_thinking_budget, "repetition_thinking_budget", sql_str, req_conf)
+    sql_str, req_conf = append_update_conf(model.polish_model_id, "polish_model_id", sql_str, req_conf)
+    sql_str, req_conf = append_update_conf(model.polish_is_thinking, "polish_is_thinking", sql_str, req_conf)
+    sql_str, req_conf = append_update_conf(model.polish_thinking_effort, "polish_thinking_effort", sql_str, req_conf)
+    sql_str, req_conf = append_update_conf(model.polish_thinking_budget, "polish_thinking_budget", sql_str, req_conf)
+    sql_str, req_conf = append_update_conf(model.polish_is_enable, "polish_is_enable", sql_str, req_conf)
     sql_str += " WHERE id = ?"
     req_conf += (model.id,)
     SqliteDB.execute(sql_str, req_conf)

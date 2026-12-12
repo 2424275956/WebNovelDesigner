@@ -45,6 +45,9 @@ class Transmit(BaseModel):
     # 重复内容整理
     repetition_system : str = Field(default=None, description="重复内容整理系统提示词")
     repetition_user : str = Field(default=None, description="重复内容整理用户提示词")
+    # 章节内容润色
+    polish_system : str = Field(default=None, description="章节内容润色系统提示词")
+    polish_user : str = Field(default=None, description="章节内容润色用户提示词")
     """----------------提示词工程---End-------------"""
 
 
@@ -65,6 +68,7 @@ class Transmit(BaseModel):
     extra_scene_llm : ChatOpenAI = Field(default=None, description="番外场景分析llm")
     extra_framework_llm : ChatOpenAI = Field(default=None, description="番外剧情撰写llm")
     repetition_llm : ChatOpenAI = Field(default=None, description="重复内容整理llm")
+    polish_llm : ChatOpenAI = Field(default=None, description="章节内容润色llm")
     """----------------AI模型实例---End-------------"""
 
 

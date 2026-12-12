@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QF
 
 from config.GlobaThreadPoolExecutor import get_executor
 from resources.style.StyleSheet import choose_button_style_sheet
+from sqlite import SqliteInitDB
 from utils.paths import resource_path
 from windows.model.ModelWindows import model_open_windows, review_page as model_review_page
 from windows.project.ProjectWindows import project_open_windows, review_page as project_review_page
@@ -47,6 +48,9 @@ class MainWindows(QMainWindow):
         self.setWindowTitle("WebNovel大师")
         """宽度1080，高度800"""
         self.setFixedSize(1600, 960)
+
+        """SQLite3初始化验证"""
+        SqliteInitDB.db_table_init()
 
         """上次是项目页面"""
         self.super_project_page = False

@@ -136,6 +136,8 @@ def review_chapter_word_count(chapter_model: ChapterBO, is_current_running):
             word_label.setText(f"番外剧情撰写中···")
         elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_model.point:
             word_label.setText(f"重复内容整理中...")
+        elif ChapterPoint.POLISH_CONTENT.value == chapter_model.point:
+            word_label.setText(f"章节内容润色中...")
         else:
             word_label.setText(f"{word_count}字 -> {new_word_count}字")
     else:
@@ -181,6 +183,8 @@ def review_chapter_running_status(custom_widget, is_stop, chapter_model: Chapter
         word_label.setText(f"番外剧情撰写中···")
     elif ChapterPoint.REPETITION_ORGANIZE.value == chapter_model.point:
         word_label.setText(f"重复内容整理中...")
+    elif ChapterPoint.POLISH_CONTENT.value == chapter_model.point:
+        word_label.setText(f"章节内容润色中...")
     else:
         word_label.setText(f"{word_count}字 -> {new_word_count}字")
 

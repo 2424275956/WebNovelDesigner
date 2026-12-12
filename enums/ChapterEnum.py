@@ -42,5 +42,7 @@ class ChapterPoint(Enum):
     EXTRA_FRAMEWORK = 410
     # 重复内容整理
     REPETITION_ORGANIZE = 550
+    # 章节内容润色
+    POLISH_CONTENT = 600
     # 已完成
     SUCCESS = 700
