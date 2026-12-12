@@ -463,13 +463,13 @@ def upsert_role_archives(name: str, old_name: str, json_result: str, runtime: To
                     # 更新边信息
                     db.execute_gql("""
                         MATCH (a)-[r:RELATION]->(b)
-                        SET id(a) = $new_id, r.name = $new_name
                         WHERE id(a) = $old_id
+                        SET id(a) = $new_id, r.name = $new_name
                     """, params={'new_id': new_id, 'new_name': name, 'old_id': old_id})
                     db.execute_gql("""
                         MATCH (a)-[r:RELATION]->(b)
-                        SET id(b) = $new_id
                         WHERE id(b) = $old_id
+                        SET id(b) = $new_id
                     """, params={'new_id': new_id, 'old_id': old_id})
 
                     # 删除原来的节点
@@ -583,13 +583,13 @@ def merge_relation_archives(merge_name: str, other_name: str, runtime: ToolRunti
                 for row in other_rows:
                     data = row['r']
                     if data:
-                        # id处理
+                        # 根据ID判断from和to哪个是要合并的边
                         from_id = data.get('from_id')
                         if from_id == other_id:
-                            from_id = other_id
+                            from_id = merge_id
                         to_id = data.get('to_id')
                         if to_id == other_id:
-                            to_id = other_id
+                            to_id = merge_id
 
                         # 判断是否存在数据
                         if (from_id, to_id) in merge_dict:
@@ -598,7 +598,7 @@ def merge_relation_archives(merge_name: str, other_name: str, runtime: ToolRunti
                             db.upsert_edge(from_id, to_id, "RELATION", props=props)
                         else:
                             """不存在数据-新增数据"""
-                            props = json.loads(data.get('props'))
+                            props = data.get('props')
 
                             # 属性处理
                             if merge_id == from_id:
@@ -622,24 +622,21 @@ def get_role_relation(db, role_id):
     """, params={"role_id": role_id})
     return result['rows']
 
-def merge_role_relation_props(merge_props: str, other_props: str) -> dict:
+def merge_role_relation_props(merge_props, other_props) -> dict:
     """角色关联属性合并"""
 
-    merge_dict = json.loads(merge_props)
-    other_dict = json.loads(other_props)
-
     # 关系合并
-    merge_dict['relation'] = merge_relation_item(merge_dict.get('relation', ""), other_dict.get('relation', ""))
+    merge_props['relation'] = merge_relation_item(merge_props.get('relation', ""), other_props.get('relation', ""))
 
     # 日常称呼合并
-    merge_dict['daily_pronoun'] = merge_relation_item(merge_dict.get('daily_pronoun', ""), other_dict.get('daily_pronoun', ""))
+    merge_props['daily_pronoun'] = merge_relation_item(merge_props.get('daily_pronoun', ""), other_props.get('daily_pronoun', ""))
 
     # 私下称呼合并
-    merge_dict['privately_pronoun'] = merge_relation_item(merge_dict.get('privately_pronoun', ""), other_dict.get('privately_pronoun', ""))
+    merge_props['privately_pronoun'] = merge_relation_item(merge_props.get('privately_pronoun', ""), other_props.get('privately_pronoun', ""))
 
     # 态度合并
-    merge_dict['attitude'] = merge_relation_item(merge_dict.get('attitude', ""), other_dict.get('attitude', ""))
-    return merge_dict
+    merge_props['attitude'] = merge_relation_item(merge_props.get('attitude', ""), other_props.get('attitude', ""))
+    return merge_props
 
 def merge_relation_item(merge: str, other: str) -> str:
     """合并子项内容"""
