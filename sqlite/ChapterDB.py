@@ -77,7 +77,7 @@ def update_chapter_scene_to_framework(scene_text, point, chapter_id):
 
 # 场景分析（不进行改写润色）-> 完成改写
 def update_chapter_scene_to_success(scene_text, chapter_id):
-    SqliteDB.execute("UPDATE chapter SET scene_content = ?, point = 700, status = 3, new_len = old_len, new_content = old_content WHERE id = ?", (scene_text, chapter_id))
+    SqliteDB.execute("UPDATE chapter SET scene_content = ?, point = 700, status = 3, new_len = old_len, new_content = old_content, polish_len = old_len, polish_content = old_content WHERE id = ?", (scene_text, chapter_id))
 
 # 撰写（改写）-> 重复内容整理
 def update_chapter_framework_to_repetition(polish_text, chapter_id):
