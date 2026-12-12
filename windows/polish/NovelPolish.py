@@ -132,26 +132,25 @@ def get_before_novel(transmit: Transmit):
     chapter_before_list = query_before_chapter(transmit.project_id, transmit.chapter_model.sort, transmit.polish_conf.polish_before_num)
     if chapter_before_list:
         # 附带章节数
-        before_len = len(chapter_before_list)
         for chapter_before in chapter_before_list:
-            # 章节数
-            before_len -= 1
             # 转换
             transmit.temp_model = Chapter.sqliteToChapter(chapter_before)
 
-            # 不存在改写结果内容
-            if transmit.temp_model.new_content is None or len(transmit.temp_model.new_content) < 1:
-                ## 不存在原文信息
-                if transmit.temp_model.old_content is None or len(transmit.temp_model.old_content) < 1:
-                    continue
-                ## 存在原文信息
-                else:
-                    transmit.chapter_model.before_content += transmit.temp_model.old_content
-                    continue
-            # 存在改写结果内容
-            else:
+            # 润色内容
+            if transmit.temp_model.polish_content and len(transmit.temp_model.polish_content) > 0:
+                transmit.chapter_model.before_content += transmit.temp_model.polish_content
+                continue
+
+            # 改写内容
+            if transmit.temp_model.new_content and len(transmit.temp_model.new_content) > 0:
                 transmit.chapter_model.before_content += transmit.temp_model.new_content
                 continue
+
+            # 原文内容
+            if transmit.temp_model.old_content and len(transmit.temp_model.old_content) > 0:
+                transmit.chapter_model.before_content += transmit.temp_model.old_content
+                continue
+
 
 def get_after_novel(transmit: Transmit):
     """
@@ -165,16 +164,17 @@ def get_after_novel(transmit: Transmit):
             # 转换
             transmit.temp_model = Chapter.sqliteToChapter(chapter_after)
 
-            # 不存在改写结果内容
-            if transmit.temp_model.new_content is None or len(transmit.temp_model.new_content) < 1:
-                ## 不存在原文信息
-                if transmit.temp_model.old_content is None or len(transmit.temp_model.old_content) < 1:
-                    continue
-                ## 存在原文信息
-                else:
-                    transmit.chapter_model.after_content += transmit.temp_model.old_content
-                    continue
-            # 存在改写结果内容
-            else:
+            # 润色内容
+            if transmit.temp_model.polish_content and len(transmit.temp_model.polish_content) > 0:
+                transmit.chapter_model.after_content += transmit.temp_model.polish_content
+                continue
+
+            # 改写内容
+            if transmit.temp_model.new_content and len(transmit.temp_model.new_content) > 0:
                 transmit.chapter_model.after_content += transmit.temp_model.new_content
+                continue
+
+            # 原文内容
+            if transmit.temp_model.old_content and len(transmit.temp_model.old_content) > 0:
+                transmit.chapter_model.after_content += transmit.temp_model.old_content
                 continue

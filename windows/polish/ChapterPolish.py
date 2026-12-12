@@ -14,7 +14,8 @@ from pojo.bo.process.ProcessPromptResult import ProcessPromptResult
 from pojo.bo.scene.ScenePromptResult import ScenePromptResult
 from pojo.bo.stream.LlmStreamResult import LlmStreamResult
 from prompt.RolePrompt import ROLE_SYSTEM_PROMPT
-from sqlite.ChapterDB import update_chapter_role_to_process, update_chapter_status, update_chapter_process_to_original_scene, update_chapter_scene_to_framework, \
+from sqlite.ChapterDB import update_chapter_role_to_process, update_chapter_status, \
+    update_chapter_process_to_original_scene, update_chapter_scene_to_framework, \
     update_chapter_framework_to_repetition, \
     update_chapter_framework_to_success, \
     update_chapter_scene_to_success, query_chapter_by_id, insert_extra_chapter, update_chapter_polish_to_success, \
