@@ -114,6 +114,11 @@ def text_combo_box_connect(project_page, text: str):
             if chapter_model.new_content:
                 for line in content_to_line_list(chapter_model.new_content):
                     project_page.text_context.appendPlainText(f"        {line}")
+        elif "章节润色内容" == text:
+            project_page.text_context.setPlainText("")
+            if chapter_model.polish_content:
+                for line in content_to_line_list(chapter_model.polish_content):
+                    project_page.text_context.appendPlainText(f"        {line}")
         QTimer.singleShot(0, lambda: project_page.text_context.verticalScrollBar().setValue(0))
 
 def polish_prompt_parse(project_page: ProjectPageBO):
@@ -359,6 +364,7 @@ def polish_page(self, project_id):
     text_combo_box.addItem("章节流程控制", 3)
     text_combo_box.addItem("融入场景规则", 4)
     text_combo_box.addItem("结果剧情内容", 5)
+    text_combo_box.addItem("章节润色内容", 6)
     text_combo_box.setFixedSize(200, 30)
     text_combo_box.setStyleSheet(line_edit_style_sheet())
     text_combo_box.setCurrentIndex(-1)
