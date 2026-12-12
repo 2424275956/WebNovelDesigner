@@ -65,6 +65,11 @@ def save_prompt_info(prompt_page: PromptPageBO, prompt_id):
         save_prompt(prompt_id, prompt_page.repetition_system, PromptEnum.PromptType.REPETITION.value, PromptEnum.PromptPoint.SYSTEM.value)
     if prompt_page.repetition_user and len(prompt_page.repetition_user) > 0:
         save_prompt(prompt_id, prompt_page.repetition_user, PromptEnum.PromptType.REPETITION.value, PromptEnum.PromptPoint.USER.value)
+    # 章节内容润色
+    if prompt_page.polish_system and len(prompt_page.polish_system) > 0:
+        save_prompt(prompt_id, prompt_page.polish_system, PromptEnum.PromptType.POLISH.value, PromptEnum.PromptPoint.SYSTEM.value)
+    if prompt_page.polish_user and len(prompt_page.polish_user) > 0:
+        save_prompt(prompt_id, prompt_page.polish_user, PromptEnum.PromptType.POLISH.value, PromptEnum.PromptPoint.USER.value)
 
 # 保存提示词规则
 def save_prompt(prompt_id, prompt_context, point_type, point):

@@ -71,6 +71,7 @@ def prompt_page_info(self, model):
         self.prompt_btn_group.addButton(self.extra_scene_btn, PromptEnum.PromptType.EXTRA_SCENE.value)
         self.prompt_btn_group.addButton(self.extra_framework_btn, PromptEnum.PromptType.EXTRA_FRAMEWORK.value)
         self.prompt_btn_group.addButton(self.repetition_btn, PromptEnum.PromptType.REPETITION.value)
+        self.prompt_btn_group.addButton(self.polish_btn, PromptEnum.PromptType.POLISH.value)
 
         # 获取章节流程控制提示词
         prompt_page.process_system, prompt_page.process_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.PROCESS.value)
@@ -79,6 +80,7 @@ def prompt_page_info(self, model):
         prompt_page.extra_scene_system, prompt_page.extra_scene_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.EXTRA_SCENE.value)
         prompt_page.extra_framework_system, prompt_page.extra_framework_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.EXTRA_FRAMEWORK.value)
         prompt_page.repetition_system, prompt_page.repetition_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.REPETITION.value)
+        prompt_page.polish_system, prompt_page.polish_user = prompt_page_review_info(prompt_id, PromptEnum.PromptType.POLISH.value)
 
         # 获取章节场景分析规则
         prompt_page.original_scene_list = prompt_scene_review_info(prompt_id, PromptEnum.PromptType.ORIGINAL_SCENE.value)
@@ -157,6 +159,8 @@ def import_prompt(self):
             req_bo.extra_framework_user = json_data.get('extra_framework_user', "")
             req_bo.repetition_system = json_data.get('repetition_system', "")
             req_bo.repetition_user = json_data.get('repetition_user', "")
+            req_bo.polish_system = json_data.get('polish_system', "")
+            req_bo.polish_user = json_data.get('polish_user', "")
             # 保存
             import_prompt_template(req_bo)
             # 渲染左侧列表
@@ -282,6 +286,10 @@ def export_prompt(self):
         export_json['repetition_system'] = prompt_page.repetition_system
     if str_exits_check(prompt_page.repetition_user):
         export_json['repetition_user'] = prompt_page.repetition_user
+    if str_exits_check(prompt_page.polish_system):
+        export_json['polish_system'] = prompt_page.polish_system
+    if str_exits_check(prompt_page.polish_user):
+        export_json['polish_user'] = prompt_page.polish_user
     # 弹出文件夹选择对话框，让用户选择保存位置
     folder_path = QFileDialog.getExistingDirectory(self, "请选择导出文件夹")
     # 4. 检查用户是否选择了文件夹（防止用户直接点击取消）
@@ -369,6 +377,11 @@ def prompt_btn_clicked(self, prompt_type: int):
     elif PromptEnum.PromptType.REPETITION.value == prompt_type:
         self.global_system_prompt.setPlainText(prompt_page.repetition_system)
         self.global_user_prompt.setPlainText(prompt_page.repetition_user)
+        self.original_scene_container.hide()
+        self.extra_scene_container.hide()
+    elif PromptEnum.PromptType.POLISH.value == prompt_type:
+        self.global_system_prompt.setPlainText(prompt_page.polish_system)
+        self.global_user_prompt.setPlainText(prompt_page.polish_user)
         self.original_scene_container.hide()
         self.extra_scene_container.hide()
     # 文本框扩容
@@ -554,6 +567,14 @@ def review_page(self):
     self.repetition_btn.setCheckable(True)
     self.repetition_btn.clicked.connect(lambda : prompt_btn_clicked(self, PromptEnum.PromptType.REPETITION.value))
     self.point_prompt_btn_layout.addWidget(self.repetition_btn)
+
+    ## 章节内容润色
+    self.polish_btn = QPushButton("章节内容润色")
+    self.polish_btn.setStyleSheet(choose_button_style_sheet())
+    self.polish_btn.setFixedSize(200, 40)
+    self.polish_btn.setCheckable(True)
+    self.polish_btn.clicked.connect(lambda : prompt_btn_clicked(self, PromptEnum.PromptType.POLISH.value))
+    self.point_prompt_btn_layout.addWidget(self.polish_btn)
 
     # 创建滚动区域
     self.scroll_area = QScrollArea(self)

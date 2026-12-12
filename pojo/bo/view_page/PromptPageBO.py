@@ -48,3 +48,7 @@ class PromptPageBO(BaseModel):
     # 重复内容整理
     repetition_system: str = Field(default="", description="重复内容整理系统提示词")
     repetition_user: str = Field(default="", description="重复内容整理用户提示词")
+
+    # 章节内容润色
+    polish_system: str = Field(default="", description="章节内容润色系统提示词")
+    polish_user: str = Field(default="", description="章节内容润色用户提示词")
