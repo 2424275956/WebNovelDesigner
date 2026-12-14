@@ -100,7 +100,7 @@ class RetryableStreamChain:
                     # 判断是否重复
                     if repeat_streak > 0:
                         repetition_num += repeat_streak
-                        self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，模型伦理拒绝次数：{refusal_num - 1}/{self.transmit.out_conf.max_refusal}，重复次数：{repetition_num}/{self.transmit.out_conf.repetition_max_num}")
+                        self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，重复次数：{repetition_num}/{self.transmit.out_conf.repetition_max_num}")
 
                         # 若重复超过阈值，重新生成
                         if repetition_num >= self.transmit.out_conf.repetition_max_num:
@@ -120,7 +120,7 @@ class RetryableStreamChain:
                                 refusal, reason_str = is_refusal(validator.total_valid_text)
                                 # 拒绝执行
                                 if refusal:
-                                    self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，模型伦理拒绝次数：{refusal_num - 1}/{self.transmit.out_conf.max_refusal}，重复次数：{repetition_num}/{self.transmit.out_conf.repetition_max_num}")
+                                    self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，模型伦理拒绝次数：{refusal_num - 1}/{self.transmit.out_conf.max_refusal}")
                                     # 拒绝次数超过阈值
                                     if refusal_num > self.transmit.out_conf.max_refusal:
                                         # 循环次数+1
