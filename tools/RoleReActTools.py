@@ -122,12 +122,23 @@ def upsert_peer_role_edges(names: list[str], runtime: ToolRuntime[AppContext]) -
             node_ids.add(row['b_id'])
         # 判断是否存在团队
         if len(node_ids) > 0:
-            """存在信息先清空"""
-            runtime.context.overgraph.execute_gql("""
+            # 1. 先取边 ID
+            edge_res = runtime.context.overgraph.execute_gql("""
                 MATCH (a)-[r:PEER_ROLE]->(b)
                 WHERE id(a) IN $role_ids or id(b) IN $role_ids
-                DELETE r
+                RETURN id(r) AS r_id
             """, params={"role_ids": list(node_ids)})
+            edge_ids = [row['r_id'] for row in edge_res.get('rows', [])]
+
+            # 2. 分批删除
+            chunk_deleter = 5000
+            for i in range(0, len(edge_ids), chunk_deleter):
+                chunk = edge_ids[i:i + chunk_deleter]
+                runtime.context.overgraph.execute_gql("""
+                    MATCH ()-[r:PEER_ROLE]->()
+                    WHERE id(r) IN $r_ids
+                    DELETE r
+                """, params={"r_ids": chunk})
         # 查询角色
         role_result = runtime.context.overgraph.execute_gql("""
             MATCH (r:role_model)
