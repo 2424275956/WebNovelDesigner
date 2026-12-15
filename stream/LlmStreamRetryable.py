@@ -56,6 +56,7 @@ class RetryableStreamChain:
         self.inputs = inputs
         # 原始用户提示词
         self.original_user_prompt = inputs['user_prompt']
+        self.chapter_point = chapter_point
 
     async def async_invoke_with_retry(self) -> LlmStreamResult:
         """
@@ -185,24 +186,26 @@ class RetryableStreamChain:
                     if len(res_str) > 0:
                         pattern = re.compile(r'^(?:\[S\d+\]|<S\d+>|"S\d+"|\'S\d+\')\s*', re.MULTILINE)
                         res_str = pattern.sub('', res_str)
-                    # 判断是否丢失尾部内容与包含前文
-                    if ChapterType.ORIGINAL_POLISH.value == self.transmit.chapter_model.type and not chapter_last_check(res_str, self.transmit.chapter_model.old_content, self.transmit):
-                        self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，输出结果丢失原文内容")
-                        self.user_prompt_re_create_append("输出结果丢失原文末尾剧情内容")
-                        attempt += 1
-                        continue
-                    # 判断结果内容是否越界到前述内容
-                    if chapter_before_check(res_str, self.transmit.chapter_model.before_content, self.transmit):
-                        self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，输出结果越界到前述内容")
-                        self.user_prompt_re_create_append("输出结果越界到`<reference-before-text>`前述剧情内容")
-                        attempt += 1
-                        continue
-                    # 是否越界到后续内容
-                    if ChapterType.EXTRA_GENERATE.value == self.transmit.chapter_model.type and chapter_after_check(res_str, self.transmit.chapter_model.after_content, self.transmit):
-                        self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，输出结果越界到后续内容")
-                        self.user_prompt_re_create_append("输出结果越界到`<reference-after-text>`后续剧情内容")
-                        attempt += 1
-                        continue
+                    # 非润色校验
+                    if not ChapterPoint.POLISH_CONTENT.value == self.chapter_point:
+                        # 判断是否丢失尾部内容与包含前文
+                        if ChapterType.ORIGINAL_POLISH.value == self.transmit.chapter_model.type and not chapter_last_check(res_str, self.transmit.chapter_model.old_content, self.transmit):
+                            self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，输出结果丢失原文内容")
+                            self.user_prompt_re_create_append("输出结果丢失原文末尾剧情内容")
+                            attempt += 1
+                            continue
+                        # 判断结果内容是否越界到前述内容
+                        if chapter_before_check(res_str, self.transmit.chapter_model.before_content, self.transmit):
+                            self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，输出结果越界到前述内容")
+                            self.user_prompt_re_create_append("输出结果越界到`<reference-before-text>`前述剧情内容")
+                            attempt += 1
+                            continue
+                        # 是否越界到后续内容
+                        if ChapterType.EXTRA_GENERATE.value == self.transmit.chapter_model.type and chapter_after_check(res_str, self.transmit.chapter_model.after_content, self.transmit):
+                            self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，输出结果越界到后续内容")
+                            self.user_prompt_re_create_append("输出结果越界到`<reference-after-text>`后续剧情内容")
+                            attempt += 1
+                            continue
                     # 正常完成（没有 break）
                     result = LlmStreamResult(context=res_str, repetition_num=repetition_num)
                     result.is_repetition(self.transmit.out_conf.repetition_check_num)

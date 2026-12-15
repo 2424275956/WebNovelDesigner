@@ -2,7 +2,7 @@ from PySide6.QtCore import Qt, QSize
 from PySide6.QtWidgets import QListWidgetItem, QWidget, QHBoxLayout, QFrame, QLabel
 
 from config.GlobalMap import APP_PROJECT_CHAPTER_MAP, APP_PROJECT_STOP_CHAPTER_MAP
-from enums.ChapterEnum import ChapterPoint
+from enums.ChapterEnum import ChapterPoint, ChapterType
 from pojo.table.Chapter import ChapterBO
 from resources.style.StyleSheet import label_style_sheet
 from utils.StatusDot import StatusDot
@@ -111,6 +111,7 @@ def review_chapter_word_count(chapter_model: ChapterBO, is_current_running):
     # 字数
     word_count = chapter_model.old_len
     new_word_count = chapter_model.new_len
+    polish_word_count = chapter_model.polish_len
 
     # 获取项目章节ID
     if chapter_model.project_id not in APP_PROJECT_CHAPTER_MAP:
@@ -139,12 +140,12 @@ def review_chapter_word_count(chapter_model: ChapterBO, is_current_running):
         elif ChapterPoint.POLISH_CONTENT.value == chapter_model.point:
             word_label.setText(f"章节内容润色中...")
         else:
-            word_label.setText(f"{word_count}字 -> {new_word_count}字")
+            word_label.setText(f"{word_count}字 -> {new_word_count}字 -> {polish_word_count}字")
     else:
         if chapter_model.id in APP_PROJECT_STOP_CHAPTER_MAP[chapter_model.project_id]:
             word_label.setText(f"章节冻结等待中···")
         elif chapter_model.point == ChapterPoint.SUCCESS.value:
-            word_label.setText(f"{word_count}字 -> {new_word_count}字")
+            word_label.setText(f"{word_count}字 -> {new_word_count}字 -> {polish_word_count}字")
     word_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
     word_label.setStyleSheet(label_style_sheet("white", font_size=12))
     word_label.setObjectName('wordObj')
@@ -167,6 +168,7 @@ def review_chapter_running_status(custom_widget, is_stop, chapter_model: Chapter
     # 描述展示
     word_count = chapter_model.old_len
     new_word_count = chapter_model.new_len
+    polish_word_count = chapter_model.polish_len
     if is_stop:
         word_label.setText(f"章节冻结等待中···")
     elif ChapterPoint.ROLE_ANALYSIS.value == chapter_model.point:
@@ -186,7 +188,7 @@ def review_chapter_running_status(custom_widget, is_stop, chapter_model: Chapter
     elif ChapterPoint.POLISH_CONTENT.value == chapter_model.point:
         word_label.setText(f"章节内容润色中...")
     else:
-        word_label.setText(f"{word_count}字 -> {new_word_count}字")
+        word_label.setText(f"{word_count}字 -> {new_word_count}字 -> {polish_word_count}字")
 
         chapter_ids.remove(chapter_model.id)
         APP_PROJECT_CHAPTER_MAP[chapter_model.project_id] = chapter_ids
