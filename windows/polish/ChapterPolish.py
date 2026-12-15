@@ -13,7 +13,7 @@ from pojo.bo.polish.PolishTransmit import Transmit
 from pojo.bo.process.ProcessPromptResult import ProcessPromptResult
 from pojo.bo.scene.ScenePromptResult import ScenePromptResult
 from pojo.bo.stream.LlmStreamResult import LlmStreamResult
-from prompt.RolePrompt import ROLE_SYSTEM_PROMPT
+from prompt.RolePrompt import get_role_prompt
 from sqlite.ChapterDB import update_chapter_role_to_process, update_chapter_status, \
     update_chapter_process_to_original_scene, update_chapter_scene_to_framework, \
     update_chapter_framework_to_repetition, \
@@ -36,7 +36,7 @@ from windows.polish.DynamicPromptTemplate import \
 def role_react_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
     """角色档案分析处理-ReAct版本"""
     try:
-        sys_prompt = ROLE_SYSTEM_PROMPT
+        sys_prompt = get_role_prompt(transmit)
         sys_prompt = sys_prompt.replace("{male_lead}", transmit.polish_conf.male_lead).replace("{heroine}", transmit.polish_conf.heroine)
         APP_CHAPTER_SORT_QUEUE[transmit.chapter_model.id] = None
         APP_CHAPTER_CONFIRM_USER_MAP[transmit.chapter_model.id] = []
@@ -72,7 +72,9 @@ def role_react_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
             context=AppContext(
                 overgraph=get_project_over_graph(transmit.project_id),
                 embedding=get_embedding_model(),
-                chapter_id=transmit.chapter_model.id
+                chapter_id=transmit.chapter_model.id,
+                peer_is_enable=transmit.polish_conf.role_peer_is_enable,
+                area_is_enable=transmit.polish_conf.role_area_is_enable
             )
         )
         transmit.runningLog(f"章节：{transmit.chapter_model.title} ReAct 角色档案分析结束")

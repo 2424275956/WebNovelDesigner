@@ -34,6 +34,8 @@ def insert_polish_conf(project_id, polish_conf: ProjectPolishPageBO):
     sql_before_str, sql_after_str, req_conf = append_conf(polish_conf.extra_framework_threshold_len, "extra_framework_threshold_len", sql_before_str, sql_after_str, req_conf)
     sql_before_str, sql_after_str, req_conf = append_conf(polish_conf.repetition_threshold_len, "repetition_threshold_len", sql_before_str, sql_after_str, req_conf)
     sql_before_str, sql_after_str, req_conf = append_conf(polish_conf.polish_threshold_len, "polish_threshold_len", sql_before_str, sql_after_str, req_conf)
+    sql_before_str, sql_after_str, req_conf = append_conf(polish_conf.role_peer_is_enable, "role_peer_is_enable", sql_before_str, sql_after_str, req_conf)
+    sql_before_str, sql_after_str, req_conf = append_conf(polish_conf.role_area_is_enable, "role_area_is_enable", sql_before_str, sql_after_str, req_conf)
     SqliteDB.execute(f"{sql_before_str}) {sql_after_str})", req_conf)
 
 def append_update_conf(value, field_name, sql_str, req_conf, is_prefit=False):
@@ -65,6 +67,8 @@ def update_polish_conf(polish_conf: ProjectPolishPageBO):
     sql_str, req_conf = append_update_conf(polish_conf.extra_framework_threshold_len, "extra_framework_threshold_len", sql_str, req_conf)
     sql_str, req_conf = append_update_conf(polish_conf.repetition_threshold_len, "repetition_threshold_len", sql_str, req_conf)
     sql_str, req_conf = append_update_conf(polish_conf.polish_threshold_len, "polish_threshold_len", sql_str, req_conf)
+    sql_str, req_conf = append_update_conf(polish_conf.role_peer_is_enable, "role_peer_is_enable", sql_str, req_conf)
+    sql_str, req_conf = append_update_conf(polish_conf.role_area_is_enable, "role_area_is_enable", sql_str, req_conf)
     sql_str += " WHERE id = ?"
     req_conf += (polish_conf.id,)
     SqliteDB.execute(sql_str, req_conf)

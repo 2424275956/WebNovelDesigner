@@ -1,10 +1,12 @@
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIntValidator
-from PySide6.QtWidgets import QDialog, QVBoxLayout, QLabel, QHBoxLayout, QLineEdit, QFrame, QPushButton
+from PySide6.QtWidgets import QDialog, QVBoxLayout, QLabel, QHBoxLayout, QLineEdit, QFrame, QPushButton, QComboBox
 
 from enums.ChapterEnum import ChapterPoint
+from enums.ModelInfoEnum import ModelIsEnableEnum
 from pojo.bo.view_page import ProjectPolishPageBO
-from resources.style.StyleSheet import label_style_sheet, line_edit_style_sheet, button_style_sheet
+from resources.style.StyleSheet import label_style_sheet, line_edit_style_sheet, button_style_sheet, \
+    combo_box_style_sheet
 from sqlite.ProjectPolishConfDB import query_polish_conf_by_project_id, insert_polish_conf, update_polish_conf
 
 
@@ -84,6 +86,15 @@ class PolishConfDialog(QDialog):
         frame5.setFrameShadow(QFrame.Shadow.Sunken)
         self.layout().addWidget(frame5)
 
+        # 角色档案处理
+        self.role_react_layout()
+
+        # 分割线
+        frame6 = QFrame()
+        frame6.setFrameShape(QFrame.Shape.HLine)
+        frame6.setFrameShadow(QFrame.Shadow.Sunken)
+        self.layout().addWidget(frame6)
+
         # 按钮
         polish_btn_layout = QHBoxLayout()
         polish_btn_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
@@ -117,6 +128,72 @@ class PolishConfDialog(QDialog):
             update_polish_conf(self.polish_conf)
 
         self.accept()
+
+    def role_peer_clicked(self, role_combo: QComboBox):
+        is_enable = ModelIsEnableEnum.NO_ENABLE.value
+        if ModelIsEnableEnum.IS_ENABLE.value == role_combo.currentData():
+            is_enable = ModelIsEnableEnum.IS_ENABLE.value
+        self.polish_conf.role_peer_is_enable = is_enable
+
+    def role_area_clicked(self, role_combo: QComboBox):
+        is_enable = ModelIsEnableEnum.NO_ENABLE.value
+        if ModelIsEnableEnum.IS_ENABLE.value == role_combo.currentData():
+            is_enable = ModelIsEnableEnum.IS_ENABLE.value
+        self.polish_conf.role_area_is_enable = is_enable
+
+    def role_react_layout(self):
+        """角色档案配置"""
+
+        # 标题
+        role_conf_title = QLabel("角色档案管理")
+        role_conf_title.setStyleSheet(label_style_sheet(color="#1F618D", font_size=24))
+        self.layout().addWidget(role_conf_title)
+
+        # tips说明
+        role_tips_title = QLabel("同行角色与区域角色配置是用于查询可选的角色来参与剧情使用的（如：同行角色在剧情中未体现说明，可以启用同行角色来使其尽可能出现在改写/撰写剧情中）")
+        role_tips_title.setStyleSheet(label_style_sheet())
+        self.layout().addWidget(role_tips_title)
+
+        # 配置布局
+        role_row1_layout = QHBoxLayout()
+        role_row1_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self.layout().addLayout(role_row1_layout)
+
+        # 同行角色配置
+        ## 标题
+        role_peer_label = QLabel("是否启用同行角色：")
+        role_peer_label.setStyleSheet(label_style_sheet())
+        role_row1_layout.addWidget(role_peer_label)
+        ## 选择框
+        role_peer_combo = QComboBox()
+        role_peer_combo.addItem("启用同行角色", ModelIsEnableEnum.IS_ENABLE.value)
+        role_peer_combo.addItem("禁用同行角色", ModelIsEnableEnum.NO_ENABLE.value)
+        role_peer_combo.setFixedSize(200, 30)
+        role_peer_combo.setStyleSheet(combo_box_style_sheet())
+        if self.polish_conf.role_peer_is_enable:
+            tool1_model_index = role_peer_combo.findData(self.polish_conf.role_peer_is_enable)
+            role_peer_combo.setCurrentIndex(tool1_model_index)
+        role_peer_combo.textActivated.connect(lambda text : self.role_peer_clicked(role_peer_combo))
+        role_row1_layout.addWidget(role_peer_combo)
+        role_row1_layout.addStretch()
+
+        # 区域角色配置
+        ## 标题
+        role_area_label = QLabel("是否启用区域角色：")
+        role_area_label.setStyleSheet(label_style_sheet())
+        role_row1_layout.addWidget(role_area_label)
+        ## 选择框
+        role_area_combo = QComboBox()
+        role_area_combo.addItem("启用区域角色", ModelIsEnableEnum.IS_ENABLE.value)
+        role_area_combo.addItem("禁用区域角色", ModelIsEnableEnum.NO_ENABLE.value)
+        role_area_combo.setFixedSize(200, 30)
+        role_area_combo.setStyleSheet(combo_box_style_sheet())
+        if self.polish_conf.role_area_is_enable:
+            tool2_model_index = role_area_combo.findData(self.polish_conf.role_area_is_enable)
+            role_area_combo.setCurrentIndex(tool2_model_index)
+        role_area_combo.textActivated.connect(lambda text : self.role_area_clicked(role_area_combo))
+        role_row1_layout.addWidget(role_area_combo)
+
 
     def min_out_clicked(self, line: QLineEdit, chapter_point):
         """最低输出长度"""
@@ -163,8 +240,6 @@ class PolishConfDialog(QDialog):
         original_line.textChanged.connect(lambda text: self.min_out_clicked(original_line, ChapterPoint.ORIGINAL_FRAMEWORK.value))
         min_row1_layout.addWidget(original_line)
 
-        min_row1_layout.addStretch()
-
         # 番外剧情撰写
         extra_label = QLabel("番外剧情撰写：")
         extra_label.setStyleSheet(label_style_sheet())
@@ -181,15 +256,10 @@ class PolishConfDialog(QDialog):
         extra_line.textChanged.connect(lambda text: self.min_out_clicked(extra_line, ChapterPoint.EXTRA_FRAMEWORK.value))
         min_row1_layout.addWidget(extra_line)
 
-        # 第二行配置
-        min_row2_layout = QHBoxLayout()
-        min_row2_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        self.layout().addLayout(min_row2_layout)
-
         # 重复内容整理
         repetition_label = QLabel("重复内容整理：")
         repetition_label.setStyleSheet(label_style_sheet())
-        min_row2_layout.addWidget(repetition_label)
+        min_row1_layout.addWidget(repetition_label)
 
         repetition_line = QLineEdit()
         repetition_line.setFixedSize(220, 40)
@@ -200,13 +270,12 @@ class PolishConfDialog(QDialog):
         if self.polish_conf.repetition_threshold_len:
             repetition_line.setText(str(self.polish_conf.repetition_threshold_len))
         repetition_line.textChanged.connect(lambda text: self.min_out_clicked(repetition_line, ChapterPoint.REPETITION_ORGANIZE.value))
-        min_row2_layout.addWidget(repetition_line)
-        min_row2_layout.addStretch()
+        min_row1_layout.addWidget(repetition_line)
 
         # 章节内容润色
         polish_label = QLabel("章节内容润色：")
         polish_label.setStyleSheet(label_style_sheet())
-        min_row2_layout.addWidget(polish_label)
+        min_row1_layout.addWidget(polish_label)
 
         polish_line = QLineEdit()
         polish_line.setFixedSize(220, 40)
@@ -217,7 +286,7 @@ class PolishConfDialog(QDialog):
         if self.polish_conf.polish_threshold_len:
             polish_line.setText(str(self.polish_conf.polish_threshold_len))
         polish_line.textChanged.connect(lambda text: self.min_out_clicked(polish_line, ChapterPoint.POLISH_CONTENT.value))
-        min_row2_layout.addWidget(polish_line)
+        min_row1_layout.addWidget(polish_line)
 
     def re_attempt_clicked(self, line: QLineEdit, chapter_point):
         """重试次数"""
@@ -272,8 +341,6 @@ class PolishConfDialog(QDialog):
         role_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(role_attempt_line, ChapterPoint.ROLE_ANALYSIS.value))
         attempt_row1_layout.addWidget(role_attempt_line)
 
-        attempt_row1_layout.addStretch()
-
         ## 章节流程控制
         process_attempt_title = QLabel("章节流程控制：")
         process_attempt_title.setStyleSheet(label_style_sheet())
@@ -290,15 +357,10 @@ class PolishConfDialog(QDialog):
         process_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(process_attempt_line, ChapterPoint.PROCESS_CHOOSES.value))
         attempt_row1_layout.addWidget(process_attempt_line)
 
-        # 配置布局2
-        attempt_row2_layout = QHBoxLayout()
-        attempt_row2_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        self.layout().addLayout(attempt_row2_layout)
-
         ## 原文场景分析
         original_scene_attempt_title = QLabel("原文场景分析：")
         original_scene_attempt_title.setStyleSheet(label_style_sheet())
-        attempt_row2_layout.addWidget(original_scene_attempt_title)
+        attempt_row1_layout.addWidget(original_scene_attempt_title)
 
         original_scene_attempt_line = QLineEdit()
         original_scene_attempt_line.setFixedSize(220, 40)
@@ -309,14 +371,12 @@ class PolishConfDialog(QDialog):
         if self.polish_conf.original_scene_attempt_num:
             original_scene_attempt_line.setText(str(self.polish_conf.original_scene_attempt_num))
         original_scene_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(original_scene_attempt_line, ChapterPoint.ORIGINAL_SCENE.value))
-        attempt_row2_layout.addWidget(original_scene_attempt_line)
-
-        attempt_row2_layout.addStretch()
+        attempt_row1_layout.addWidget(original_scene_attempt_line)
 
         ## 原文剧情改写
         original_framework_attempt_title = QLabel("原文剧情改写：")
         original_framework_attempt_title.setStyleSheet(label_style_sheet())
-        attempt_row2_layout.addWidget(original_framework_attempt_title)
+        attempt_row1_layout.addWidget(original_framework_attempt_title)
 
         original_framework_attempt_line = QLineEdit()
         original_framework_attempt_line.setFixedSize(220, 40)
@@ -327,17 +387,17 @@ class PolishConfDialog(QDialog):
         if self.polish_conf.original_framework_attempt_num:
             original_framework_attempt_line.setText(str(self.polish_conf.original_framework_attempt_num))
         original_framework_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(original_framework_attempt_line, ChapterPoint.ORIGINAL_FRAMEWORK.value))
-        attempt_row2_layout.addWidget(original_framework_attempt_line)
+        attempt_row1_layout.addWidget(original_framework_attempt_line)
 
-        # 配置布局3
-        attempt_row3_layout = QHBoxLayout()
-        attempt_row3_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        self.layout().addLayout(attempt_row3_layout)
+        # 配置布局2
+        attempt_row2_layout = QHBoxLayout()
+        attempt_row2_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self.layout().addLayout(attempt_row2_layout)
 
         ## 番外场景分析
         extra_scene_attempt_title = QLabel("番外场景分析：")
         extra_scene_attempt_title.setStyleSheet(label_style_sheet())
-        attempt_row3_layout.addWidget(extra_scene_attempt_title)
+        attempt_row2_layout.addWidget(extra_scene_attempt_title)
 
         extra_scene_attempt_line = QLineEdit()
         extra_scene_attempt_line.setFixedSize(220, 40)
@@ -348,14 +408,12 @@ class PolishConfDialog(QDialog):
         if self.polish_conf.extra_scene_attempt_num:
             extra_scene_attempt_line.setText(str(self.polish_conf.extra_scene_attempt_num))
         extra_scene_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(extra_scene_attempt_line, ChapterPoint.EXTRA_SCENE.value))
-        attempt_row3_layout.addWidget(extra_scene_attempt_line)
-
-        attempt_row3_layout.addStretch()
+        attempt_row2_layout.addWidget(extra_scene_attempt_line)
 
         ## 番外剧情撰写
         extra_framework_attempt_title = QLabel("番外剧情撰写：")
         extra_framework_attempt_title.setStyleSheet(label_style_sheet())
-        attempt_row3_layout.addWidget(extra_framework_attempt_title)
+        attempt_row2_layout.addWidget(extra_framework_attempt_title)
 
         extra_framework_attempt_line = QLineEdit()
         extra_framework_attempt_line.setFixedSize(220, 40)
@@ -366,16 +424,12 @@ class PolishConfDialog(QDialog):
         if self.polish_conf.extra_framework_attempt_num:
             extra_framework_attempt_line.setText(str(self.polish_conf.extra_framework_attempt_num))
         extra_framework_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(extra_framework_attempt_line, ChapterPoint.EXTRA_FRAMEWORK.value))
-        attempt_row3_layout.addWidget(extra_framework_attempt_line)
+        attempt_row2_layout.addWidget(extra_framework_attempt_line)
 
-        # 配置布局4
-        attempt_row4_layout = QHBoxLayout()
-        attempt_row4_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        self.layout().addLayout(attempt_row4_layout)
         ## 重复内容整理
         repetition_attempt_title = QLabel("重复内容整理：")
         repetition_attempt_title.setStyleSheet(label_style_sheet())
-        attempt_row4_layout.addWidget(repetition_attempt_title)
+        attempt_row2_layout.addWidget(repetition_attempt_title)
 
         repetition_attempt_line = QLineEdit()
         repetition_attempt_line.setFixedSize(220, 40)
@@ -386,13 +440,12 @@ class PolishConfDialog(QDialog):
         if self.polish_conf.repetition_attempt_num:
             repetition_attempt_line.setText(str(self.polish_conf.repetition_attempt_num))
         repetition_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(repetition_attempt_line, ChapterPoint.REPETITION_ORGANIZE.value))
-        attempt_row4_layout.addWidget(repetition_attempt_line)
-        attempt_row4_layout.addStretch()
+        attempt_row2_layout.addWidget(repetition_attempt_line)
 
         ## 章节内容润色
         polish_attempt_title = QLabel("章节内容润色：")
         polish_attempt_title.setStyleSheet(label_style_sheet())
-        attempt_row4_layout.addWidget(polish_attempt_title)
+        attempt_row2_layout.addWidget(polish_attempt_title)
 
         polish_attempt_line = QLineEdit()
         polish_attempt_line.setFixedSize(220, 40)
@@ -403,7 +456,7 @@ class PolishConfDialog(QDialog):
         if self.polish_conf.polish_attempt_num:
             polish_attempt_line.setText(str(self.polish_conf.polish_attempt_num))
         polish_attempt_line.textChanged.connect(lambda : self.re_attempt_clicked(polish_attempt_line, ChapterPoint.POLISH_CONTENT.value))
-        attempt_row4_layout.addWidget(polish_attempt_line)
+        attempt_row2_layout.addWidget(polish_attempt_line)
 
 
 
@@ -484,6 +537,7 @@ class PolishConfDialog(QDialog):
         extra_layout.addWidget(extra_conf_title1)
         ## 内容框
         extra_conf_line = QLineEdit()
+        extra_conf_line.setFixedWidth(100)
         extra_conf_line.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         extra_conf_line.setPlaceholderText("默认10章后开始")
         extra_conf_line.setStyleSheet(line_edit_style_sheet())
@@ -496,6 +550,7 @@ class PolishConfDialog(QDialog):
         extra_conf_title2 = QLabel("章节后开始（如：配置10的话会从第11章开始进行章节流程控制，判断是否插入番外章节）")
         extra_conf_title2.setStyleSheet(label_style_sheet())
         extra_layout.addWidget(extra_conf_title2)
+        extra_layout.addStretch()
 
     def slide_before_clicked(self, slide_before_line: QLineEdit):
         """前述章节数"""
@@ -524,21 +579,18 @@ class PolishConfDialog(QDialog):
         self.layout().addLayout(slide_layout)
 
         ### 前述章节
-        #### 提示
-        slide_before_tips = QLabel("原文剧情改写或番外剧情撰写会携带相近的前文内容用于改写（撰写）参考（如：当前为第20章，会携带第19章、18章...）")
-        slide_before_tips.setStyleSheet(label_style_sheet())
-        slide_layout.addWidget(slide_before_tips)
         #### 配置框
         slide_before_conf_layout = QHBoxLayout()
-        slide_before_conf_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        slide_before_conf_layout.setAlignment(Qt.AlignmentFlag.AlignLeft)
         slide_layout.addLayout(slide_before_conf_layout)
         ##### 标题1
-        slide_before_title1 = QLabel("附带前述 ")
+        slide_before_title1 = QLabel("原文剧情改写或番外剧情撰写时会附带前述")
         slide_before_title1.setStyleSheet(label_style_sheet())
         slide_before_conf_layout.addWidget(slide_before_title1)
         ##### 内容框
         slide_before_line = QLineEdit()
-        slide_before_line.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        slide_before_line.setFixedWidth(100)
+        slide_before_line.setAlignment(Qt.AlignmentFlag.AlignLeft)
         slide_before_line.setPlaceholderText("默认3章内容")
         slide_before_line.setStyleSheet(line_edit_style_sheet())
         slide_before_line.setValidator(self.int_validator)
@@ -547,25 +599,23 @@ class PolishConfDialog(QDialog):
         slide_before_line.textChanged.connect(lambda : self.slide_before_clicked(slide_before_line))
         slide_before_conf_layout.addWidget(slide_before_line)
         ##### 标题2
-        slide_before_title2 = QLabel("章节内容")
+        slide_before_title2 = QLabel("章节内容用于改写或撰写使用（如：当前为第20章，会携带第19章、18章...）")
         slide_before_title2.setStyleSheet(label_style_sheet())
         slide_before_conf_layout.addWidget(slide_before_title2)
+        slide_before_conf_layout.addStretch()
 
         ### 后续章节
-        #### 提示
-        slide_after_tips = QLabel("番外剧情撰写会携带相近的后续内容用于撰写参考，用于前后内容通畅使用")
-        slide_after_tips.setStyleSheet(label_style_sheet())
-        slide_layout.addWidget(slide_after_tips)
         #### 配置框
         slide_after_conf_layout = QHBoxLayout()
         slide_after_conf_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         slide_layout.addLayout(slide_after_conf_layout)
         ##### 标题1
-        slide_after_title1 = QLabel("附带后续 ")
+        slide_after_title1 = QLabel("番外剧情撰写会附带后续 ")
         slide_after_title1.setStyleSheet(label_style_sheet())
         slide_after_conf_layout.addWidget(slide_after_title1)
         ##### 内容框
         slide_after_line = QLineEdit()
+        slide_after_line.setFixedWidth(100)
         slide_after_line.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         slide_after_line.setPlaceholderText("默认1章内容")
         slide_after_line.setStyleSheet(line_edit_style_sheet())
@@ -575,6 +625,7 @@ class PolishConfDialog(QDialog):
         slide_after_line.textChanged.connect(lambda : self.slide_after_clicked(slide_after_line))
         slide_after_conf_layout.addWidget(slide_after_line)
         ##### 标题2
-        slide_after_title2 = QLabel("章节内容")
+        slide_after_title2 = QLabel("章节内容用于撰写参考，用于前后内容通畅使用")
         slide_after_title2.setStyleSheet(label_style_sheet())
         slide_after_conf_layout.addWidget(slide_after_title2)
+        slide_after_conf_layout.addStretch()

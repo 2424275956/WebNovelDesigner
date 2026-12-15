@@ -171,7 +171,9 @@ def project_polish_conf_db_init(db_exists, cursor):
                     original_framework_threshold_len INTEGER DEFAULT 3500,  -- 原文剧情改写输出阈值长度
                     extra_framework_threshold_len INTEGER DEFAULT 3500,     -- 番外剧情撰写输出阈值长度
                     repetition_threshold_len INTEGER DEFAULT 3500,          -- 重复内容整理输出阈值长度
-                    polish_threshold_len INTEGER DEFAULT 3500               -- 章节内容润色输出阈值长度
+                    polish_threshold_len INTEGER DEFAULT 3500,              -- 章节内容润色输出阈值长度
+                    role_peer_is_enable INTEGER DEFAULT 2,                  -- 是否启用同行角色
+                    role_area_is_enable INTEGER DEFAULT 2                   -- 是否启用区域角色
                 );
                 CREATE INDEX IF NOT EXISTS idx_project_polish_project_id ON project_polish_conf(project_id);
             """)
@@ -196,6 +198,8 @@ def project_polish_conf_db_init(db_exists, cursor):
     column_exist_parse("extra_framework_threshold_len", columns, cursor, "project_polish_conf", "extra_framework_threshold_len INTEGER DEFAULT 3500")
     column_exist_parse("repetition_threshold_len", columns, cursor, "project_polish_conf", "repetition_threshold_len INTEGER DEFAULT 3500")
     column_exist_parse("polish_threshold_len", columns, cursor, "project_polish_conf", "polish_threshold_len INTEGER DEFAULT 3500")
+    column_exist_parse("role_peer_is_enable", columns, cursor, "project_polish_conf", "role_peer_is_enable INTEGER DEFAULT 2")
+    column_exist_parse("role_area_is_enable", columns, cursor, "project_polish_conf", "role_area_is_enable INTEGER DEFAULT 2")
 
 def project_out_conf_db_init(db_exists, cursor):
 

@@ -9,8 +9,6 @@ from windows.polish.NovelPolish import get_before_novel, get_after_novel
 
 transmit = Transmit()
 transmit.project_id = 35
-transmit.polish_before_num = 3
-transmit.polish_after_num = 1
 bridge = PolishBridge()
 transmit.project_bridge = bridge
 

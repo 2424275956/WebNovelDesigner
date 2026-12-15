@@ -11,6 +11,7 @@ from overgraph.overgraph import NodeView
 
 from config.GlobalGraphContext import AppContext
 from config.GlobalMap import APP_CHAPTER_SORT_QUEUE, APP_CHAPTER_CONFIRM_USER_MAP
+from enums.ModelInfoEnum import ModelIsEnableEnum
 from pojo.bo.relation.RelationPromptResult import CharacterResult, RelationResult
 from sqlite.ChapterDB import update_chapter_relation
 from utils.PeerRoleGroupUtil import get_group_result
@@ -186,22 +187,23 @@ def query_role_by_name(names: list[list[str]], runtime: ToolRuntime[AppContext])
         if len(res_all_list) < 1:
             return "None"
 
+        res_dict: dict[str, list|dict] = {"角色数组": res_all_list}
+
         # 同行查询
-        peer_list, peer_dict = query_peer_role(runtime)
-        for item in peer_list:
-            res_all_list.append(item)
+        if ModelIsEnableEnum.IS_ENABLE.value == runtime.context.peer_is_enable:
+            peer_list, peer_dict = query_peer_role(runtime)
+            for item in peer_list:
+                res_all_list.append(item)
+            res_dict["队伍角色"] = peer_dict
 
         # 同区域查询
-        same_region_list, res_name_list = query_same_region_role(runtime)
-        for item in same_region_list:
-            res_all_list.append(item)
+        if ModelIsEnableEnum.IS_ENABLE.value == runtime.context.area_is_enable:
+            same_region_list, res_name_list = query_same_region_role(runtime)
+            for item in same_region_list:
+                res_all_list.append(item)
+            res_dict["区域角色"] = res_name_list
 
         print(f"query_role_by_name End")
-        res_dict = {
-            "角色数组": res_all_list,
-            "队伍角色": peer_dict,
-            "区域角色": res_name_list
-        }
         return json.dumps(res_dict, ensure_ascii=False)
 
 def query_same_region_role(runtime: ToolRuntime[AppContext]):

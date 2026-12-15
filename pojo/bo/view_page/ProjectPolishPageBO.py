@@ -37,6 +37,10 @@ class ProjectPolishPageBO(BaseModel):
     repetition_threshold_len: int|None = Field(default=3500, description="重复内容整理输出阈值长度")
     polish_threshold_len: int|None = Field(default=3500, description="章节内容润色输出阈值长度")
 
+    # 角色档案配置（可选角色范围）
+    role_peer_is_enable: int|None = Field(default=2, description="是否启用同行角色")
+    role_area_is_enable: int|None = Field(default=2, description="是否启用区域角色")
+
 
 
 
