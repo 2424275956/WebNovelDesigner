@@ -486,8 +486,8 @@ def polish_chapter_polish(transmit: Transmit, for_num=1, max_num=3):
 
     try:
         polish_chain = (
-            RunnableLambda(get_polish_prompt_template),
-            transmit.polish_llm,
+            RunnableLambda(get_polish_prompt_template) |
+            transmit.polish_llm |
             StrOutputParser()
         )
         inputs = {
