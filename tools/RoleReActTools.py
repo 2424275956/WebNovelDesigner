@@ -63,7 +63,6 @@ def parse_role_item(item: NodeView) -> str:
                 '乳头乳晕颜色': item.props.get("nipple_tone"), '阴部外观': item.props.get("genitals_shape"),
                 '阴部毛发': item.props.get("genitals_hair"), '阴部颜色': item.props.get("genitals_tone"),
                 '阴茎特征': item.props.get("penis_shape"), '所在区域': item.props.get("this_region"),
-                '个人特征': item.props.get("personal_characteristics"),
                 '最近动作': item.props.get("recent_actions")}
     return json.dumps(res_dict, ensure_ascii=False)
 
@@ -81,7 +80,6 @@ def parse_role_dict_item(item) -> str:
                 '乳头乳晕颜色': item.get("nipple_tone"), '阴部外观': item.get("genitals_shape"),
                 '阴部毛发': item.get("genitals_hair"), '阴部颜色': item.get("genitals_tone"),
                 '阴茎特征': item.get("penis_shape"), '所在区域': item.get("this_region"),
-                '个人特征': item.get("personal_characteristics"),
                 '最近动作': item.get("recent_actions")}
     return json.dumps(res_dict, ensure_ascii=False)
 
@@ -456,8 +454,7 @@ def upsert_role_archives(name: str, old_name: str, json_result: str, runtime: To
                     'relatives_personality': json.dumps(result.面对亲友性格, ensure_ascii=False), 'chest_shape': result.胸部形状,
                     'nipple_shape': result.乳头特征, 'nipple_tone': result.乳头乳晕颜色,
                     'genitals_shape': result.阴部外观, 'genitals_hair': result.阴部毛发, 'genitals_tone': result.阴部颜色,
-                    'penis_shape': result.阴茎特征, 'this_region': result.所在区域,
-                    'personal_characteristics': "", 'recent_actions': result.最近动作}
+                    'penis_shape': result.阴茎特征, 'this_region': result.所在区域,'recent_actions': result.最近动作}
 
             # 更新角色档案信息
             db.upsert_node("role_model", name, props=props, dense_vector=json_vector.flatten().tolist())
