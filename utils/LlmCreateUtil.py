@@ -3,20 +3,6 @@ from langchain_openai import ChatOpenAI
 from config import GlobalHttpClient
 from enums.ModelInfoEnum import ModelThinkingEffortEnum, ModelIsThinkingEnum
 
-# 终止符
-STOP_LIST = [
-    # 格式终止符
-    "\n\n\n\n\n\n",                    # 三个换行
-    # 防止过度标点
-    "！！！！！！",          # 三个感叹号
-    "!!!!!!",
-    "？？？？？？",          # 三个问号
-    "??????",
-    "，，，，，，",
-    ",,,,,,",
-    "。。。。。。"
-]
-
 def get_llm_model(model, project_id, thinking_effort, is_thinking, thinking_budget):
     return ChatOpenAI(
         model=model['model_id'],
@@ -26,7 +12,6 @@ def get_llm_model(model, project_id, thinking_effort, is_thinking, thinking_budg
         max_tokens=model['max_token'],
         top_p=model['top_p'],
         streaming=True,
-        stop=STOP_LIST,
         http_client=GlobalHttpClient.get_or_create_http_client(project_id),
         reasoning_effort=get_llm_effort(thinking_effort),
         extra_body={
@@ -59,7 +44,6 @@ def get_oMLX_llm_model(model : ChatOpenAI, project_id, thinking_effort, is_think
         max_tokens=model['max_token'],
         top_p=model['top_p'],
         streaming=True,
-        stop=STOP_LIST,
         http_client=GlobalHttpClient.get_or_create_http_client(project_id),
         reasoning_effort=get_llm_effort(thinking_effort),
         extra_body={
