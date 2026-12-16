@@ -457,7 +457,7 @@ def upsert_role_archives(name: str, old_name: str, json_result: str, runtime: To
                     'nipple_shape': result.乳头特征, 'nipple_tone': result.乳头乳晕颜色,
                     'genitals_shape': result.阴部外观, 'genitals_hair': result.阴部毛发, 'genitals_tone': result.阴部颜色,
                     'penis_shape': result.阴茎特征, 'this_region': result.所在区域,
-                    'personal_characteristics': result.个人特征, 'recent_actions': result.最近动作}
+                    'personal_characteristics': "", 'recent_actions': result.最近动作}
 
             # 更新角色档案信息
             db.upsert_node("role_model", name, props=props, dense_vector=json_vector.flatten().tolist())
