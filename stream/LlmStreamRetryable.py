@@ -72,7 +72,7 @@ class RetryableStreamChain:
             # 超过限制
             if attempt > self.transmit.out_conf.max_retries:
                 return LlmStreamResult()
-            self.on_chunk("", True)
+            one_out = True
             self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出开始，模型伦理拒绝次数：{refusal_num - 1}/{self.transmit.out_conf.max_refusal}")
 
             # 是否首次续写检测
@@ -169,7 +169,9 @@ class RetryableStreamChain:
                             self.on_retry(f"第{attempt}/{self.transmit.out_conf.max_retries}次输出，内容达到3万字节长度，疑似进入‘逻辑黑洞’，重新生成。")
                             break
 
-                        self.on_chunk(result, False)
+                        self.on_chunk(result, one_out)
+                        if one_out:
+                            one_out = False
 
                 else:
                     # 正常结束，获取全部内容

@@ -307,6 +307,7 @@ def polish_page(self, project_id):
 
     """章节列表"""
     chapter_list = QListWidget()
+    chapter_list.setAutoScroll(False)
     chapter_list.setContentsMargins(10, 10, 10, 10)
     chapter_list.setFixedSize(250, 800)
     chapter_list.setStyleSheet(list_widget_style_sheet())
